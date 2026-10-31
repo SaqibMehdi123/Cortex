@@ -1,6 +1,6 @@
 'use client'
 
-import { FaBolt, FaBell, FaBookOpen, FaBullseye, FaCalendarDay, FaChevronRight, FaClock, FaCloudSun, FaFire, FaLayerGroup, FaMoon, FaNewspaper, FaSpinner, FaStopwatch, FaSun, FaTriangleExclamation } from 'react-icons/fa6'
+import { FaBolt, FaBell, FaBookOpen, FaBrain, FaBullseye, FaCalendarDay, FaChevronRight, FaClock, FaCloudSun, FaFire, FaLayerGroup, FaMoon, FaNewspaper, FaSpinner, FaStopwatch, FaSun, FaTriangleExclamation } from 'react-icons/fa6'
 import { useMemo, useState } from 'react'
 import { api, todayISO, fmtDate } from '@/lib/client'
 import { useUI } from '@/lib/nav-config'
@@ -68,6 +68,7 @@ function NestedTaskBody({ task: t, completing, onToggle, onFocus }: {
 export function DashboardView() {
   const setView = useUI((s) => s.setView)
   const openReader = useUI((s) => s.openReader)
+  const setReaderMemoryHint = useUI((s) => s.setReaderMemoryHint)
   const setCopilotOpen = useUI((s) => s.setCopilotOpen)
   const setFocusTask = useUI((s) => s.setFocusTask)
   const { toast } = useToast()
@@ -219,6 +220,17 @@ export function DashboardView() {
             {b.dueFlashcards > 0 && (
               <button onClick={() => setView('flashcards')} className="flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted">
                 <FaLayerGroup className="h-3.5 w-3.5 text-primary" /> {b.dueFlashcards} flashcard{b.dueFlashcards === 1 ? '' : 's'} due
+              </button>
+            )}
+            {b.memory.dueCount > 0 && b.memory.docs[0] && (
+              <button
+                onClick={() => {
+                  setReaderMemoryHint(true)
+                  openReader(b.memory.docs[0].id)
+                }}
+                className="flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
+              >
+                <FaBrain className="h-3.5 w-3.5 text-primary" /> {b.memory.dueCount} checkpoint{b.memory.dueCount === 1 ? '' : 's'} to refresh
               </button>
             )}
             {b.unreadNews > 0 && (

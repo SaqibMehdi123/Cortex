@@ -42,6 +42,22 @@ export interface Highlight {
   createdAt: string
 }
 
+// Retention Engine — a document-level memory checkpoint (SM-2 scheduled)
+export interface CheckpointItem {
+  id: string
+  documentId: string
+  order: number
+  passage: string
+  question: string
+  answer: string | null
+  ease: number
+  interval: number
+  repetitions: number
+  lapses: number
+  dueAt: string
+  lastReviewedAt: string | null
+}
+
 export interface Citation {
   n: number
   label: string
@@ -385,6 +401,11 @@ export interface DashboardData {
     tasksDoneToday: number
     tasksTotalToday: number
     streakBest: number
+    memory: {
+      dueCount: number
+      staleCount: number
+      docs: { id: string; title: string; dueCount: number; health: 'fresh' | 'fading' | 'stale'; nextDueAt: string | null }[]
+    }
   }
   continueReading: DocumentItem[]
 }

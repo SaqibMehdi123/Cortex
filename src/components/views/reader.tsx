@@ -1,10 +1,10 @@
 'use client'
 
-import { FaArrowLeft, FaBookOpen, FaCheck, FaCircleCheck, FaDownload, FaFileLines, FaHighlighter, FaLayerGroup, FaNoteSticky, FaPaperPlane, FaPenToSquare, FaQuoteLeft, FaShareNodes, FaSpinner, FaTableColumns, FaTrashCan, FaTurnDown, FaUpRightFromSquare, FaWandMagicSparkles, FaXmark } from 'react-icons/fa6'
+import { FaArrowLeft, FaBookOpen, FaBrain, FaCheck, FaCircleCheck, FaDownload, FaFileLines, FaHighlighter, FaLayerGroup, FaNoteSticky, FaPaperPlane, FaPenToSquare, FaQuoteLeft, FaShareNodes, FaSpinner, FaTableColumns, FaTrashCan, FaTurnDown, FaUpRightFromSquare, FaWandMagicSparkles, FaXmark } from 'react-icons/fa6'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api } from '@/lib/client'
-import type { DocumentItem, Highlight, ChatMessage, Citation } from '@/lib/types'
+import type { DocumentItem, Highlight, ChatMessage, Citation, CheckpointItem } from '@/lib/types'
 import { useUI } from '@/lib/nav-config'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,6 +24,8 @@ import { useToast } from '@/hooks/use-toast'
 import { ToastAction } from '@/components/ui/toast'
 import { cn } from '@/lib/utils'
 import { splitCitationParts } from '@/lib/citations'
+import { previewLabels, type Grade } from '@/lib/sm2'
+import { docRetention, dueLabel } from '@/lib/checkpoints'
 import ReactMarkdown from 'react-markdown'
 import { PdfCanvasViewer, type PdfViewerHandle } from '@/components/pdf-viewer'
 
@@ -38,7 +40,7 @@ interface SelInfo {
   y: number
 }
 
-type PanelTab = 'summary' | 'highlights'
+type PanelTab = 'summary' | 'highlights' | 'memory'
 
 // ─── Assistant answer with live citation chips ──────────────────────
 // [n] markers in the markdown become buttons that land the reader on the
@@ -119,6 +121,8 @@ export function ReaderView() {
   const openReader = useUI((s) => s.openReader)
   const readerJumpPage = useUI((s) => s.readerJumpPage)
   const setReaderJumpPage = useUI((s) => s.setReaderJumpPage)
+  const readerMemoryHint = useUI((s) => s.readerMemoryHint)
+  const setReaderMemoryHint = useUI((s) => s.setReaderMemoryHint)
   const { toast } = useToast()
 
   const [doc, setDoc] = useState<(DocumentItem & { highlights: Highlight[] }) | null>(null)
@@ -754,6 +758,89 @@ export function ReaderView() {
     try { return JSON.parse(doc.takeaways) } catch { return [] }
   }, [doc?.takeaways])
 
+  // ── Memory checkpoints (Retention Engine) ────────────────────────────
+  // The document itself gets a review schedule: 3-5 AI-distilled passages,
+  // one recall question each, SM-2-scheduled. Lives in the panel's Memory
+  // tab; the dashboard's checkpoint chip jumps straight here.
+  const [mem, setMem] = useState<CheckpointItem[] | null>(null)
+  const [memLoaded, setMemLoaded] = useState(false)
+  const [memLoading, setMemLoading] = useState(false)
+  const [memBusy, setMemBusy] = useState(false)
+  const [memReviewing, setMemReviewing] = useState(false)
+  const [memRevealed, setMemRevealed] = useState(false)
+
+  // fresh document → drop the previous document's memory state
+  useEffect(() => {
+    setMem(null)
+    setMemLoaded(false)
+    setMemReviewing(false)
+    setMemRevealed(false)
+  }, [doc?.id])
+
+  // the dashboard chip opens the reader straight onto the Memory tab
+  useEffect(() => {
+    if (readerMemoryHint && doc) {
+      setPanelTab('memory')
+      setPanelOpen(true)
+      setReaderMemoryHint(false)
+    }
+  }, [readerMemoryHint, doc, setReaderMemoryHint])
+
+  // lazy-load checkpoints the first time the Memory tab opens
+  useEffect(() => {
+    if (panelTab !== 'memory' || !doc || memLoaded || memLoading) return
+    setMemLoading(true)
+    api
+      .get<{ checkpoints: CheckpointItem[] }>(`/api/documents/${doc.id}/checkpoints`)
+      .then((r) => {
+        setMem(r.checkpoints)
+        setMemLoaded(true)
+      })
+      .catch(() => {
+        setMemLoaded(true)
+      })
+      .finally(() => setMemLoading(false))
+  }, [panelTab, doc, memLoaded, memLoading])
+
+  const memRetention = useMemo(() => docRetention((mem ?? []).map((c) => new Date(c.dueAt))), [mem])
+  const dueCheckpoints = useMemo(
+    () =>
+      (mem ?? [])
+        .filter((c) => new Date(c.dueAt).getTime() <= Date.now())
+        .sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime()),
+    [mem]
+  )
+  const nextMemDue = useMemo(() => {
+    const future = (mem ?? []).map((c) => new Date(c.dueAt).getTime()).filter((t) => t > Date.now())
+    return future.length ? new Date(Math.min(...future)) : null
+  }, [mem])
+
+  async function generateCheckpoints() {
+    if (!doc) return
+    setMemBusy(true)
+    try {
+      const r = await api.post<{ checkpoints: CheckpointItem[] }>(`/api/documents/${doc.id}/checkpoints`, {})
+      setMem(r.checkpoints)
+      setMemLoaded(true)
+      setMemReviewing(false)
+      toast({ title: `${r.checkpoints.length} memory checkpoints ready — first refresh tomorrow` })
+    } catch (e) {
+      toast({ title: e instanceof Error ? e.message : 'Could not build checkpoints', variant: 'destructive' })
+    } finally {
+      setMemBusy(false)
+    }
+  }
+
+  async function gradeCheckpoint(cp: CheckpointItem, grade: Grade) {
+    setMemRevealed(false)
+    try {
+      const r = await api.post<{ checkpoint: CheckpointItem }>('/api/checkpoints/review', { checkpointId: cp.id, grade })
+      setMem((list) => (list ? list.map((c) => (c.id === cp.id ? r.checkpoint : c)) : list))
+    } catch {
+      toast({ title: 'Could not save the review', variant: 'destructive' })
+    }
+  }
+
   if (!readerDocId) return null
 
   const fileUrl = doc ? `/api/documents/${doc.id}/file` : ''
@@ -828,6 +915,9 @@ export function ReaderView() {
             <TabsTrigger value="summary" className="h-8 rounded-none border-0 border-b-2 px-3 text-xs data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none">Summary</TabsTrigger>
             <TabsTrigger value="highlights" className="h-8 rounded-none border-0 border-b-2 px-3 text-xs data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none">
               Highlights{doc?.highlights.length ? ` · ${doc.highlights.length}` : ''}
+            </TabsTrigger>
+            <TabsTrigger value="memory" className="h-8 rounded-none border-0 border-b-2 px-3 text-xs data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none">
+              Memory{mem && mem.length > 0 ? ` · ${mem.length}` : ''}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -966,6 +1056,115 @@ export function ReaderView() {
                   </div>
                 </div>
               ))
+            )}
+          </div>
+        </TabsContent>
+
+        {/* Memory — the Retention Engine: the document itself comes back to
+            you on an SM-2 schedule, one question at a time */}
+        <TabsContent value="memory" className="mt-0 min-h-0 flex-1 overflow-y-auto scroll-thin data-[state=inactive]:hidden">
+          <div className="space-y-3 px-4 py-4">
+            {memLoading ? (
+              <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
+                <FaSpinner className="h-4 w-4 animate-spin" /> Loading checkpoints…
+              </div>
+            ) : !mem || mem.length === 0 ? (
+              <div className="space-y-3">
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Memory checkpoints make this document come back to you on a schedule: Cortex picks the 3–5 passages that carry the argument and writes one question for each. On the due day you get a 90-second refresh — one passage, one question — instead of re-reading the whole thing.
+                </p>
+                <Button size="sm" className="h-8 gap-1.5 text-xs" disabled={memBusy || (!doc?.content && (doc?.highlights.length ?? 0) === 0)} onClick={generateCheckpoints}>
+                  {memBusy ? <FaSpinner className="h-3.5 w-3.5 animate-spin" /> : <FaBrain className="h-3.5 w-3.5" />}
+                  {memBusy ? 'Distilling…' : 'Build memory checkpoints'}
+                </Button>
+                {!doc?.content && (doc?.highlights.length ?? 0) === 0 && (
+                  <p className="text-xs text-muted-foreground">Needs extracted text or at least one highlight first.</p>
+                )}
+              </div>
+            ) : memReviewing ? (
+              dueCheckpoints.length > 0 ? (
+                (() => {
+                  const current = dueCheckpoints[0]
+                  const labels = previewLabels({ ease: current.ease, interval: current.interval, repetitions: current.repetitions, lapses: current.lapses })
+                  return (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-medium text-muted-foreground">{dueCheckpoints.length} left in this document</p>
+                        <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => { setMemReviewing(false); setMemRevealed(false) }}>
+                          Exit
+                        </Button>
+                      </div>
+                      <div className="rounded-lg border bg-card p-3">
+                        <p className="text-sm font-medium leading-relaxed">{current.question}</p>
+                        {memRevealed ? (
+                          <div className="mt-3 space-y-3 border-t pt-3">
+                            <p className="border-l-2 border-border pl-2 text-xs italic leading-relaxed text-muted-foreground">“{current.passage}”</p>
+                            {current.answer && <p className="text-xs leading-relaxed text-foreground/90">{current.answer}</p>}
+                            <div className="grid grid-cols-4 gap-1.5">
+                              {(['again', 'hard', 'good', 'easy'] as Grade[]).map((g) => (
+                                <button
+                                  key={g}
+                                  onClick={() => gradeCheckpoint(current, g)}
+                                  className="rounded-lg border px-1 py-1.5 text-center text-[11px] font-semibold capitalize transition-colors hover:bg-muted"
+                                >
+                                  {g}
+                                  <span className="block text-[9px] font-normal text-muted-foreground">{labels[g]}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          <Button size="sm" variant="outline" className="mt-3 h-8 text-xs" onClick={() => setMemRevealed(true)}>
+                            Show answer
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })()
+              ) : (
+                <div className="space-y-3 py-6 text-center">
+                  <FaCircleCheck className="mx-auto h-6 w-6 text-success" />
+                  <p className="text-sm font-medium">Memory refreshed.</p>
+                  <p className="text-xs text-muted-foreground">
+                    {nextMemDue ? `Next refresh for this document: ${dueLabel(nextMemDue)}.` : 'All caught up.'}
+                  </p>
+                  <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setMemReviewing(false)}>
+                    Back to list
+                  </Button>
+                </div>
+              )
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide', memRetention.health === 'stale' ? 'bg-danger/10 text-danger' : memRetention.health === 'fading' ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success')}>
+                    {memRetention.health}
+                  </span>
+                  <Button variant="ghost" size="sm" className="h-7 text-xs" disabled={memBusy} onClick={generateCheckpoints} title="Replaces the current checkpoints and restarts the schedule">
+                    {memBusy ? <FaSpinner className="h-3 w-3 animate-spin" /> : <FaWandMagicSparkles className="h-3 w-3" />} Regenerate
+                  </Button>
+                </div>
+                {dueCheckpoints.length > 0 ? (
+                  <Button size="sm" className="h-8 w-full gap-1.5 text-xs" onClick={() => { setMemReviewing(true); setMemRevealed(false) }}>
+                    <FaBrain className="h-3.5 w-3.5" /> Refresh memory — {dueCheckpoints.length} due
+                  </Button>
+                ) : (
+                  <p className="text-xs text-muted-foreground">Nothing due right now{nextMemDue ? ` — next refresh ${dueLabel(nextMemDue)}` : ''}.</p>
+                )}
+                {mem.map((c) => {
+                  const overdue = new Date(c.dueAt).getTime() <= Date.now()
+                  return (
+                    <div key={c.id} className="rounded-lg border bg-card p-3">
+                      <p className="text-sm leading-snug">{c.question}</p>
+                      <div className="mt-1.5 flex items-center gap-2 text-[10px] text-muted-foreground">
+                        <span className={cn('h-1.5 w-1.5 rounded-full', overdue ? 'bg-warning' : 'bg-success')} />
+                        {dueLabel(new Date(c.dueAt))}
+                        {c.repetitions > 0 && <span>· reviewed {c.repetitions}×</span>}
+                      </div>
+                    </div>
+                  )
+                })}
+              </>
             )}
           </div>
         </TabsContent>

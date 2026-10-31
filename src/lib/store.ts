@@ -29,6 +29,9 @@ interface UIState {
   /** one-shot trigger: the floating vertical-stack mindmap icon (app shell)
       asks the mounted reader to open its "Add to mindmap" dialog */
   readerMindmapOpen: boolean
+  /** one-shot: the dashboard's memory chip asks the reader to open directly
+      on the Memory tab of the freshly-opened document */
+  readerMemoryHint: boolean
   /** true once the persisted slice (view / readerDocId) has been restored on this tab */
   hydrated: boolean
   setView: (v: ViewKey) => void
@@ -45,6 +48,7 @@ interface UIState {
   setReaderJumpPage: (p: number | null) => void
   setReaderChatOpen: (open: boolean) => void
   setReaderMindmapOpen: (open: boolean) => void
+  setReaderMemoryHint: (v: boolean) => void
 }
 
 // `view` + `readerDocId` + sidebarCollapsed survive a reload so the workspace
@@ -69,12 +73,13 @@ export const useUI = create<UIState>()(
       readerJumpPage: null,
       readerChatOpen: false,
       readerMindmapOpen: false,
+      readerMemoryHint: false,
       hydrated: false,
-      setView: (v) => set({ view: v, mobileMoreOpen: false, readerDocId: null, readerChatOpen: false, readerMindmapOpen: false }),
+      setView: (v) => set({ view: v, mobileMoreOpen: false, readerDocId: null, readerChatOpen: false, readerMindmapOpen: false, readerMemoryHint: false }),
       setCareerTab: (t) => set({ careerTab: t }),
       setNewsTab: (t) => set({ newsTab: t }),
       openReader: (docId) => set({ readerDocId: docId }),
-      closeReader: () => set({ readerDocId: null, readerChatOpen: false, readerMindmapOpen: false }),
+      closeReader: () => set({ readerDocId: null, readerChatOpen: false, readerMindmapOpen: false, readerMemoryHint: false }),
       setCopilotOpen: (open) => set({ copilotOpen: open }),
       setCaptureOpen: (open, type) => set({ captureOpen: open, captureType: type ?? 'note' }),
       setCommandOpen: (open) => set({ commandOpen: open }),
@@ -84,6 +89,7 @@ export const useUI = create<UIState>()(
       setReaderJumpPage: (p) => set({ readerJumpPage: p }),
       setReaderChatOpen: (open) => set({ readerChatOpen: open }),
       setReaderMindmapOpen: (open) => set({ readerMindmapOpen: open }),
+      setReaderMemoryHint: (v) => set({ readerMemoryHint: v }),
     }),
     {
       name: 'cortex-ui',

@@ -207,6 +207,20 @@ export type BriefingAgent = {
   draftsAwaiting: number
 }
 
+// Retention Engine section — today's due memory checkpoints (the library
+// knocking before the forgetting curve does)
+export type BriefingMemoryItem = {
+  documentId: string
+  documentTitle: string
+  question: string
+  overdueDays: number
+}
+
+export type BriefingMemory = {
+  dueCount: number
+  items: BriefingMemoryItem[]
+}
+
 export type Briefing = {
   userId: string
   to: string
@@ -214,12 +228,13 @@ export type Briefing = {
   subject: string
   html: string
   text: string
-  counts: { dueToday: number; overdue: number; reminders: number; horizon: number }
+  counts: { dueToday: number; overdue: number; reminders: number; horizon: number; memory: number }
   dueToday: BriefingTask[]
   overdue: BriefingTask[]
   reminders: BriefingReminder[]
   horizon: BriefingHorizon[]
   agent: BriefingAgent
+  memory: BriefingMemory
 }
 
 // ── Email template (inline styles — email clients strip <style>) ─────────
@@ -290,6 +305,15 @@ export function briefingEmailHtml(b: Omit<Briefing, 'subject' | 'html' | 'text'>
         draftLine
     )
   }
+  if (b.memory.items.length) {
+    const rows = b.memory.items
+      .map(
+        (m) =>
+          `<div class="row" style="margin:0 0 6px;padding:9px 12px;border:1px solid #e4e4e7;border-left:3px solid #0d9488;border-radius:10px;">\n    <div style="font-size:14px;font-weight:600;color:#18181b;line-height:1.4;">${escapeHtml(m.question)}</div>\n    <div style="margin-top:2px;font-size:12px;color:#71717a;">${escapeHtml(m.documentTitle)}${m.overdueDays > 0 ? ` · overdue ${m.overdueDays} day${m.overdueDays === 1 ? '' : 's'}` : ''}</div>\n  </div>`
+      )
+      .join('')
+    sections.push(sectionHeader('Memory refresh', b.memory.dueCount, '#0d9488') + rows)
+  }
 
   // Mobile: clients like iOS Mail / Gmail auto-inflate text on narrow
   // viewports (the "everything looks huge on my phone" effect) and the
@@ -349,6 +373,11 @@ export function briefingEmailText(b: Omit<Briefing, 'subject' | 'html' | 'text'>
     for (const h of b.horizon) lines.push(`  • ${h.title} — ${h.when}`)
     lines.push('')
   }
+  if (b.memory.items.length) {
+    lines.push(`Memory refresh (${b.memory.dueCount}):`)
+    for (const m of b.memory.items) lines.push(`  • ${m.question} — ${m.documentTitle}`)
+    lines.push('')
+  }
   if (b.agent.topMatches.length || b.agent.draftsAwaiting) {
     if (b.agent.topMatches.length) {
       lines.push(`Top matches for you (${b.agent.topMatches.length}):`)
@@ -372,6 +401,7 @@ export function briefingSubject(b: Omit<Briefing, 'subject' | 'html' | 'text'>, 
   if (b.counts.overdue) parts.push(`${b.counts.overdue} overdue`)
   if (b.counts.reminders) parts.push(`${b.counts.reminders} reminder${b.counts.reminders === 1 ? '' : 's'}`)
   if (b.counts.horizon && parts.length < 3) parts.push(`${b.counts.horizon} this week`)
+  if (b.counts.memory && parts.length < 3) parts.push(`${b.counts.memory} to refresh`)
   return `${SITE_NAME} · ${fmtDayLocal(now, offsetMin)}: ${parts.slice(0, 3).join(', ')}`
 }
 
@@ -383,6 +413,7 @@ type CollectResult = {
   reminders: BriefingReminder[]
   horizon: BriefingHorizon[]
   agent: BriefingAgent
+  memory: BriefingMemory
 }
 
 async function toBriefingTask(
@@ -499,6 +530,34 @@ async function collectForUser(userId: string, offsetMin: number, now: Date): Pro
   }
   horizon.sort((a, b) => a.daysLeft - b.daysLeft)
 
+  // Retention Engine: due memory checkpoints — full count for the header,
+  // top 3 (soonest overdue first) as items. Wrapped like the rest: the
+  // table arrives with the build-time schema push; a missing table just
+  // means an empty section.
+  let memory: BriefingMemory = { dueCount: 0, items: [] }
+  try {
+    const [memDueCount, memRows] = await Promise.all([
+      db.documentCheckpoint.count({ where: { userId, dueAt: { lte: now } } }),
+      db.documentCheckpoint.findMany({
+        where: { userId, dueAt: { lte: now } },
+        orderBy: { dueAt: 'asc' },
+        take: 3,
+        select: { id: true, question: true, dueAt: true, documentId: true, document: { select: { title: true } } },
+      }),
+    ])
+    memory = {
+      dueCount: memDueCount,
+      items: memRows.map((r) => ({
+        documentId: r.documentId,
+        documentTitle: r.document.title,
+        question: r.question,
+        overdueDays: Math.max(0, Math.floor((now.getTime() - r.dueAt.getTime()) / DAY_MS)),
+      })),
+    }
+  } catch {
+    // table not pushed yet — memory section stays empty
+  }
+
   return {
     dueToday,
     overdue,
@@ -508,6 +567,7 @@ async function collectForUser(userId: string, offsetMin: number, now: Date): Pro
       topMatches: matchRows.map((m) => ({ id: m.id, company: m.company, role: m.role, score: m.matchScore ?? 0 })),
       draftsAwaiting,
     },
+    memory,
   }
 }
 
@@ -533,10 +593,11 @@ export async function buildBriefingForUser(
       overdue: collected.overdue.length,
       reminders: collected.reminders.length,
       horizon: collected.horizon.length,
+      memory: collected.memory.dueCount,
     },
     ...collected,
   }
-  if (base.counts.dueToday + base.counts.overdue + base.counts.reminders + base.counts.horizon === 0) return null
+  if (base.counts.dueToday + base.counts.overdue + base.counts.reminders + base.counts.horizon + base.counts.memory === 0) return null
   return {
     ...base,
     subject: briefingSubject(base, now, offsetMin),

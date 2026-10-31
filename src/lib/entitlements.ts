@@ -22,7 +22,7 @@
 
 import { db } from '@/lib/db'
 
-export type UsageFeature = 'copilot' | 'summary' | 'cards' | 'mindmap' | 'agent'
+export type UsageFeature = 'copilot' | 'summary' | 'cards' | 'mindmap' | 'agent' | 'checkpoints'
 
 export interface PlanFields {
   plan: string
@@ -44,6 +44,11 @@ export const FREE_LIMITS: Record<UsageFeature, { limit: number; window: 'day' | 
   // cover letter, ATS submit prep). Keep generous enough to finish onboarding
   // + a few applications in a day; caps protect LLM cost from runaway loops.
   agent: { limit: 10, window: 'day' },
+  // One "checkpoints" use = one Retention Engine distillation for a document
+  // (3-5 memory checkpoints). Reviews are free — only the AI generation is
+  // metered. 10 documents/month is a full book a quarter at three days each;
+  // Pro lifts the cap entirely.
+  checkpoints: { limit: 10, window: 'month' },
 }
 
 /** Window start key for a feature: UTC midnight (day) or 1st of month (month). */
@@ -119,7 +124,8 @@ export function limitMessage(feature: UsageFeature, limit: number): string {
     feature === 'copilot' ? 'Copilot messages' :
     feature === 'summary' ? 'AI summaries' :
     feature === 'cards' ? 'AI flashcards' :
-    feature === 'agent' ? 'Apply Agent actions' : 'AI mind maps'
+    feature === 'agent' ? 'Apply Agent actions' :
+    feature === 'checkpoints' ? 'memory checkpoint sets' : 'AI mind maps'
   return `Free plan: ${limit} ${label.toLowerCase()} ${span}. Upgrade to Pro on the Pricing page for unlimited use.`
 }
 

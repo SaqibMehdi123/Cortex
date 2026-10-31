@@ -32,12 +32,14 @@ model Document {
   shelfId        String? // shelf this book sits on — null = loose in the library
   shelf          Shelf?           @relation(fields: [shelfId], references: [id], onDelete: SetNull)
   lastReadAt     DateTime?
+  checkpointsGeneratedAt DateTime? // when the Retention Engine last distilled memory checkpoints
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
   highlights     Highlight[]
   chatMessages   ChatMessage[]
   flashcards     Flashcard[]
   readingSessions ReadingSession[]
+  checkpoints    DocumentCheckpoint[]
 
   @@index([shelfId])
 }
@@ -470,6 +472,38 @@ model ReviewLog {
   reviewedAt DateTime  @default(now())
 }
 
+// ─── Retention engine: document-level memory checkpoints ───────────────
+//
+// Flashcards schedule FACTS; checkpoints schedule DOCUMENTS. After a
+// document is read, the AI distills 3-5 checkpoints — the passages that
+// carry the argument, each with one recall question. Each checkpoint keeps
+// its own SM-2 state (src/lib/sm2.ts); the document's memory health is the
+// worst state of its checkpoints (see src/lib/checkpoints.ts). The library
+// then resurfaces material right before it would be forgotten — a
+// 90-second refresh instead of a full re-read.
+model DocumentCheckpoint {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentId     String
+  document       Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  order          Int      @default(0) // order within the document
+  passage        String   // the sentence/passage that carries the idea
+  question       String   // one recall question this passage answers
+  answer         String?  // short expected answer / key point
+  ease           Float    @default(2.5)
+  interval       Float    @default(0) // days
+  repetitions    Int      @default(0)
+  lapses         Int      @default(0)
+  dueAt          DateTime @default(now())
+  lastReviewedAt DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId, dueAt])
+  @@index([documentId])
+}
+
 // ─── Analytics & focus ─────────────────────────────────────────────
 
 model ReadingSession {
@@ -540,6 +574,7 @@ model User {
   mindmaps          MindMap[]
   flashcards        Flashcard[]
   reviewLogs        ReviewLog[]
+  documentCheckpoints DocumentCheckpoint[]
   readingSessions   ReadingSession[]
   focusSessions     FocusSession[]
   setting           Setting?

@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 import { planActiveOnDay } from '@/lib/plan-span'
 import { reminderActiveOn } from '@/lib/reminder-span'
+import { docRetention } from '@/lib/checkpoints'
 
 // The signed-in user's local calendar day as UTC instants — `tzOffset` is
 // Date#getTimezoneOffset() minutes from the browser (negative east of UTC).
@@ -34,6 +35,7 @@ export async function GET(req: NextRequest) {
     const today = userDay.start
     const todayEnd = userDay.end
     const in7 = new Date(now.getTime() + 7 * 86_400_000)
+    const in3 = new Date(now.getTime() + 3 * 86_400_000)
 
     const setting = await db.setting.findUnique({ where: { userId: user.id } })
 
@@ -113,6 +115,43 @@ export async function GET(req: NextRequest) {
       todayReminders = rows.filter((r) => reminderActiveOn(r, localTodayLabel)).slice(0, 5)
     } catch {
       // table not migrated yet — reminders stay empty
+    }
+
+    // Retention Engine: checkpoint due dates within the next 3 days, grouped
+    // per document. Wrapped like reminders — the table is created by the
+    // build-time schema push; until it exists memory just stays empty.
+    let memoryRows: { dueAt: Date; documentId: string; document: { id: string; title: string } }[] = []
+    try {
+      memoryRows = await db.documentCheckpoint.findMany({
+        where: { userId: user.id, dueAt: { lte: in3 } },
+        orderBy: { dueAt: 'asc' },
+        take: 150,
+        select: { dueAt: true, documentId: true, document: { select: { id: true, title: true } } },
+      })
+    } catch {
+      // table not migrated yet — memory section stays empty
+    }
+    const memoryGroups = new Map<string, { id: string; title: string; dueAts: Date[] }>()
+    for (const r of memoryRows) {
+      const entry = memoryGroups.get(r.documentId) ?? { id: r.documentId, title: r.document.title, dueAts: [] }
+      entry.dueAts.push(r.dueAt)
+      memoryGroups.set(r.documentId, entry)
+    }
+    const memoryRetentions = [...memoryGroups.values()].map((d) => ({ id: d.id, title: d.title, ...docRetention(d.dueAts, now) }))
+    const dueDocs = memoryRetentions.filter((m) => m.dueCount > 0)
+    const memory = {
+      dueCount: dueDocs.reduce((acc, m) => acc + m.dueCount, 0),
+      staleCount: dueDocs.filter((m) => m.health === 'stale').length,
+      docs: dueDocs
+        .sort((a, b) => b.dueCount - a.dueCount || a.title.localeCompare(b.title))
+        .slice(0, 3)
+        .map((m) => ({
+          id: m.id,
+          title: m.title,
+          dueCount: m.dueCount,
+          health: m.health,
+          nextDueAt: m.nextDueAt?.toISOString() ?? null,
+        })),
     }
 
     // deadlines: tasks + opportunity deadlines + goal deadlines in next 7 days
@@ -252,6 +291,7 @@ export async function GET(req: NextRequest) {
         tasksDoneToday: doneTodayCount,
         tasksTotalToday: totalToday,
         streakBest: goals.reduce((max, g) => Math.max(max, g.streak), 0),
+        memory,
       },
     })
   } catch (e) {
