@@ -713,12 +713,12 @@ function NavSection({ item, collapsed, active }: { item: (typeof NAV_ITEMS)[numb
   )
 }
 
-// ─── Sidebar sync row: offline/syncing stay functional; the resting
-// ─── "All synced" slot becomes a plan-aware chip — Free users get an
-// ─── elongated full-width Upgrade capsule, Pro users get a quiet gold
-// ─── "Pro" capsule spanning the same width. Gold (--chart-2) is the
-// ─── app-wide crown accent, so Pro reads as Pro in the sidebar, the
-// ─── user chip and Settings alike ─────────────────────────────────────
+// ─── Sidebar sync row: a functional slot, not a status badge. Offline/
+// ─── syncing always render the sync indicator; when everything is healthy
+// ─── the slot is plan-aware ONLY for free users, who get the elongated
+// ─── Upgrade capsule (a CTA, not a status). Pro users keep the plain
+// ─── "All synced" row — plan status lives in exactly ONE place: the user
+// ─── chip below. No double "Pro" stacked in the footer ─────────────────
 
 function SidebarSyncRow({ collapsed, online, synced }: { collapsed: boolean; online: boolean; synced: boolean }) {
   const router = useRouter()
@@ -734,60 +734,38 @@ function SidebarSyncRow({ collapsed, online, synced }: { collapsed: boolean; onl
     collapsed && 'justify-center px-0'
   )
 
-  // Offline / syncing / unknown plan → the functional sync indicator
-  if (!online || !synced || !proKnown) {
-    return (
-      <div className={base} aria-live="polite">
-        {!online ? (
-          <FaTriangleExclamation className="h-4 w-4 text-warning" aria-label="Offline" />
-        ) : synced ? (
-          <FaCircleCheck className="h-4 w-4 text-success" aria-label="Synced" />
-        ) : (
-          <FaSpinner className="h-4 w-4 animate-pulse text-warning" aria-label="Syncing" />
-        )}
-        {!collapsed && <span>{!online ? 'Offline mode' : synced ? 'All synced' : 'Syncing…'}</span>}
-      </div>
-    )
-  }
-
-  if (pro) {
-    // Pro: ONE gold capsule — crown + "Pro" as a single chip, stretched
-    // edge-to-edge with the sidebar rows around it (only the collapsed
-    // rail shrinks it back to a 32px icon button).
+  // Healthy + known free → the resting slot becomes the Upgrade capsule.
+  // Everything else (offline / syncing / unknown plan / Pro) falls through
+  // to the functional sync indicator.
+  if (online && synced && proKnown && !pro) {
     return (
       <div className={cn(collapsed && 'flex justify-center')}>
         <button
           onClick={() => router.push('/pricing')}
           className={cn(
-            'flex items-center justify-center gap-2 rounded-full border border-chart-2/35 bg-chart-2/10 font-semibold uppercase tracking-[0.1em] text-chart-2 transition-colors hover:bg-chart-2/20',
-            collapsed ? 'h-8 w-8' : 'min-h-[34px] w-full px-4 py-1.5 text-[11px]'
+            'flex items-center justify-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground shadow-sm transition-all duration-150 hover:bg-primary/90 hover:shadow-md active:scale-[0.99]',
+            collapsed ? 'h-8 w-8' : 'min-h-[34px] w-full px-4 py-1.5 text-xs'
           )}
-          title="Cortex Pro is active"
-          aria-label="Cortex Pro is active"
+          title="Upgrade to Cortex Pro"
+          aria-label="Upgrade to Cortex Pro"
         >
           <FaCrown className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          {!collapsed && 'Pro'}
+          {!collapsed && 'Upgrade'}
         </button>
       </div>
     )
   }
 
-  // Free: the resting slot becomes an elongated Upgrade capsule that
-  // spans the sidebar width, matching the rows above it.
   return (
-    <div className={cn(collapsed && 'flex justify-center')}>
-      <button
-        onClick={() => router.push('/pricing')}
-        className={cn(
-          'flex items-center justify-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground shadow-sm transition-all duration-150 hover:bg-primary/90 hover:shadow-md active:scale-[0.99]',
-          collapsed ? 'h-8 w-8' : 'min-h-[34px] w-full px-4 py-1.5 text-xs'
-        )}
-        title="Upgrade to Cortex Pro"
-        aria-label="Upgrade to Cortex Pro"
-      >
-        <FaCrown className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        {!collapsed && 'Upgrade'}
-      </button>
+    <div className={base} aria-live="polite">
+      {!online ? (
+        <FaTriangleExclamation className="h-4 w-4 text-warning" aria-label="Offline" />
+      ) : synced ? (
+        <FaCircleCheck className="h-4 w-4 text-success" aria-label="Synced" />
+      ) : (
+        <FaSpinner className="h-4 w-4 animate-pulse text-warning" aria-label="Syncing" />
+      )}
+      {!collapsed && <span>{!online ? 'Offline mode' : synced ? 'All synced' : 'Syncing…'}</span>}
     </div>
   )
 }
@@ -797,9 +775,11 @@ function UserChip({ collapsed }: { collapsed: boolean }) {
   const setView = useUI((s) => s.setView)
   const [user, setUser] = useState<{ name: string; email: string } | null>(null)
   const [busy, setBusy] = useState(false)
-  // Shares the module-level cache with Settings → Plan — one fetch, consistent
-  // badge everywhere. Only a TRUE pro flag renders the crown (an in-flight or
-  // failed status check never badges a paying user down, it just hides it).
+  // Shares the module-level cache with SidebarSyncRow / Settings → Plan —
+  // one fetch, consistent plan everywhere. This chip is the sidebar's ONLY
+  // Pro surface (the sync row above stays a plain sync indicator for Pro
+  // users). Only a TRUE pro flag renders the badge — an in-flight or failed
+  // status check never badges a paying user down, it just hides it.
   const { data: billing } = useApi<{ pro?: boolean } | null>('/api/billing/status')
   const pro = billing?.pro === true
 
@@ -851,7 +831,8 @@ function UserChip({ collapsed }: { collapsed: boolean }) {
         }
       }}
       className={cn(
-        'group mt-1 flex cursor-pointer items-center gap-2.5 rounded-lg border bg-card px-2.5 py-2 transition-colors hover:bg-muted',
+        'group mt-1 flex cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors',
+        pro ? 'border-chart-2/30 bg-chart-2/[0.05] hover:bg-chart-2/[0.09]' : 'bg-card hover:bg-muted',
         collapsed && 'justify-center border-transparent bg-transparent px-0 hover:bg-transparent',
       )}
       title={collapsed ? `${user.name} — sign out` : undefined}
@@ -859,7 +840,7 @@ function UserChip({ collapsed }: { collapsed: boolean }) {
       <span className={cn('relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground')} aria-hidden>
         {initial}
         {collapsed && pro && (
-          <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-background bg-primary text-primary-foreground" title="Cortex Pro">
+          <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-background bg-chart-2 text-primary-foreground shadow-sm" title="Cortex Pro">
             <FaCrown className="h-2 w-2" />
           </span>
         )}
@@ -870,8 +851,11 @@ function UserChip({ collapsed }: { collapsed: boolean }) {
             <span className="flex items-center gap-1.5">
               <span className="truncate text-xs font-semibold">{user.name}</span>
               {pro && (
-                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-chart-2/35 bg-chart-2/10 px-1.5 py-px font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-chart-2" title="Cortex Pro">
-                  <FaCrown className="h-2 w-2" /> Pro
+                <span
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-chart-2 px-1.5 py-[3px] text-[8.5px] font-bold uppercase leading-none tracking-[0.14em] text-primary-foreground shadow-sm"
+                  title="Cortex Pro"
+                >
+                  <FaCrown className="h-2 w-2" aria-hidden /> Pro
                 </span>
               )}
             </span>
