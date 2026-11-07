@@ -51,14 +51,63 @@ const STATUS_TEXT: Record<string, string> = {
   paused: 'text-warning',
 }
 
-// Book spines on a shelf card — height varies per slot, colour follows the
-// book's reading status so a shelf reads like a real, filled bookcase.
-const SPINE_HEIGHTS = ['h-4', 'h-7', 'h-3', 'h-6', 'h-9', 'h-5', 'h-6', 'h-3', 'h-7', 'h-4']
-const SPINE_COLORS: Record<string, string> = {
-  reading: 'bg-primary/70',
-  finished: 'bg-success/60',
-  queued: 'bg-zinc-400/60',
-  paused: 'bg-warning/60',
+// Shelves show their books the way the best reading apps (Apple Books
+// collections, Goodreads stacks) do: a small fan of covers with the name
+// underneath. The library has no real cover art, so each mini-cover is
+// procedural — the book's initial on a soft tint picked deterministically
+// from the title (stable across renders, varied across books).
+const COVER_TINTS = [
+  'bg-primary/10 text-primary',
+  'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+  'bg-amber-500/20 text-amber-800 dark:text-amber-300',
+  'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+  'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+  'bg-violet-500/15 text-violet-700 dark:text-violet-300',
+]
+
+function coverTint(title: string) {
+  let h = 0
+  for (let i = 0; i < title.length; i++) h = (h * 31 + title.charCodeAt(i)) >>> 0
+  return COVER_TINTS[h % COVER_TINTS.length]
+}
+
+// Most-recently-opened first — a shelf's stack shows the books you touch.
+const byRecency = (a: DocumentItem, b: DocumentItem) =>
+  (b.lastReadAt ?? b.updatedAt).localeCompare(a.lastReadAt ?? a.updatedAt)
+
+// A fanned stack of up to three mini book covers; an empty shelf shows one
+// dashed ghost cover so the slot still reads as "books live here".
+function CoverStack({ docs }: { docs: DocumentItem[] }) {
+  const shown = docs.slice(0, 3)
+  const poses = shown.length === 3
+    ? ['-rotate-6 -translate-x-4', 'z-10', 'rotate-6 translate-x-4']
+    : shown.length === 2
+      ? ['-rotate-3 -translate-x-2.5', 'rotate-3 translate-x-2.5']
+      : ['']
+  return (
+    <span className="relative flex h-16 items-center justify-center" aria-hidden>
+      {shown.map((d, i) => (
+        <span
+          key={d.id}
+          title={d.title}
+          className={cn(
+            'absolute flex h-12 w-9 items-center justify-center rounded-[5px] border border-black/[0.07] shadow-sm dark:border-white/10',
+            coverTint(d.title),
+            poses[i]
+          )}
+        >
+          <span className="font-display text-base font-semibold leading-none opacity-80">
+            {(d.title.trim().charAt(0) || '·').toUpperCase()}
+          </span>
+        </span>
+      ))}
+      {shown.length === 0 && (
+        <span className="absolute flex h-12 w-9 items-center justify-center rounded-[5px] border border-dashed border-border/80 text-muted-foreground/50">
+          <FaBookOpen className="h-3.5 w-3.5" />
+        </span>
+      )}
+    </span>
+  )
 }
 
 export function LibraryView() {
@@ -121,6 +170,10 @@ export function LibraryView() {
     () => (allDocs ?? []).filter((d) => d.status === 'reading' && d.progress > 0).sort((a, b) => (b.lastReadAt ?? b.updatedAt).localeCompare(a.lastReadAt ?? a.updatedAt)).slice(0, 4),
     [allDocs]
   )
+
+  // Cover-stack source for the "All books" card — the whole library, most
+  // recently opened first.
+  const recentForStack = useMemo(() => [...(allDocs ?? [])].sort(byRecency), [allDocs])
 
   // Hero = the most recently opened in-progress book; the rest collapse into
   // a quiet "also in progress" line. One loud element per page, like every
@@ -365,8 +418,9 @@ export function LibraryView() {
             </div>
           </div>
 
-          {/* Shelves — a quiet bookcase row. Click to browse a shelf, drop a
-              book on it to file it; spines are tinted by reading status. */}
+          {/* Shelves — collection cards with a fan of the books they hold
+              (Apple Books style). Click to browse a shelf, drop a book on it
+              to file it. */}
           {(shelves.length > 0 || (allDocs && allDocs.length > 0)) && (
             <section aria-label="Shelves">
               <div className="-mx-1 flex items-stretch gap-2.5 overflow-x-auto px-1 pb-1.5">
@@ -387,21 +441,19 @@ export function LibraryView() {
                   }}
                   title="Drop a book here to take it off its shelf"
                   className={cn(
-                    'flex w-[136px] shrink-0 flex-col rounded-xl border pb-2.5 pt-3 text-left transition-colors',
+                    'flex w-[148px] shrink-0 flex-col rounded-xl border pb-2.5 pt-2 text-left transition-colors',
                     activeShelf === null ? 'border-primary/50 bg-primary/5 ring-1 ring-primary/20' : 'border-transparent bg-muted/30 hover:bg-muted/50',
                     dragOverShelf === 'all' && 'border-primary bg-primary/10 ring-1 ring-primary/40'
                   )}
                 >
-                  <span className="mx-3 flex h-14 items-end justify-center border-b border-border/70 pb-px text-muted-foreground/70">
-                    <FaBorderAll className="mb-1 h-4 w-4" aria-hidden />
-                  </span>
-                  <span className="mt-2 flex items-baseline justify-between gap-1 px-3">
+                  <CoverStack docs={recentForStack} />
+                  <span className="mt-1.5 flex items-baseline justify-between gap-1 px-3">
                     <span className="truncate text-[13px] font-semibold">All books</span>
                     <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{allDocs?.length ?? 0}</span>
                   </span>
                 </button>
                 {shelves.map((s) => {
-                  const spineDocs = (allDocs ?? []).filter((d) => d.shelfId === s.id).slice(0, 8)
+                  const stackDocs = (allDocs ?? []).filter((d) => d.shelfId === s.id).sort(byRecency)
                   return (
                     <div
                       key={s.id}
@@ -423,28 +475,15 @@ export function LibraryView() {
                         if (doc && doc.shelfId !== s.id) moveDoc(doc, s.id, s.name)
                       }}
                       className={cn(
-                        'group relative flex w-[136px] shrink-0 cursor-pointer flex-col rounded-xl border pb-2.5 pt-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                        'group relative flex w-[148px] shrink-0 cursor-pointer flex-col rounded-xl border pb-2.5 pt-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                         activeShelf === s.id ? 'border-primary/50 bg-primary/5 ring-1 ring-primary/20' : 'border-transparent bg-muted/30 hover:bg-muted/50',
                         dragOverShelf === s.id && 'border-primary bg-primary/10 ring-1 ring-primary/40'
                       )}
                     >
-                      {/* The books + the plank they sit on */}
-                      <span className="mx-3 flex h-14 items-end justify-center gap-1 border-b border-border/70 pb-px">
-                        {spineDocs.length === 0 ? (
-                          <span className="mb-1 text-[10px] italic text-muted-foreground/60">empty</span>
-                        ) : (
-                          spineDocs.map((d, i) => (
-                            <span
-                              key={d.id}
-                              title={d.title}
-                              className={cn('w-[5px] rounded-t-[3px]', SPINE_HEIGHTS[i % SPINE_HEIGHTS.length], SPINE_COLORS[d.status] ?? 'bg-muted-foreground/40')}
-                            />
-                          ))
-                        )}
-                      </span>
-                      <span className="mt-2 flex items-baseline justify-between gap-1 px-3">
+                      <CoverStack docs={stackDocs} />
+                      <span className="mt-1.5 flex items-baseline justify-between gap-1 px-3">
                         <span className="truncate text-[13px] font-medium">{s.name}</span>
-                        <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{s._count?.documents ?? spineDocs.length}</span>
+                        <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{s._count?.documents ?? stackDocs.length}</span>
                       </span>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -480,7 +519,7 @@ export function LibraryView() {
                 <button
                   type="button"
                   onClick={() => { setShelfNameDraft(''); setShelfDialog({ mode: 'create' }) }}
-                  className="flex w-[136px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed py-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                  className="flex w-[148px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed py-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
                 >
                   <FaPlus className="h-4 w-4" aria-hidden /> New shelf
                 </button>
