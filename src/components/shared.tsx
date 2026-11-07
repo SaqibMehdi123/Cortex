@@ -4,6 +4,7 @@ import { FaCheck, FaClock } from 'react-icons/fa6'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import { useRef, useState, useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { motion, useMotionValue, animate } from 'framer-motion'
 import { toast } from '@/hooks/use-toast'
@@ -314,6 +315,136 @@ export function useToastHelper() {
 // ─── Keyboard shortcut hint chip ───────────────────────────────────
 export function Kbd({ children }: { children: ReactNode }) {
   return <kbd className="rounded border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">{children}</kbd>
+}
+
+// ─── Filter kit: the quiet control-row language ────────────────────
+// Three primitives so every list page filters the same way: Segmented
+// (the primary dimension, as a joined pill group), ToggleChip (on/off
+// filters), GhostSelect (borderless dropdown). All h-8 / text-xs /
+// rounded-[10px] — one register, no loud fills, so the content below
+// stays the loudest thing on the page.
+
+export function Segmented({
+  value,
+  onChange,
+  options,
+  ariaLabel,
+  className,
+}: {
+  value: string
+  onChange: (v: string) => void
+  options: Array<{ value: string; label: string; count?: number }>
+  ariaLabel?: string
+  className?: string
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className={cn(
+        'inline-flex h-8 max-w-full items-center gap-0.5 overflow-x-auto rounded-[10px] bg-muted/70 p-[3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        className
+      )}
+    >
+      {options.map((o) => {
+        const active = o.value === value
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(o.value)}
+            className={cn(
+              'flex h-[26px] shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors',
+              active ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {o.label}
+            {o.count !== undefined && o.count > 0 && (
+              <span className="ml-1.5 text-[10px] tabular-nums opacity-60">{o.count}</span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function ToggleChip({
+  active,
+  onClick,
+  children,
+  ariaLabel,
+  className,
+}: {
+  active: boolean
+  onClick: () => void
+  children: ReactNode
+  ariaLabel?: string
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      aria-label={ariaLabel}
+      onClick={onClick}
+      className={cn(
+        'flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-2.5 text-xs font-medium transition-colors [&_svg]:h-3 [&_svg]:w-3',
+        active
+          ? 'bg-primary/[0.08] text-primary ring-1 ring-inset ring-primary/25'
+          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+        className
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+// Borderless dropdown that reads as quiet text until opened. Empty-string
+// values map to a sentinel because Radix Select forbids empty item values;
+// the trigger turns ink-dark once a non-default option is chosen.
+const GHOST_EMPTY = '__all__'
+
+export function GhostSelect({
+  value,
+  onChange,
+  options,
+  ariaLabel,
+  className,
+}: {
+  value: string
+  onChange: (v: string) => void
+  options: Array<{ value: string; label: string }>
+  ariaLabel: string
+  className?: string
+}) {
+  const toRadix = (v: string) => (v === '' ? GHOST_EMPTY : v)
+  const current = options.find((o) => o.value === value)
+  return (
+    <Select value={toRadix(value)} onValueChange={(v) => onChange(v === GHOST_EMPTY ? '' : v)}>
+      <SelectTrigger
+        size="sm"
+        aria-label={ariaLabel}
+        className={cn(
+          'gap-1 rounded-[10px] border-none bg-transparent px-2.5 text-xs font-medium text-muted-foreground shadow-none transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground dark:bg-transparent dark:hover:bg-muted dark:data-[state=open]:bg-muted [&>svg]:size-3',
+          value !== (options[0]?.value ?? '') && 'text-foreground',
+          className
+        )}
+      >
+        <span className="max-w-[170px] truncate">{current?.label ?? options[0]?.label ?? ''}</span>
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => (
+          <SelectItem key={o.value} value={toRadix(o.value)}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
 }
 
 // hook: mounted (SSR-safe, no setState-in-effect)

@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
-import { SkeletonCard, EmptyState, PageHeader } from '@/components/shared'
+import { SkeletonCard, EmptyState, GhostSelect, PageHeader, Segmented, ToggleChip } from '@/components/shared'
 import { useUI } from '@/lib/nav-config'
 import { useAutoSync } from '@/hooks/use-auto-sync'
 import { markViewVisited, useFresh } from '@/lib/fresh'
@@ -853,78 +853,53 @@ function DiscoverTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="hidden text-xs text-muted-foreground sm:block">
-          Live from official company boards · auto-refreshes every few hours.
-        </p>
-        <div className="ml-auto flex items-center gap-2">
-          {lastFetchedAt && !fetching && !autoFetching && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">upd {timeAgo(lastFetchedAt)}</span>}
-          {autoFetching && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">Refreshing…</span>}
-          <Button variant="ghost" size="sm" className={cn('h-8 px-2 text-xs text-muted-foreground', total === 0 && 'hidden')} onClick={fetchListings} disabled={fetching || autoFetching} title="Pull fresh listings now">
-            {(fetching || autoFetching) ? <FaSpinner className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FaRotate className="mr-1 h-3.5 w-3.5" />}
-            Fetch
-          </Button>
-        </div>
-      </div>
+      {/* ONE quiet control row — segmented type + ghost toggles on the left,
+          borderless selects and tools on the right. Role families live in a
+          dropdown (as phones already did): a second row of 8+ pills buried
+          the listings it was supposed to help you scan. */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Segmented
+          value={type}
+          onChange={setType}
+          options={TYPE_LABELS.map((t) => ({ value: t.key, label: t.label, count: t.key ? counts[t.key] : undefined }))}
+          ariaLabel="Listing type"
+        />
+        <ToggleChip
+          active={region === 'pakistan'}
+          onClick={() => setRegion(region === 'pakistan' ? '' : 'pakistan')}
+          ariaLabel="Pakistan listings only"
+        >
+          <FaLocationDot /> Pakistan
+        </ToggleChip>
+        <ToggleChip active={savedOnly} onClick={() => setSavedOnly(!savedOnly)} ariaLabel="Saved listings only">
+          <FaBookmark /> Saved
+        </ToggleChip>
+        <ToggleChip active={shortlistedOnly} onClick={() => setShortlistedOnly(!shortlistedOnly)} ariaLabel="CV-shortlisted listings only">
+          <FaWandMagicSparkles /> Shortlisted
+        </ToggleChip>
 
-      {/* filters */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {TYPE_LABELS.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setType(t.key)}
-              className={cn(
-                'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
-                type === t.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
-              )}
-            >
-              {t.label}
-              {t.key && counts[t.key] ? <span className="ml-1 text-[10px] opacity-70">{counts[t.key]}</span> : null}
-            </button>
-          ))}
-          <button
-            onClick={() => setRegion(region === 'pakistan' ? '' : 'pakistan')}
-            className={cn(
-              'flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors',
-              region === 'pakistan' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
-            )}
-            aria-pressed={region === 'pakistan'}
-          >
-            <FaLocationDot className="h-3 w-3" /> Pakistan
-          </button>
-          <button
-            onClick={() => setSavedOnly(!savedOnly)}
-            className={cn(
-              'flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors',
-              savedOnly ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
-            )}
-          >
-            <FaBookmark className="h-3 w-3" /> Saved
-          </button>
-          <button
-            onClick={() => setShortlistedOnly(!shortlistedOnly)}
-            className={cn(
-              'flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors',
-              shortlistedOnly ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
-            )}
-          >
-            <FaWandMagicSparkles className="h-3 w-3" /> Shortlisted
-          </button>
-        </div>
-        <div className="ml-auto flex w-full min-w-0 items-center gap-2 sm:w-auto">
+        <div className="ml-auto flex w-full min-w-0 flex-wrap items-center gap-1 sm:w-auto">
+          {roleFamilies.length > 0 && (
+            <GhostSelect
+              value={family}
+              onChange={setFamily}
+              ariaLabel="Filter by role family"
+              options={[
+                { value: '', label: 'All roles' },
+                ...roleFamilies.map((f) => ({ value: f.family, label: `${FAMILY_LABELS[f.family] ?? f.family} (${f.count})` })),
+              ]}
+            />
+          )}
           {data?.sources && data.sources.length > 0 && (
-            <select
+            <GhostSelect
               value={source}
-              onChange={(e) => setSource(e.target.value)}
-              className="h-9 min-w-0 rounded-md border bg-background px-2 text-xs"
-              aria-label="Filter by source"
-            >
-              <option value="">All sources</option>
-              {data.sources.map((s) => (
-                <option key={s.name} value={s.name}>{s.name} ({s.count})</option>
-              ))}
-            </select>
+              onChange={setSource}
+              ariaLabel="Filter by source"
+              options={[
+                { value: '', label: 'All sources' },
+                ...data.sources.map((s) => ({ value: s.name, label: `${s.name} (${s.count})` })),
+              ]}
+            />
           )}
           <div className="relative min-w-0 flex-1 sm:w-44 sm:flex-none">
             <FaMagnifyingGlass className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -932,65 +907,25 @@ function DiscoverTab() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search listings…"
-              className="h-9 w-full pl-8 text-xs"
+              className="h-8 w-full rounded-[10px] bg-muted/50 pl-8 text-xs"
               aria-label="Search listings"
             />
           </div>
+          <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
+          {total > 0 && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-muted-foreground"
+              onClick={fetchListings}
+              disabled={fetching || autoFetching}
+              title={lastFetchedAt && !fetching && !autoFetching ? `Pull fresh listings now · updated ${timeAgo(lastFetchedAt)}` : 'Pull fresh listings now'}
+            >
+              {(fetching || autoFetching) ? <FaSpinner className="animate-spin" /> : <FaRotate />}
+            </Button>
+          )}
         </div>
       </div>
-
-      {/* role filter — groups titles into families (Engineering, Research, …).
-          Phones get a compact dropdown: 8+ pills wrap into 4+ rows on a 390px
-          viewport and bury the listings. Desktop keeps the tappable pills. */}
-      {roleFamilies.length > 0 && (
-        <>
-          <div className="flex items-center gap-2 sm:hidden">
-            <span className="flex shrink-0 items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              <FaBriefcase className="h-3 w-3" /> Role
-            </span>
-            <select
-              value={family}
-              onChange={(e) => setFamily(e.target.value)}
-              className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs"
-              aria-label="Filter by role family"
-            >
-              <option value="">All roles</option>
-              {roleFamilies.map((f) => (
-                <option key={f.family} value={f.family}>
-                  {FAMILY_LABELS[f.family] ?? f.family} ({f.count})
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="hidden flex-wrap items-center gap-1.5 sm:flex">
-            <span className="mr-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              <FaBriefcase className="h-3 w-3" /> Role
-            </span>
-            <button
-              onClick={() => setFamily('')}
-              className={cn(
-                'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
-                family === '' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
-              )}
-            >
-              All roles
-            </button>
-            {roleFamilies.map((f) => (
-              <button
-                key={f.family}
-                onClick={() => setFamily(family === f.family ? '' : f.family)}
-                className={cn(
-                  'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
-                  family === f.family ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
-                )}
-              >
-                {FAMILY_LABELS[f.family] ?? f.family}
-                <span className="ml-1 text-[10px] opacity-70">{f.count}</span>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
 
       {loading ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -1213,69 +1148,51 @@ function ScholarshipsTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="hidden text-xs text-muted-foreground sm:block">
-          Masters &amp; PhD scholarships, fellowships, funded exchanges — refreshed every few hours.
-        </p>
-        <div className="ml-auto flex items-center gap-2">
-          {lastFetchedAt && !fetching && !autoFetching && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">upd {timeAgo(lastFetchedAt)}</span>}
-          {autoFetching && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">Refreshing…</span>}
-          <Button variant="ghost" size="sm" className={cn('h-8 px-2 text-xs text-muted-foreground', total === 0 && 'hidden')} onClick={fetchScholarships} disabled={fetching || autoFetching} title="Pull fresh programs now">
-            {(fetching || autoFetching) ? <FaSpinner className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FaRotate className="mr-1 h-3.5 w-3.5" />}
-            Fetch
-          </Button>
-        </div>
-      </div>
+      {/* ONE quiet control row — same register as Discover */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Segmented
+          value={kind}
+          onChange={setKind}
+          options={KINDS.map((k) => ({ value: k.key, label: k.label, count: k.key ? kindCounts[k.key] : undefined }))}
+          ariaLabel="Program kind"
+        />
+        <ToggleChip active={savedOnly} onClick={() => setSavedOnly(!savedOnly)} ariaLabel="Saved programs only">
+          <FaBookmark /> Saved
+        </ToggleChip>
 
-      {/* filters */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {KINDS.map((k) => (
-            <button
-              key={k.key}
-              onClick={() => setKind(k.key)}
-              className={cn(
-                'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
-                kind === k.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
-              )}
-            >
-              {k.label}
-              {k.key && kindCounts[k.key] ? <span className="ml-1 text-[10px] opacity-70">{kindCounts[k.key]}</span> : null}
-            </button>
-          ))}
-          <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />
-          {LEVELS.map((l) => (
-            <button
-              key={l.key}
-              onClick={() => setLevel(l.key)}
-              className={cn(
-                'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
-                level === l.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
-              )}
-            >
-              {l.label}
-              {l.key && counts[l.key] ? <span className="ml-1 text-[10px] opacity-70">{counts[l.key]}</span> : null}
-            </button>
-          ))}
-          <button
-            onClick={() => setSavedOnly(!savedOnly)}
-            className={cn(
-              'flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors',
-              savedOnly ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
-            )}
-          >
-            <FaBookmark className="h-3 w-3" /> Saved
-          </button>
-        </div>
-        <div className="relative ml-auto">
-          <FaMagnifyingGlass className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search scholarships…"
-            className="h-9 w-44 pl-8 text-xs"
-            aria-label="Search scholarships"
+        <div className="ml-auto flex w-full min-w-0 flex-wrap items-center gap-1 sm:w-auto">
+          <GhostSelect
+            value={level}
+            onChange={setLevel}
+            ariaLabel="Filter by level"
+            options={LEVELS.map((l) => ({
+              value: l.key,
+              label: l.key && counts[l.key] ? `${l.label} (${counts[l.key]})` : l.label,
+            }))}
           />
+          <div className="relative min-w-0 flex-1 sm:w-44 sm:flex-none">
+            <FaMagnifyingGlass className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search scholarships…"
+              className="h-8 w-full rounded-[10px] bg-muted/50 pl-8 text-xs"
+              aria-label="Search scholarships"
+            />
+          </div>
+          <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
+          {total > 0 && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-muted-foreground"
+              onClick={fetchScholarships}
+              disabled={fetching || autoFetching}
+              title={lastFetchedAt && !fetching && !autoFetching ? `Pull fresh programs now · updated ${timeAgo(lastFetchedAt)}` : 'Pull fresh programs now'}
+            >
+              {(fetching || autoFetching) ? <FaSpinner className="animate-spin" /> : <FaRotate />}
+            </Button>
+          )}
         </div>
       </div>
 

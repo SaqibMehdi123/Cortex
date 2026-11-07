@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast'
 import { useAutoSync } from '@/hooks/use-auto-sync'
 import { cn } from '@/lib/utils'
-import { EmptyState, PageHeader, ProgressRing } from '@/components/shared'
+import { EmptyState, GhostSelect, PageHeader, ProgressRing, Segmented, ToggleChip } from '@/components/shared'
 import { timeAgo } from '@/lib/timeago'
 import { logContentOpen, markViewVisited, useFresh } from '@/lib/fresh'
 
@@ -213,55 +213,43 @@ function NewsTab() {
         </section>
       )}
 
-      {/* ONE quiet control row — chips left, tools right; chrome stays muted
-          so the hero and the stories own the page */}
-      <div className="flex flex-wrap items-center gap-2">
-        {CATEGORIES.map((c) => (
-          <button
-            key={c.key}
-            onClick={() => setCategory(c.key)}
-            className={cn(
-              'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
-              category === c.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-            )}
-          >
-            {c.label}
-          </button>
-        ))}
-        <button
-          onClick={() => setSavedOnly((v) => !v)}
-          className={cn(
-            'flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors',
-            savedOnly ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-          )}
-        >
-          <FaBookmark className="h-3 w-3" /> Saved
-        </button>
+      {/* ONE quiet control row — segmented category left, borderless selects
+          and icon tools right; chrome stays muted so the hero and the stories
+          own the page */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Segmented
+          value={category}
+          onChange={setCategory}
+          options={CATEGORIES.map((c) => ({ value: c.key, label: c.label }))}
+          ariaLabel="Story category"
+        />
+        <ToggleChip active={savedOnly} onClick={() => setSavedOnly((v) => !v)} ariaLabel="Saved stories only">
+          <FaBookmark /> Saved
+        </ToggleChip>
 
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-1">
           {data && data.sources.length > 1 && (
-            <Select value={source} onValueChange={setSource}>
-              <SelectTrigger className="h-8 w-[150px] text-xs" aria-label="Filter by source">
-                <SelectValue placeholder="All sources" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All sources</SelectItem>
-                {data.sources.map((s) => (
-                  <SelectItem key={s.name} value={s.name}>{s.name} ({s.count})</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <GhostSelect
+              value={source}
+              onChange={setSource}
+              ariaLabel="Filter by source"
+              options={[
+                { value: 'all', label: 'All sources' },
+                ...data.sources.map((s) => ({ value: s.name, label: `${s.name} (${s.count})` })),
+              ]}
+            />
           )}
-          <Select value={range} onValueChange={setRange}>
-            <SelectTrigger className="h-8 w-[120px] text-xs" aria-label="Time range">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {RANGES.map((r) => (
-                <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <GhostSelect
+            value={range}
+            onChange={setRange}
+            ariaLabel="Time range"
+            options={RANGES.map((r) => ({ value: r.key, label: r.label }))}
+          />
+          <div className="relative w-full sm:w-44">
+            <FaMagnifyingGlass className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search stories…" className="h-8 rounded-[10px] bg-muted/50 pl-8 text-xs" aria-label="Search news" />
+          </div>
+          <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
           {articles.length > 0 && unreadCount > 0 && (
             <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={markAllRead} disabled={markingRead} title="Mark every story as read">
               {markingRead ? <FaSpinner className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FaEnvelopeOpen className="mr-1 h-3.5 w-3.5" />}
@@ -269,20 +257,20 @@ function NewsTab() {
             </Button>
           )}
           {articles.length > 0 && (
-            <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={fetchNews} disabled={fetching || autoFetching} title="Pull fresh stories now">
-              {(fetching || autoFetching) ? <FaSpinner className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FaRotate className="mr-1 h-3.5 w-3.5" />}
-              Fetch
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-muted-foreground"
+              onClick={fetchNews}
+              disabled={fetching || autoFetching}
+              title={lastFetchedAt && !fetching && !autoFetching ? `Pull fresh stories now · updated ${timeAgo(lastFetchedAt)}` : 'Pull fresh stories now'}
+            >
+              {(fetching || autoFetching) ? <FaSpinner className="animate-spin" /> : <FaRotate />}
             </Button>
           )}
-          <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={() => setSourcesOpen(true)} title="Manage sources">
-            <FaSliders className="mr-1 h-3.5 w-3.5" /> Sources
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={() => setSourcesOpen(true)} title="Manage sources">
+            <FaSliders />
           </Button>
-          {autoFetching && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">Refreshing…</span>}
-          {lastFetchedAt && !fetching && !autoFetching && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">upd {timeAgo(lastFetchedAt)}</span>}
-          <div className="relative w-full sm:w-52">
-            <FaMagnifyingGlass className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search stories…" className="h-9 pl-9 text-xs" aria-label="Search news" />
-          </div>
         </div>
       </div>
 
@@ -689,51 +677,43 @@ function PapersTab() {
       )}
 
       {/* ONE quiet control row — same register as the news tab */}
-      <div className="flex flex-wrap items-center gap-2">
-        {RANGES.map((r) => (
-          <button
-            key={r.key}
-            onClick={() => setRange(r.key)}
-            className={cn(
-              'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
-              range === r.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-            )}
-          >
-            {r.label}
-          </button>
-        ))}
-        <button
-          onClick={() => setSavedOnly((v) => !v)}
-          className={cn(
-            'flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors',
-            savedOnly ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-          )}
-        >
-          <FaBookmark className="h-3 w-3" /> Saved
-        </button>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Segmented
+          value={range}
+          onChange={setRange}
+          options={RANGES.map((r) => ({ value: r.key, label: r.label }))}
+          ariaLabel="Time range"
+        />
+        <ToggleChip active={savedOnly} onClick={() => setSavedOnly((v) => !v)} ariaLabel="Saved papers only">
+          <FaBookmark /> Saved
+        </ToggleChip>
 
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Select value={sort} onValueChange={setSort}>
-            <SelectTrigger className="h-8 w-[140px] text-xs" aria-label="Sort papers">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="date">Newest first</SelectItem>
-              <SelectItem value="upvotes">Top upvoted</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="ml-auto flex flex-wrap items-center gap-1">
+          <GhostSelect
+            value={sort}
+            onChange={setSort}
+            ariaLabel="Sort papers"
+            options={[
+              { value: 'date', label: 'Newest first' },
+              { value: 'upvotes', label: 'Top upvoted' },
+            ]}
+          />
+          <div className="relative w-full sm:w-44">
+            <FaMagnifyingGlass className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search papers…" className="h-8 rounded-[10px] bg-muted/50 pl-8 text-xs" aria-label="Search papers" />
+          </div>
           {papers.length > 0 && (
-            <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={syncPapers} disabled={syncing || autoSyncing} title="Pull fresh papers now">
-              {(syncing || autoSyncing) ? <FaSpinner className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FaRotate className="mr-1 h-3.5 w-3.5" />}
-              Fetch
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-muted-foreground"
+              onClick={syncPapers}
+              disabled={syncing || autoSyncing}
+              title={papersLastFetchedAt && !syncing && !autoSyncing ? `Pull fresh papers now · updated ${timeAgo(papersLastFetchedAt)}` : 'Pull fresh papers now'}
+            >
+              {(syncing || autoSyncing) ? <FaSpinner className="animate-spin" /> : <FaRotate />}
             </Button>
           )}
-          {autoSyncing && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">Syncing…</span>}
-          {papersLastFetchedAt && !syncing && !autoSyncing && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">upd {timeAgo(papersLastFetchedAt)}</span>}
-          <div className="relative w-full sm:w-52">
-            <FaMagnifyingGlass className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search papers…" className="h-9 pl-9 text-xs" aria-label="Search papers" />
-          </div>
         </div>
       </div>
 
