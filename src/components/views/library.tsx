@@ -51,9 +51,10 @@ const STATUS_TEXT: Record<string, string> = {
   paused: 'text-warning',
 }
 
-// Book spines on a shelf card — height varies per slot, colour follows the
-// book's reading status so a shelf reads like a real, filled bookcase.
-const SPINE_HEIGHTS = ['h-9', 'h-14', 'h-8', 'h-12', 'h-16', 'h-10', 'h-12', 'h-8', 'h-11', 'h-9']
+// Miniature book spines on a shelf chip — height varies per slot, colour
+// follows the book's reading status so each shelf reads as tiny books on a
+// plank at one glance.
+const SPINE_HEIGHTS = ['h-2', 'h-3.5', 'h-1.5', 'h-3', 'h-4', 'h-2.5', 'h-3', 'h-1.5', 'h-3.5', 'h-2']
 const SPINE_COLORS: Record<string, string> = {
   reading: 'bg-primary/70',
   finished: 'bg-success/60',
@@ -259,24 +260,41 @@ export function LibraryView() {
         description="Everything you're reading — one calm shelf for papers, books and links."
         actions={
           <>
-            <div className="hidden items-center gap-0.5 rounded-[10px] bg-muted/70 p-[3px] sm:flex" role="group" aria-label="Layout">
-              <button
-                onClick={() => setLayout('grid')}
-                className={cn('flex h-[26px] w-7 items-center justify-center rounded-lg transition-colors', layout === 'grid' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
-                aria-label="Grid view"
-                aria-pressed={layout === 'grid'}
-              >
-                <FaBorderAll className="h-3.5 w-3.5" />
-              </button>
-              <button
-                onClick={() => setLayout('list')}
-                className={cn('flex h-[26px] w-7 items-center justify-center rounded-lg transition-colors', layout === 'list' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
-                aria-label="List view"
-                aria-pressed={layout === 'list'}
-              >
-                <FaList className="h-3.5 w-3.5" />
-              </button>
-            </div>
+            {/* Reading/Notes lives up here with the title — it switches the
+                whole page, so it belongs to the page frame, not the content
+                stream below. */}
+            <Segmented
+              value={libTab}
+              onChange={(v) => {
+                setLibTab(v as 'documents' | 'notes')
+                if (v === 'notes' && !notes) loadNotes()
+              }}
+              ariaLabel="Library section"
+              options={[
+                { value: 'documents', label: 'Reading' },
+                { value: 'notes', label: 'Notes' },
+              ]}
+            />
+            {libTab === 'documents' && (
+              <div className="hidden items-center gap-0.5 rounded-[10px] bg-muted/70 p-[3px] sm:flex" role="group" aria-label="Layout">
+                <button
+                  onClick={() => setLayout('grid')}
+                  className={cn('flex h-[26px] w-7 items-center justify-center rounded-lg transition-colors', layout === 'grid' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                  aria-label="Grid view"
+                  aria-pressed={layout === 'grid'}
+                >
+                  <FaBorderAll className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  onClick={() => setLayout('list')}
+                  className={cn('flex h-[26px] w-7 items-center justify-center rounded-lg transition-colors', layout === 'list' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                  aria-label="List view"
+                  aria-pressed={layout === 'list'}
+                >
+                  <FaList className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
             <Button onClick={() => setImportOpen(true)}>
               <FaPlus className="mr-1.5 h-4 w-4" /> Import
             </Button>
@@ -284,21 +302,8 @@ export function LibraryView() {
         }
       />
 
-      <Segmented
-        value={libTab}
-        onChange={(v) => {
-          setLibTab(v as 'documents' | 'notes')
-          if (v === 'notes' && !notes) loadNotes()
-        }}
-        ariaLabel="Library section"
-        options={[
-          { value: 'documents', label: 'Reading' },
-          { value: 'notes', label: 'Notes' },
-        ]}
-      />
-
       {libTab === 'documents' ? (
-        <div className="mt-4 space-y-4">
+        <div className="space-y-4">
           {/* Continue reading — the ONE loud element, first on the page: pick
               up exactly where you left off, no hunting. */}
           {showHero && heroDoc && (
@@ -346,13 +351,9 @@ export function LibraryView() {
             </div>
           )}
 
-          {/* ONE quiet control row — search + status segmented; chrome stays
-              muted so the hero and the books own the page. */}
+          {/* ONE quiet control row — status segmented left, search right. The
+              same filters-left / search-right order every other tab uses. */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <div className="relative min-w-[180px] flex-1 sm:max-w-[240px]">
-              <FaMagnifyingGlass className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search library…" className="h-8 pl-9 text-xs" aria-label="Search documents" />
-            </div>
             <Segmented
               value={status}
               onChange={setStatus}
@@ -365,6 +366,10 @@ export function LibraryView() {
                 { value: 'paused', label: 'Paused' },
               ]}
             />
+            <div className="relative ml-auto w-full sm:w-44">
+              <FaMagnifyingGlass className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search library…" className="h-8 rounded-[10px] bg-muted/50 pl-8 text-xs" aria-label="Search documents" />
+            </div>
           </div>
 
           {/* Tag index — quiet text, not pill noise. Clicking fills the search
@@ -384,16 +389,15 @@ export function LibraryView() {
             </div>
           )}
 
-          {/* Shelves — the bookcase. Click to browse a shelf, drop books on it to file them. */}
+          {/* Shelves — one quiet chip row, not a wall of cards. Click to browse
+              a shelf, drop a book on it to file it; each chip carries a
+              miniature spine strip tinted by reading status. */}
           {(shelves.length > 0 || (allDocs && allDocs.length > 0)) && (
-            <section aria-label="Shelves" className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Shelves</h2>
-                <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => { setShelfNameDraft(''); setShelfDialog({ mode: 'create' }) }}>
-                  <FaPlus className="h-3 w-3" /> New shelf
-                </Button>
-              </div>
-              <div className="-mx-1 flex items-stretch gap-2.5 overflow-x-auto px-1 pb-1.5">
+            <section aria-label="Shelves">
+              <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 py-0.5">
+                <span className="shrink-0 pr-0.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70">
+                  Shelves
+                </span>
                 {/* All books — also the drop target to take a book off its shelf */}
                 <button
                   type="button"
@@ -408,21 +412,17 @@ export function LibraryView() {
                   }}
                   title="Drop a book here to take it off its shelf"
                   className={cn(
-                    'flex w-[168px] shrink-0 flex-col rounded-xl border p-3 text-left transition-all',
-                    activeShelf === null ? 'border-primary/60 bg-primary/5 ring-1 ring-primary/30' : 'hover:border-primary/40 hover:bg-muted/40',
-                    dragOverShelf === 'all' && 'border-primary bg-primary/10 ring-1 ring-primary/40'
+                    'flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] border px-3 text-xs font-medium transition-colors',
+                    activeShelf === null ? 'border-primary/50 bg-primary/5 text-foreground ring-1 ring-primary/20' : 'border-transparent bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                    dragOverShelf === 'all' && 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/40'
                   )}
                 >
-                  <span className="flex h-20 items-center justify-center rounded-md bg-muted/60 text-muted-foreground">
-                    <FaBorderAll className="h-6 w-6" />
-                  </span>
-                  <span className="mt-2 flex items-baseline justify-between gap-1">
-                    <span className="truncate text-[13px] font-semibold">All books</span>
-                    <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{allDocs?.length ?? 0}</span>
-                  </span>
+                  <FaBorderAll className="h-3 w-3" aria-hidden />
+                  All books
+                  <span className="text-[10px] tabular-nums opacity-70">{allDocs?.length ?? 0}</span>
                 </button>
                 {shelves.map((s) => {
-                  const spineDocs = (allDocs ?? []).filter((d) => d.shelfId === s.id).slice(0, 10)
+                  const spineDocs = (allDocs ?? []).filter((d) => d.shelfId === s.id).slice(0, 6)
                   return (
                     <div
                       key={s.id}
@@ -444,35 +444,33 @@ export function LibraryView() {
                         if (doc && doc.shelfId !== s.id) moveDoc(doc, s.id, s.name)
                       }}
                       className={cn(
-                        'group relative flex w-[168px] shrink-0 cursor-pointer flex-col rounded-xl border p-3 text-left outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                        activeShelf === s.id ? 'border-primary/60 bg-primary/5 ring-1 ring-primary/30' : 'hover:border-primary/40 hover:bg-muted/40',
-                        dragOverShelf === s.id && 'border-primary bg-primary/10 ring-1 ring-primary/40'
+                        'group relative flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] border px-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                        activeShelf === s.id ? 'border-primary/50 bg-primary/5 text-foreground ring-1 ring-primary/20' : 'border-transparent bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                        dragOverShelf === s.id && 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/40'
                       )}
                     >
-                      {/* The books + the plank they sit on */}
-                      <span className="flex h-20 items-end justify-center gap-1 rounded-md border-b-2 border-primary/30 bg-muted/40 px-2.5">
+                      {/* Miniature spine strip — a shelf you can read at a glance */}
+                      <span className="flex h-4 items-end gap-[2px]" aria-hidden>
                         {spineDocs.length === 0 ? (
-                          <span className="pb-1.5 text-[11px] italic text-muted-foreground">empty</span>
+                          <span className="h-1.5 w-[3px] rounded-full bg-muted-foreground/25" />
                         ) : (
                           spineDocs.map((d, i) => (
                             <span
                               key={d.id}
                               title={d.title}
-                              className={cn('w-[9px] rounded-t-[4px]', SPINE_HEIGHTS[i % SPINE_HEIGHTS.length], SPINE_COLORS[d.status] ?? 'bg-muted-foreground/40')}
+                              className={cn('w-[3px] rounded-full', SPINE_HEIGHTS[i % SPINE_HEIGHTS.length], SPINE_COLORS[d.status] ?? 'bg-muted-foreground/40')}
                             />
                           ))
                         )}
                       </span>
-                      <span className="mt-2 flex items-baseline justify-between gap-1">
-                        <span className="truncate text-[13px] font-medium">{s.name}</span>
-                        <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{s._count?.documents ?? spineDocs.length}</span>
-                      </span>
+                      <span className="max-w-[140px] truncate">{s.name}</span>
+                      <span className="text-[10px] tabular-nums opacity-70">{s._count?.documents ?? spineDocs.length}</span>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="absolute right-1 top-1 h-6 w-6 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"
+                            className="-mr-1.5 h-6 w-6 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"
                             aria-label={`Shelf options for ${s.name}`}
                             onClick={(e) => e.stopPropagation()}
                             onKeyDown={(e) => e.stopPropagation()}
@@ -497,6 +495,14 @@ export function LibraryView() {
                     </div>
                   )
                 })}
+                {/* New shelf — the last chip on the row */}
+                <button
+                  type="button"
+                  onClick={() => { setShelfNameDraft(''); setShelfDialog({ mode: 'create' }) }}
+                  className="flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] border border-dashed px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                >
+                  <FaPlus className="h-3 w-3" aria-hidden /> New shelf
+                </button>
               </div>
             </section>
           )}
@@ -724,7 +730,7 @@ export function LibraryView() {
           )}
         </div>
       ) : (
-        <div className="mt-4">
+        <div>
           {!notes ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {[1, 2].map((i) => <SkeletonCard key={i} />)}
