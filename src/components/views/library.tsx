@@ -22,7 +22,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
 import { useUI } from '@/lib/nav-config'
-import { EmptyState, SkeletonCard } from '@/components/shared'
+import { EmptyState, PageHeader, Segmented, SkeletonCard } from '@/components/shared'
 import { cn } from '@/lib/utils'
 
 const TYPE_META: Record<string, { label: string; icon: React.ReactNode }> = {
@@ -42,6 +42,15 @@ const STATUS_STYLES: Record<string, string> = {
   paused: 'border-warning/50 text-warning',
 }
 
+// Quiet status text for the card header line — one colored word instead of
+// a floating badge, so each card carries one less piece of chrome.
+const STATUS_TEXT: Record<string, string> = {
+  queued: 'text-muted-foreground',
+  reading: 'text-primary',
+  finished: 'text-success',
+  paused: 'text-warning',
+}
+
 // Book spines on a shelf card — height varies per slot, colour follows the
 // book's reading status so a shelf reads like a real, filled bookcase.
 const SPINE_HEIGHTS = ['h-9', 'h-14', 'h-8', 'h-12', 'h-16', 'h-10', 'h-12', 'h-8', 'h-11', 'h-9']
@@ -59,6 +68,7 @@ export function LibraryView() {
   const [qInput, setQInput] = useState('')
   const [q, setQ] = useState('')
   const [layout, setLayout] = useState<'grid' | 'list'>('grid')
+  const [libTab, setLibTab] = useState<'documents' | 'notes'>('documents')
   const [importOpen, setImportOpen] = useState(false)
   const [notes, setNotes] = useState<Note[] | null>(null)
   const [viewNote, setViewNote] = useState<Note | null>(null)
@@ -111,6 +121,14 @@ export function LibraryView() {
     () => (allDocs ?? []).filter((d) => d.status === 'reading' && d.progress > 0).sort((a, b) => (b.lastReadAt ?? b.updatedAt).localeCompare(a.lastReadAt ?? a.updatedAt)).slice(0, 4),
     [allDocs]
   )
+
+  // Hero = the most recently opened in-progress book; the rest collapse into
+  // a quiet "also in progress" line. One loud element per page, like every
+  // other tab — the resume action is the first thing on the page, not the
+  // third section below the shelves.
+  const showHero = reading.length > 0 && status === 'all' && !q && !activeShelf
+  const heroDoc = reading[0]
+  const alsoReading = reading.slice(1)
 
   async function loadNotes() {
     try {
@@ -236,43 +254,136 @@ export function LibraryView() {
 
   return (
     <div className="anim-fade-up space-y-4 pb-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em]">Library</h1>
-          <p className="text-sm text-muted-foreground">Everything you&apos;re reading — papers, articles, books.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="hidden overflow-hidden rounded-lg border sm:flex">
-            <button
-              onClick={() => setLayout('grid')}
-              className={cn('flex h-9 w-9 items-center justify-center transition-colors', layout === 'grid' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}
-              aria-label="Grid view"
+      <PageHeader
+        title="Library"
+        description="Everything you're reading — one calm shelf for papers, books and links."
+        actions={
+          <>
+            <div className="hidden items-center gap-0.5 rounded-[10px] bg-muted/70 p-[3px] sm:flex" role="group" aria-label="Layout">
+              <button
+                onClick={() => setLayout('grid')}
+                className={cn('flex h-[26px] w-7 items-center justify-center rounded-lg transition-colors', layout === 'grid' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                aria-label="Grid view"
+                aria-pressed={layout === 'grid'}
+              >
+                <FaBorderAll className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={() => setLayout('list')}
+                className={cn('flex h-[26px] w-7 items-center justify-center rounded-lg transition-colors', layout === 'list' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                aria-label="List view"
+                aria-pressed={layout === 'list'}
+              >
+                <FaList className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <Button onClick={() => setImportOpen(true)}>
+              <FaPlus className="mr-1.5 h-4 w-4" /> Import
+            </Button>
+          </>
+        }
+      />
+
+      <Segmented
+        value={libTab}
+        onChange={(v) => {
+          setLibTab(v as 'documents' | 'notes')
+          if (v === 'notes' && !notes) loadNotes()
+        }}
+        ariaLabel="Library section"
+        options={[
+          { value: 'documents', label: 'Reading' },
+          { value: 'notes', label: 'Notes' },
+        ]}
+      />
+
+      {libTab === 'documents' ? (
+        <div className="mt-4 space-y-4">
+          {/* Continue reading — the ONE loud element, first on the page: pick
+              up exactly where you left off, no hunting. */}
+          {showHero && heroDoc && (
+            <section
+              aria-label="Continue reading"
+              className="hero-glow card-lift overflow-hidden rounded-xl border bg-card p-6 shadow-soft"
             >
-              <FaBorderAll className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => setLayout('list')}
-              className={cn('flex h-9 w-9 items-center justify-center transition-colors', layout === 'list' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}
-              aria-label="List view"
-            >
-              <FaList className="h-4 w-4" />
-            </button>
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
+                <FaBookOpen className="h-3 w-3" aria-hidden /> Continue reading
+              </div>
+              <button
+                onClick={() => openReader(heroDoc.id)}
+                className="mt-2.5 block max-w-3xl text-left text-xl font-semibold leading-snug tracking-[-0.015em] transition-colors hover:text-primary"
+              >
+                {heroDoc.title}
+              </button>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                {heroDoc.author ?? (heroDoc.filePath ? 'PDF' : TYPE_META[heroDoc.type]?.label ?? 'Doc')}
+                {' · '}
+                last opened {fmtDate(heroDoc.lastReadAt ?? heroDoc.updatedAt, { month: 'short', day: 'numeric' })}
+              </p>
+              <div className="mt-3 flex max-w-md items-center gap-3">
+                <Progress value={heroDoc.progress} className="h-1.5" />
+                <span className="shrink-0 font-mono text-xs font-semibold tabular-nums">{heroDoc.progress}%</span>
+              </div>
+              <div className="mt-4">
+                <Button size="sm" className="h-8 text-xs" onClick={() => openReader(heroDoc.id)}>
+                  Resume reading
+                </Button>
+              </div>
+            </section>
+          )}
+          {showHero && alsoReading.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span className="font-medium">Also in progress:</span>
+              {alsoReading.map((d) => (
+                <button
+                  key={d.id}
+                  onClick={() => openReader(d.id)}
+                  className="max-w-[240px] truncate rounded-md px-1.5 py-0.5 font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  {d.title} <span className="tabular-nums opacity-60">{d.progress}%</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* ONE quiet control row — search + status segmented; chrome stays
+              muted so the hero and the books own the page. */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="relative min-w-[180px] flex-1 sm:max-w-[240px]">
+              <FaMagnifyingGlass className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search library…" className="h-8 pl-9 text-xs" aria-label="Search documents" />
+            </div>
+            <Segmented
+              value={status}
+              onChange={setStatus}
+              ariaLabel="Filter by reading status"
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'queued', label: 'Read later' },
+                { value: 'reading', label: 'Reading' },
+                { value: 'finished', label: 'Finished' },
+                { value: 'paused', label: 'Paused' },
+              ]}
+            />
           </div>
-          <Button onClick={() => setImportOpen(true)}>
-            <FaPlus className="mr-1.5 h-4 w-4" /> Import
-          </Button>
-        </div>
-      </div>
 
-      <Tabs defaultValue="documents" onValueChange={(v) => v === 'notes' && !notes && loadNotes()}>
-        <TabsList>
-          <TabsTrigger value="documents">Reading</TabsTrigger>
-          <TabsTrigger value="notes" className="gap-1.5">
-            <FaNoteSticky className="h-3.5 w-3.5" /> Notes
-          </TabsTrigger>
-        </TabsList>
+          {/* Tag index — quiet text, not pill noise. Clicking fills the search
+              box so the filter is always VISIBLE (it used to set invisible
+              query state while the search field stayed empty). */}
+          {allTags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {allTags.map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setQInput(q === t ? '' : t)}
+                  className={cn('text-[11px] transition-colors', q === t ? 'font-semibold text-foreground underline underline-offset-4' : 'text-muted-foreground hover:text-foreground')}
+                >
+                  #{t}
+                </button>
+              ))}
+            </div>
+          )}
 
-        <TabsContent value="documents" className="mt-4 space-y-4">
           {/* Shelves — the bookcase. Click to browse a shelf, drop books on it to file them. */}
           {(shelves.length > 0 || (allDocs && allDocs.length > 0)) && (
             <section aria-label="Shelves" className="space-y-2">
@@ -390,64 +501,6 @@ export function LibraryView() {
             </section>
           )}
 
-          {/* Continue reading — pick up where you left off */}
-          {reading.length > 0 && status === 'all' && !q && !activeShelf && (
-            <section aria-label="Continue reading">
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Continue reading</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {reading.map((doc) => (
-                  <button key={doc.id} onClick={() => openReader(doc.id)} className="text-left">
-                    <Card className="card-lift h-full">
-                      <CardContent className="space-y-2 p-4">
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <Badge variant="outline" className="text-[10px] capitalize">{doc.filePath ? 'PDF' : doc.type}</Badge>
-                          {doc.author && <span className="truncate">{doc.author}</span>}
-                        </div>
-                        <p className="line-clamp-2 text-sm font-semibold leading-snug">{doc.title}</p>
-                        <div className="flex items-center gap-2 pt-1">
-                          <Progress value={doc.progress} className="h-1.5" />
-                          <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{doc.progress}%</span>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Filters */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 sm:max-w-xs">
-              <FaMagnifyingGlass className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search library…" className="pl-9" aria-label="Search documents" />
-            </div>
-            <div className="flex gap-1.5">
-              {['all', 'queued', 'reading', 'finished', 'paused'].map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setStatus(s)}
-                  className={cn(
-                    'min-h-[36px] rounded-full border px-3.5 text-xs font-medium capitalize transition-colors',
-                    status === s ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-                  )}
-                >
-                  {s === 'queued' ? 'read later' : s}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {allTags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {allTags.map((t) => (
-                <button key={t} onClick={() => setQ(t)} className="rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground">
-                  #{t}
-                </button>
-              ))}
-            </div>
-          )}
-
           {loading ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((i) => <SkeletonCard key={i} />)}
@@ -494,16 +547,18 @@ export function LibraryView() {
                   className="group rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   <Card className="h-full overflow-hidden pt-0 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-soft">
-                    <div className="relative flex h-24 items-center justify-center bg-secondary">
-                      <span className="font-display text-4xl leading-none text-foreground/25" aria-hidden>
+                    <div className="relative flex h-20 items-center justify-center bg-secondary">
+                      <span className="font-display text-[2rem] leading-none text-foreground/25" aria-hidden>
                         {(doc.title.trim().charAt(0) || '·').toUpperCase()}
                       </span>
-                      <span className="absolute bottom-2.5 left-3.5 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                      <span className="absolute bottom-2 left-3 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
                         {doc.filePath ? 'PDF' : TYPE_META[doc.type]?.label ?? 'Doc'}
+                        {/* status rides along as one quiet colored word — one
+                            less floating badge per card */}
+                        <span className={cn('ml-1.5 normal-case', STATUS_TEXT[doc.status])}>
+                          {doc.status === 'queued' ? 'read later' : doc.status}
+                        </span>
                       </span>
-                      <Badge variant="outline" className={cn('absolute left-2.5 top-2.5 bg-background/80 text-[10px] backdrop-blur', STATUS_STYLES[doc.status])}>
-                        {doc.status === 'queued' ? 'read later' : doc.status}
-                      </Badge>
                       {/* Move to shelf — also the touch fallback for drag & drop */}
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -559,15 +614,14 @@ export function LibraryView() {
                     </div>
                     <CardContent className="space-y-2 p-4">
                       <p className="line-clamp-2 text-sm font-semibold leading-snug">{doc.title}</p>
-                      {doc.author && <p className="text-xs text-muted-foreground">{doc.author}</p>}
-                      {doc.summary && <p className="line-clamp-2 text-xs text-muted-foreground">{doc.summary}</p>}
+                      {(doc.author || doc.summary) && <p className="line-clamp-1 text-xs text-muted-foreground">{doc.author ?? doc.summary}</p>}
                       <div className="flex items-center gap-2 pt-1">
                         <Progress value={doc.progress} className="h-1.5" />
-                        <span className="shrink-0 text-[10px] text-muted-foreground">{doc.progress}%</span>
+                        <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{doc.progress}%</span>
                       </div>
                       {doc.tags && (
                         <div className="flex flex-wrap gap-1 pt-0.5">
-                          {doc.tags.split(',').slice(0, 3).map((t) => (
+                          {doc.tags.split(',').slice(0, 2).map((t) => (
                             <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{t.trim()}</span>
                           ))}
                         </div>
@@ -668,9 +722,9 @@ export function LibraryView() {
               ))}
             </div>
           )}
-        </TabsContent>
-
-        <TabsContent value="notes" className="mt-4">
+        </div>
+      ) : (
+        <div className="mt-4">
           {!notes ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {[1, 2].map((i) => <SkeletonCard key={i} />)}
@@ -716,8 +770,8 @@ export function LibraryView() {
               ))}
             </div>
           )}
-        </TabsContent>
-      </Tabs>
+        </div>
+      )}
 
       <ImportDialog
         open={importOpen}
