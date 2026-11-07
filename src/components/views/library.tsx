@@ -420,13 +420,12 @@ export function LibraryView() {
 
           {/* Shelves — collection cards with a fan of the books they hold
               (Apple Books style). Click to browse a shelf, drop a book on it
-              to file it. */}
+              to file it. The heading sits on its own line so the cards keep
+              the same left edge as the grid below. */}
           {(shelves.length > 0 || (allDocs && allDocs.length > 0)) && (
-            <section aria-label="Shelves">
+            <section aria-label="Shelves" className="space-y-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Shelves</h2>
               <div className="-mx-1 flex items-stretch gap-2.5 overflow-x-auto px-1 pb-1.5">
-                <span className="shrink-0 self-center pr-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70">
-                  Shelves
-                </span>
                 {/* All books — also the drop target to take a book off its shelf */}
                 <button
                   type="button"
