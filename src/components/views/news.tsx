@@ -1,20 +1,19 @@
 'use client'
 
-import { FaArrowTrendUp, FaBook, FaBookmark, FaBullseye, FaChevronDown, FaChevronUp, FaCircleCheck, FaEnvelopeOpen, FaFileLines, FaFlask, FaLightbulb, FaMagnifyingGlass, FaNewspaper, FaPlus, FaRegBookmark, FaRotate, FaSliders, FaSpinner, FaTrashCan, FaUpRightFromSquare, FaWandMagicSparkles, FaWrench } from 'react-icons/fa6'
+import { FaArrowTrendUp, FaBook, FaBookmark, FaBullseye, FaChevronDown, FaChevronUp, FaCircleCheck, FaEnvelopeOpen, FaFlask, FaLightbulb, FaMagnifyingGlass, FaNewspaper, FaPlus, FaRegBookmark, FaRotate, FaSliders, FaSpinner, FaTrashCan, FaUpRightFromSquare, FaWandMagicSparkles, FaWrench } from 'react-icons/fa6'
 import { useEffect, useMemo, useState } from 'react'
 import { api, fmtDate, useApi } from '@/lib/client'
 import type { NewsArticle, Paper } from '@/lib/types'
 import { useUI } from '@/lib/nav-config'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
 import { useAutoSync } from '@/hooks/use-auto-sync'
 import { cn } from '@/lib/utils'
-import { EmptyState, PageHeader, ProgressRing, SkeletonCard } from '@/components/shared'
+import { EmptyState, PageHeader, ProgressRing } from '@/components/shared'
 import { timeAgo } from '@/lib/timeago'
 import { logContentOpen, markViewVisited, useFresh } from '@/lib/fresh'
 
@@ -174,11 +173,11 @@ function NewsTab() {
 
   return (
     <div className="space-y-4">
-      {/* Today's pick — one story, chosen for today, above every filter */}
+      {/* Today's pick — the ONE loud element; the glow marks it as special */}
       {showHero && hero && (
         <section
           aria-label="Today's pick"
-          className="card-lift relative overflow-hidden rounded-xl border bg-card p-5"
+          className="hero-glow card-lift overflow-hidden rounded-xl border bg-card p-6 shadow-soft"
         >
           <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
             <FaWandMagicSparkles className="h-3 w-3" aria-hidden /> Today&apos;s pick
@@ -188,12 +187,12 @@ function NewsTab() {
             target="_blank"
             rel="noreferrer"
             onClick={() => markRead(hero)}
-            className="mt-2 block text-lg font-semibold leading-snug tracking-[-0.01em] transition-colors hover:text-primary"
+            className="mt-2.5 block max-w-3xl text-xl font-semibold leading-snug tracking-[-0.015em] transition-colors hover:text-primary"
           >
             {hero.title}
           </a>
-          {hero.summary && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{hero.summary}</p>}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          {hero.summary && <p className="mt-2 max-w-3xl line-clamp-2 text-sm leading-relaxed text-muted-foreground">{hero.summary}</p>}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <a
               href={hero.url}
               target="_blank"
@@ -203,69 +202,43 @@ function NewsTab() {
             >
               Read story <FaUpRightFromSquare className="h-3 w-3" aria-hidden />
             </a>
-            <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => toggleSave(hero)}>
+            <Button variant="ghost" size="sm" className="h-8 text-xs text-muted-foreground" onClick={() => toggleSave(hero)}>
               {hero.saved ? <FaBookmark className="mr-1.5 h-3.5 w-3.5 text-primary" /> : <FaRegBookmark className="mr-1.5 h-3.5 w-3.5" />}
               {hero.saved ? 'Saved' : 'Save for later'}
             </Button>
             <span className="ml-auto text-xs text-muted-foreground">
-              Freshest unread story · {hero.source ?? hostOf(hero.url)} · {hero.publishedAt ? timeAgo(hero.publishedAt) : fmtDate(hero.createdAt, { month: 'short', day: 'numeric' })}
+              {hero.source ?? hostOf(hero.url)} · {hero.publishedAt ? timeAgo(hero.publishedAt) : fmtDate(hero.createdAt, { month: 'short', day: 'numeric' })}
             </span>
           </div>
         </section>
       )}
 
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
-        {articles.length > 0 && (
-          <Button size="sm" className="h-9" onClick={fetchNews} disabled={fetching || autoFetching}>
-            {(fetching || autoFetching) ? <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" /> : <FaRotate className="mr-1.5 h-4 w-4" />}
-            Fetch latest
-          </Button>
-        )}
-        <Button variant="outline" size="sm" className="h-9" onClick={() => setSourcesOpen(true)}>
-          <FaSliders className="mr-1.5 h-4 w-4" /> Sources
-        </Button>
-        {lastFetchedAt && !fetching && !autoFetching && (
-          <span className="text-xs text-muted-foreground">Updated {timeAgo(lastFetchedAt)}</span>
-        )}
-        {autoFetching && <span className="text-xs text-muted-foreground">Refreshing in background…</span>}
-        {articles.length > 0 && unreadCount > 0 && (
-          <Button variant="ghost" size="sm" className="h-9" onClick={markAllRead} disabled={markingRead}>
-            {markingRead ? <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" /> : <FaEnvelopeOpen className="mr-1.5 h-4 w-4" />}
-            Mark all read ({unreadCount})
-          </Button>
-        )}
-        <div className="relative ml-auto w-full sm:w-52">
-          <FaMagnifyingGlass className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search stories…" className="h-9 pl-9 text-xs" aria-label="Search news" />
-        </div>
-      </div>
-
-      {/* Filters */}
+      {/* ONE quiet control row — chips left, tools right; chrome stays muted
+          so the hero and the stories own the page */}
       <div className="flex flex-wrap items-center gap-2">
         {CATEGORIES.map((c) => (
           <button
             key={c.key}
             onClick={() => setCategory(c.key)}
             className={cn(
-              'min-h-[32px] rounded-full border px-3 text-xs font-medium transition-colors',
-              category === c.key ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+              'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
+              category === c.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
             )}
           >
             {c.label}
           </button>
         ))}
-        <span className="mx-1 h-5 w-px bg-border" />
         <button
           onClick={() => setSavedOnly((v) => !v)}
           className={cn(
-            'min-h-[32px] rounded-full border px-3 text-xs font-medium transition-colors',
-            savedOnly ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+            'flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors',
+            savedOnly ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
           )}
         >
-          <FaBookmark className="mr-1 inline h-3.5 w-3.5" /> Saved
+          <FaBookmark className="h-3 w-3" /> Saved
         </button>
-        <div className="ml-auto flex items-center gap-2">
+
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {data && data.sources.length > 1 && (
             <Select value={source} onValueChange={setSource}>
               <SelectTrigger className="h-8 w-[150px] text-xs" aria-label="Filter by source">
@@ -289,13 +262,44 @@ function NewsTab() {
               ))}
             </SelectContent>
           </Select>
+          {articles.length > 0 && unreadCount > 0 && (
+            <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={markAllRead} disabled={markingRead} title="Mark every story as read">
+              {markingRead ? <FaSpinner className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FaEnvelopeOpen className="mr-1 h-3.5 w-3.5" />}
+              Mark read · {unreadCount}
+            </Button>
+          )}
+          {articles.length > 0 && (
+            <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={fetchNews} disabled={fetching || autoFetching} title="Pull fresh stories now">
+              {(fetching || autoFetching) ? <FaSpinner className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FaRotate className="mr-1 h-3.5 w-3.5" />}
+              Fetch
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={() => setSourcesOpen(true)} title="Manage sources">
+            <FaSliders className="mr-1 h-3.5 w-3.5" /> Sources
+          </Button>
+          {autoFetching && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">Refreshing…</span>}
+          {lastFetchedAt && !fetching && !autoFetching && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">upd {timeAgo(lastFetchedAt)}</span>}
+          <div className="relative w-full sm:w-52">
+            <FaMagnifyingGlass className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search stories…" className="h-9 pl-9 text-xs" aria-label="Search news" />
+          </div>
         </div>
       </div>
 
-      {/* Feed */}
+      {/* The feed — one calm hairline list: titles aligned, read stories fade,
+          actions revealed on hover. Scanning one column beats zig-zagging
+          between card grids. */}
       {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => <SkeletonCard key={i} className="h-32" />)}
+        <div className="divide-y overflow-hidden rounded-[10px] border bg-card shadow-soft">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="flex items-center gap-3 px-4 py-4">
+              <Skeleton className="h-8 w-8 rounded-lg" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-3.5 w-2/3" />
+                <Skeleton className="h-3 w-1/3" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : articles.length === 0 ? (
         <EmptyState
@@ -312,51 +316,53 @@ function NewsTab() {
               ? 'Try widening the time range or clearing filters.'
               : autoFetching
                 ? 'Pulling your first stories from curated AI labs & newsletters — first visit only, then automatic.'
-                : 'Your feed refreshes automatically every few hours — or hit “Fetch latest” for a fresh pull right now.'
+                : 'Your feed refreshes automatically every few hours — or hit “Fetch” for a fresh pull right now.'
           }
           action={q || savedOnly || source !== 'all' || autoFetching ? undefined : { label: 'Fetch latest now', onClick: fetchNews }}
         />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {articles.map((a) => (
-            <Card key={a.id} className={cn('card-lift group overflow-hidden', a.read && 'opacity-70')}>
-              <CardContent className="flex gap-3 p-4">
+        <>
+          <div className="flex items-baseline gap-2 pt-1">
+            <h2 className="text-[13px] font-semibold tracking-[-0.01em]">
+              {savedOnly ? 'Saved stories' : q ? 'Search results' : 'Latest stories'}
+            </h2>
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">{articles.length}</span>
+          </div>
+          <div className="divide-y overflow-hidden rounded-[10px] border bg-card shadow-soft">
+            {articles.map((a) => (
+              <article key={a.id} className={cn('feed-row group flex items-start gap-3 px-4 py-3.5', a.read && 'opacity-55')}>
                 <SourceFavicon url={a.url} source={a.source} />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="truncate font-semibold text-foreground">{a.source ?? hostOf(a.url)}</span>
-                    <span>·</span>
-                    <span className="shrink-0">{a.publishedAt ? timeAgo(a.publishedAt) : fmtDate(a.createdAt, { month: 'short', day: 'numeric' })}</span>
-                    {!a.read && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
-                  </div>
                   <a
                     href={a.url}
                     target="_blank"
                     rel="noreferrer"
                     onClick={() => markRead(a)}
-                    className="mt-1 block text-sm font-semibold leading-snug transition-colors group-hover:text-primary"
+                    className="block line-clamp-2 text-sm font-medium leading-snug transition-colors hover:text-primary sm:line-clamp-1"
                   >
                     {a.title}
                   </a>
-                  {a.summary && <p className="mt-1.5 line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-muted-foreground">{a.summary}</p>}
-                  <div className="mt-2.5 flex items-center gap-2">
-                    <Badge variant="outline" className="text-[10px] capitalize">{a.category}</Badge>
-                    <div className="ml-auto flex gap-1">
-                      <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={a.saved ? 'Unsave' : 'Save to reading queue'} onClick={() => toggleSave(a)}>
-                        {a.saved ? <FaBookmark className="h-4 w-4 text-primary" /> : <FaRegBookmark className="h-4 w-4" />}
-                      </Button>
-                      <a href={a.url} target="_blank" rel="noreferrer" onClick={() => markRead(a)} aria-label="Open article">
-                        <Button variant="ghost" size="icon" className="h-7 w-7">
-                          <FaUpRightFromSquare className="h-4 w-4" />
-                        </Button>
-                      </a>
-                    </div>
-                  </div>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    {!a.read && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
+                    <span className="shrink-0 font-medium text-foreground/70">{a.source ?? hostOf(a.url)}</span>
+                    <span className="shrink-0">{a.publishedAt ? timeAgo(a.publishedAt) : fmtDate(a.createdAt, { month: 'short', day: 'numeric' })}</span>
+                    {a.saved && <FaBookmark className="h-3 w-3 shrink-0 text-primary" aria-label="Saved" />}
+                    {a.summary && <span className="hidden min-w-0 truncate md:inline">— {a.summary.replace(/\s+/g, ' ')}</span>}
+                  </p>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 shrink-0 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"
+                  aria-label={a.saved ? 'Remove from saved' : 'Save for later'}
+                  onClick={() => toggleSave(a)}
+                >
+                  {a.saved ? <FaBookmark className="h-4 w-4 text-primary" /> : <FaRegBookmark className="h-4 w-4" />}
+                </Button>
+              </article>
+            ))}
+          </div>
+        </>
       )}
 
       <SourcesDialog open={sourcesOpen} onOpenChange={setSourcesOpen} />
@@ -455,78 +461,91 @@ function PaperCard({ paper, onUpdated }: { paper: Paper; onUpdated: (p: Paper) =
   }
 
   return (
-    <Card className="card-lift overflow-hidden">
-      <CardContent className="p-4">
-        <div className="flex items-start gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-secondary text-muted-foreground" aria-hidden>
-            <FaFileLines className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-              <Badge variant="outline" className="h-5 gap-1 px-1.5 text-[10px]">
-                <FaArrowTrendUp className="h-3 w-3" /> {paper.upvotes}
-              </Badge>
-              <Badge variant="outline" className="h-5 px-1.5 text-[10px] capitalize">
-                {paper.source === 'huggingface' ? 'HF Daily' : 'arXiv'}
-              </Badge>
-              <span>{paper.publishedAt ? timeAgo(paper.publishedAt) : fmtDate(paper.createdAt, { month: 'short', day: 'numeric' })}</span>
-              {paper.authors && <span className="hidden truncate text-muted-foreground/70 sm:inline">· {paper.authors.split(', ').slice(0, 3).join(', ')}{paper.authors.split(', ').length > 3 ? ' et al.' : ''}</span>}
-            </div>
-            <a href={paper.url ?? `https://arxiv.org/abs/${paper.arxivId}`} target="_blank" rel="noreferrer" className="mt-1 block text-sm font-semibold leading-snug transition-colors hover:text-primary">
-              {paper.title}
-            </a>
+    <article className="feed-row group px-4 py-4">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <a
+            href={paper.url ?? `https://arxiv.org/abs/${paper.arxivId}`}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => logContentOpen('paper', paper.id)}
+            className="block line-clamp-2 text-sm font-medium leading-snug transition-colors hover:text-primary sm:line-clamp-1"
+          >
+            {paper.title}
+          </a>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+            <span className="flex shrink-0 items-center gap-1 font-mono tabular-nums">
+              <FaArrowTrendUp className="h-3 w-3" aria-hidden /> {paper.upvotes}
+            </span>
+            <span className="shrink-0 font-medium text-foreground/70">{paper.source === 'huggingface' ? 'HF Daily' : 'arXiv'}</span>
+            <span className="shrink-0">{paper.publishedAt ? timeAgo(paper.publishedAt) : fmtDate(paper.createdAt, { month: 'short', day: 'numeric' })}</span>
+            {paper.authors && <span className="hidden min-w-0 truncate lg:inline">· {paper.authors.split(', ').slice(0, 3).join(', ')}{paper.authors.split(', ').length > 3 ? ' et al.' : ''}</span>}
+          </p>
 
-            {analyzed && paper.tldr && (
-              <p className="mt-2 flex gap-1.5 text-xs leading-relaxed text-muted-foreground">
-                <FaWandMagicSparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                <span>{paper.tldr}</span>
-              </p>
-            )}
+          {analyzed && paper.tldr && (
+            <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+              <FaWandMagicSparkles className="mt-0.5 h-3 w-3 shrink-0 text-primary" aria-hidden />
+              <span className="line-clamp-2">{paper.tldr}</span>
+            </p>
+          )}
 
-            {!analyzed && (
-              <Button variant="outline" size="sm" className="mt-2.5 h-7 text-xs" onClick={analyze} disabled={analyzing}>
-                {analyzing ? <FaSpinner className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FaWandMagicSparkles className="mr-1.5 h-3.5 w-3.5" />}
-                {analyzing ? 'Reading the abstract…' : 'Analyze paper'}
-              </Button>
-            )}
+          {!analyzed && (
+            <Button variant="outline" size="sm" className="mt-2 h-7 text-xs" onClick={analyze} disabled={analyzing}>
+              {analyzing ? <FaSpinner className="mr-1.5 h-3 w-3 animate-spin" /> : <FaWandMagicSparkles className="mr-1.5 h-3 w-3" />}
+              {analyzing ? 'Reading the abstract…' : 'Analyze paper'}
+            </Button>
+          )}
 
-            {analyzed && (
-              <>
-                <button
-                  onClick={() => setExpanded((v) => !v)}
-                  className="mt-2 flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary/80"
-                  aria-expanded={expanded}
-                >
-                  {expanded ? <FaChevronUp className="h-3.5 w-3.5" /> : <FaChevronDown className="h-3.5 w-3.5" />}
-                  {expanded ? 'Hide breakdown' : 'Problem · Innovation · Results'}
-                </button>
-                {expanded && <PaperAnalysis paper={paper} />}
-              </>
-            )}
-
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <Button variant="outline" size="sm" className="h-7 text-xs" onClick={saveToLibrary} disabled={savingLib}>
-                {savingLib ? <FaSpinner className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FaBook className="mr-1.5 h-3.5 w-3.5" />}
-                {paper.documentId ? 'Open in Reader' : 'Save to Library'}
-              </Button>
-              <a
-                href={paper.pdfUrl ?? paper.url ?? '#'}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => logContentOpen('paper', paper.id)}
-              >
-                <Button variant="ghost" size="sm" className="h-7 text-xs">
-                  <FaUpRightFromSquare className="mr-1.5 h-3.5 w-3.5" /> PDF
-                </Button>
-              </a>
-              <Button variant="ghost" size="icon" className="ml-auto h-7 w-7" aria-label={paper.saved ? 'Unbookmark' : 'Bookmark'} onClick={toggleSaved}>
-                {paper.saved ? <FaBookmark className="h-4 w-4 text-primary" /> : <FaRegBookmark className="h-4 w-4" />}
-              </Button>
-            </div>
-          </div>
+          {analyzed && (
+            <button
+              onClick={() => setExpanded((v) => !v)}
+              className="mt-1.5 flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary/80"
+              aria-expanded={expanded}
+            >
+              {expanded ? <FaChevronUp className="h-3 w-3" /> : <FaChevronDown className="h-3 w-3" />}
+              {expanded ? 'Hide breakdown' : 'Problem · Innovation · Results'}
+            </button>
+          )}
         </div>
-      </CardContent>
-    </Card>
+
+        {/* row actions — quiet until hover, always reachable on touch */}
+        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 max-sm:opacity-100">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            onClick={saveToLibrary}
+            disabled={savingLib}
+            aria-label={paper.documentId ? 'Open in Reader' : 'Save to Library'}
+            title={paper.documentId ? 'Open in Reader' : 'Save to Library — highlight & ask AI inside'}
+          >
+            {savingLib ? <FaSpinner className="h-4 w-4 animate-spin" /> : <FaBook className="h-4 w-4" />}
+          </Button>
+          <a
+            href={paper.pdfUrl ?? paper.url ?? '#'}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => logContentOpen('paper', paper.id)}
+            aria-label="Open PDF"
+            title="Open PDF"
+          >
+            <Button variant="ghost" size="icon" className="h-7 w-7">
+              <FaUpRightFromSquare className="h-4 w-4" />
+            </Button>
+          </a>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            onClick={toggleSaved}
+            aria-label={paper.saved ? 'Unbookmark' : 'Bookmark'}
+          >
+            {paper.saved ? <FaBookmark className="h-4 w-4 text-primary" /> : <FaRegBookmark className="h-4 w-4" />}
+          </Button>
+        </div>
+      </div>
+      {expanded && <PaperAnalysis paper={paper} />}
+    </article>
   )
 }
 
@@ -622,11 +641,11 @@ function PapersTab() {
 
   return (
     <div className="space-y-4">
-      {/* Paper of the day — community signal you haven't acted on yet */}
+      {/* Paper of the day — the ONE loud element on the tab */}
       {showHero && heroPaper && (
         <section
           aria-label="Paper of the day"
-          className="card-lift relative overflow-hidden rounded-xl border bg-card p-5"
+          className="hero-glow card-lift overflow-hidden rounded-xl border bg-card p-6 shadow-soft"
         >
           <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
             <FaFlask className="h-3 w-3" aria-hidden /> Paper of the day
@@ -636,17 +655,17 @@ function PapersTab() {
             target="_blank"
             rel="noreferrer"
             onClick={() => logContentOpen('paper', heroPaper.id)}
-            className="mt-2 block text-lg font-semibold leading-snug tracking-[-0.01em] transition-colors hover:text-primary"
+            className="mt-2.5 block max-w-3xl text-xl font-semibold leading-snug tracking-[-0.015em] transition-colors hover:text-primary"
           >
             {heroPaper.title}
           </a>
           {heroPaper.tldr && (
-            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-              <FaWandMagicSparkles className="mr-1.5 inline h-3.5 w-3.5 text-primary" aria-hidden />
-              {heroPaper.tldr}
+            <p className="mt-2 flex max-w-3xl items-start gap-1.5 text-sm leading-relaxed text-muted-foreground">
+              <FaWandMagicSparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+              <span className="line-clamp-2">{heroPaper.tldr}</span>
             </p>
           )}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => saveHeroToLibrary(heroPaper)}>
               <FaBook className="h-3.5 w-3.5" /> Save &amp; read in Reader
             </Button>
@@ -655,11 +674,11 @@ function PapersTab() {
               target="_blank"
               rel="noreferrer"
               onClick={() => logContentOpen('paper', heroPaper.id)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors hover:bg-muted"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               PDF <FaUpRightFromSquare className="h-3 w-3" aria-hidden />
             </a>
-            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={heroPaper.saved ? 'Unbookmark' : 'Bookmark'} onClick={() => toggleHeroSaved(heroPaper)}>
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" aria-label={heroPaper.saved ? 'Unbookmark' : 'Bookmark'} onClick={() => toggleHeroSaved(heroPaper)}>
               {heroPaper.saved ? <FaBookmark className="h-4 w-4 text-primary" /> : <FaRegBookmark className="h-4 w-4" />}
             </Button>
             <span className="ml-auto text-xs text-muted-foreground">
@@ -669,47 +688,31 @@ function PapersTab() {
         </section>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        {papers.length > 0 && (
-          <Button size="sm" className="h-9" onClick={syncPapers} disabled={syncing || autoSyncing}>
-            {(syncing || autoSyncing) ? <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" /> : <FaRotate className="mr-1.5 h-4 w-4" />}
-            Fetch latest
-          </Button>
-        )}
-        {papersLastFetchedAt && !syncing && !autoSyncing && (
-          <span className="text-xs text-muted-foreground">Updated {timeAgo(papersLastFetchedAt)}</span>
-        )}
-        {autoSyncing && <span className="text-xs text-muted-foreground">Syncing in background…</span>}
-        <div className="relative ml-auto w-full sm:w-52">
-          <FaMagnifyingGlass className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search papers…" className="h-9 pl-9 text-xs" aria-label="Search papers" />
-        </div>
-      </div>
-
+      {/* ONE quiet control row — same register as the news tab */}
       <div className="flex flex-wrap items-center gap-2">
         {RANGES.map((r) => (
           <button
             key={r.key}
             onClick={() => setRange(r.key)}
             className={cn(
-              'min-h-[32px] rounded-full border px-3 text-xs font-medium transition-colors',
-              range === r.key ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+              'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
+              range === r.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
             )}
           >
             {r.label}
           </button>
         ))}
-        <span className="mx-1 h-5 w-px bg-border" />
         <button
           onClick={() => setSavedOnly((v) => !v)}
           className={cn(
-            'min-h-[32px] rounded-full border px-3 text-xs font-medium transition-colors',
-            savedOnly ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+            'flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors',
+            savedOnly ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
           )}
         >
-          <FaBookmark className="mr-1 inline h-3.5 w-3.5" /> Saved
+          <FaBookmark className="h-3 w-3" /> Saved
         </button>
-        <div className="ml-auto">
+
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <Select value={sort} onValueChange={setSort}>
             <SelectTrigger className="h-8 w-[140px] text-xs" aria-label="Sort papers">
               <SelectValue />
@@ -719,12 +722,29 @@ function PapersTab() {
               <SelectItem value="upvotes">Top upvoted</SelectItem>
             </SelectContent>
           </Select>
+          {papers.length > 0 && (
+            <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={syncPapers} disabled={syncing || autoSyncing} title="Pull fresh papers now">
+              {(syncing || autoSyncing) ? <FaSpinner className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FaRotate className="mr-1 h-3.5 w-3.5" />}
+              Fetch
+            </Button>
+          )}
+          {autoSyncing && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">Syncing…</span>}
+          {papersLastFetchedAt && !syncing && !autoSyncing && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">upd {timeAgo(papersLastFetchedAt)}</span>}
+          <div className="relative w-full sm:w-52">
+            <FaMagnifyingGlass className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search papers…" className="h-9 pl-9 text-xs" aria-label="Search papers" />
+          </div>
         </div>
       </div>
 
       {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => <SkeletonCard key={i} className="h-36" />)}
+        <div className="divide-y overflow-hidden rounded-[10px] border bg-card shadow-soft">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="px-4 py-4">
+              <Skeleton className="h-3.5 w-2/3" />
+              <Skeleton className="mt-2 h-3 w-1/3" />
+            </div>
+          ))}
         </div>
       ) : papers.length === 0 ? (
         <EmptyState
@@ -738,9 +758,17 @@ function PapersTab() {
           action={q || savedOnly ? undefined : { label: 'Fetch latest now', onClick: syncPapers }}
         />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {papers.map((p) => <PaperCard key={p.id} paper={p} onUpdated={updateOne} />)}
-        </div>
+        <>
+          <div className="flex items-baseline gap-2 pt-1">
+            <h2 className="text-[13px] font-semibold tracking-[-0.01em]">
+              {savedOnly ? 'Saved papers' : q ? 'Search results' : 'Research feed'}
+            </h2>
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">{papers.length}</span>
+          </div>
+          <div className="divide-y overflow-hidden rounded-[10px] border bg-card shadow-soft">
+            {papers.map((p) => <PaperCard key={p.id} paper={p} onUpdated={updateOne} />)}
+          </div>
+        </>
       )}
     </div>
   )

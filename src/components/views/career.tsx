@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
-import { SkeletonCard, EmptyState } from '@/components/shared'
+import { SkeletonCard, EmptyState, PageHeader } from '@/components/shared'
 import { useUI } from '@/lib/nav-config'
 import { useAutoSync } from '@/hooks/use-auto-sync'
 import { markViewVisited, useFresh } from '@/lib/fresh'
@@ -272,30 +272,29 @@ export function CareerView() {
   const bestUrl = best ? safeExternalUrl(best.url) : null
 
   return (
-    <div className="anim-fade-up space-y-4 pb-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-[-0.02em]">Career</h1>
-        <p className="text-sm text-muted-foreground">Track applications, browse live listings and save scholarships.</p>
-      </div>
+    <div className="anim-fade-up space-y-5 pb-8">
+      <PageHeader title="Career" description="Track applications, browse live listings and save scholarships." />
 
+      {/* ONE hero, two zones: the match is loud (glow), the step is a quiet
+          strip underneath — the eye reads top-down, never side-by-side equals */}
       {(best || step) && (
-        <div className="grid gap-3 md:grid-cols-2">
+        <section aria-label="Your focus today" className="hero-glow overflow-hidden rounded-xl border bg-card shadow-soft">
           {best && (
-            <section aria-label="Best new match" className="card-lift rounded-xl border bg-card p-5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
+            <div className="p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
                   <FaTowerBroadcast className="h-3 w-3" aria-hidden />
                   {best.isNew ? 'New match since your last visit' : 'Top match on your board'}
-                </div>
+                </span>
                 {best.matchScore != null && (
-                  <span className="shrink-0 font-mono text-xs font-semibold text-primary">{best.matchScore}% match</span>
+                  <span className="font-mono text-sm font-semibold tabular-nums text-primary">{best.matchScore}% match</span>
                 )}
               </div>
-              <p className="mt-2 text-lg font-semibold leading-snug tracking-[-0.01em]">
+              <p className="mt-2.5 max-w-3xl text-xl font-semibold leading-snug tracking-[-0.015em]">
                 {best.role} · {best.company}
               </p>
-              {best.matchWhy && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{best.matchWhy}</p>}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              {best.matchWhy && <p className="mt-2 max-w-3xl line-clamp-2 text-sm leading-relaxed text-muted-foreground">{best.matchWhy}</p>}
+              <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => setCareerTab('discover')}>
                   <FaTowerBroadcast className="h-3.5 w-3.5" /> Open in Discover
                 </Button>
@@ -304,29 +303,27 @@ export function CareerView() {
                     href={bestUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors hover:bg-muted"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     Listing <FaUpRightFromSquare className="h-3 w-3" aria-hidden />
                   </a>
                 )}
                 <span className="ml-auto truncate text-xs text-muted-foreground">{best.location ?? best.type}</span>
               </div>
-            </section>
+            </div>
           )}
           {step && (
-            <section aria-label="Suggested next step" className="card-lift rounded-xl border bg-card p-5">
-              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
-                <FaClock className="h-3 w-3" aria-hidden /> One small step today
-              </div>
-              <p className="mt-2 text-sm leading-relaxed text-foreground/90">{step.text}</p>
-              <div className="mt-3">
-                <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setCareerTab(step.cta)}>
-                  {step.ctaLabel} <FaBriefcase className="ml-1.5 h-3 w-3" aria-hidden />
-                </Button>
-              </div>
-            </section>
+            <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 px-6 py-3.5', best && 'border-t bg-muted/30')}>
+              <span className="flex shrink-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <FaClock className="h-3 w-3" aria-hidden /> One small step
+              </span>
+              <p className="min-w-0 flex-1 basis-full text-xs leading-relaxed text-foreground/80 sm:basis-0">{step.text}</p>
+              <Button variant="outline" size="sm" className="h-7 shrink-0 text-xs" onClick={() => setCareerTab(step.cta)}>
+                {step.ctaLabel} <FaBriefcase className="ml-1.5 h-3 w-3" aria-hidden />
+              </Button>
+            </div>
           )}
-        </div>
+        </section>
       )}
 
       {tab === 'pipeline' ? <PipelineTab /> : tab === 'discover' ? <DiscoverTab /> : <ScholarshipsTab />}
@@ -404,36 +401,36 @@ function PipelineTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          {nextDeadline?.deadline
-            ? (() => {
+      <div className="flex flex-wrap items-center gap-3">
+        {nextDeadline?.deadline && (
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium',
+              (() => {
                 const d = daysUntil(nextDeadline.deadline) ?? 0
-                return d < 0
-                  ? `Next deadline: ${nextDeadline.company} — overdue by ${-d}d.`
-                  : `Next deadline: ${nextDeadline.company} in ${d}d.`
+                if (d < 0) return 'border-danger/30 bg-danger/5 text-danger'
+                if (d <= 7) return 'border-warning/30 bg-warning/5 text-warning'
+                return 'text-muted-foreground'
               })()
-            : ''}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" onClick={scanGmail} disabled={scanning}>
-            {scanning ? <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" /> : <FaInbox className="mr-1.5 h-4 w-4" />}
-            {scanning ? 'Scanning inbox…' : 'Scan Gmail'}
+            )}
+          >
+            <FaClock className="h-3 w-3" aria-hidden />
+            {(() => {
+              const d = daysUntil(nextDeadline.deadline) ?? 0
+              const co = nextDeadline.company
+              return d < 0 ? `${co} — ${-d}d overdue` : d === 0 ? `${co} due today` : `${co} in ${d}d`
+            })()}
+          </span>
+        )}
+        <div className="ml-auto flex items-center gap-2">
+          <Button variant="ghost" size="sm" className="h-8 text-xs text-muted-foreground" onClick={scanGmail} disabled={scanning} title="Classify recent inbox emails onto this board">
+            {scanning ? <FaSpinner className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FaInbox className="mr-1.5 h-3.5 w-3.5" />}
+            {scanning ? 'Scanning…' : 'Scan Gmail'}
           </Button>
-          <Button onClick={() => setAddOpen(true)}>
-            <FaPlus className="mr-1.5 h-4 w-4" /> Add application
+          <Button size="sm" className="h-8 text-xs" onClick={() => setAddOpen(true)}>
+            <FaPlus className="mr-1.5 h-3.5 w-3.5" /> Add application
           </Button>
         </div>
-      </div>
-
-      {/* Gmail note */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-dashed bg-card px-4 py-3 text-xs text-muted-foreground">
-        <FaEnvelope className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-        <p>
-          <b className="text-foreground">Gmail, for real:</b> connect your Google account in Settings → Google account, then hit “Scan Gmail” —
-          your 25 most recent inbox emails from the past 60 days are classified (opportunity / rejection / interview / offer / deadline) and land on this board automatically.
-          Manual paste still works via “Add application”.
-        </p>
       </div>
 
       {loading ? (
@@ -668,6 +665,9 @@ function AddApplicationDialog({ open, onOpenChange, onCreated }: { open: boolean
               {parseBusy ? <FaSpinner className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FaEnvelope className="mr-1.5 h-3.5 w-3.5" />}
               Parse with AI
             </Button>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              Hands-free option: connect your Google account in Settings → Google account, then “Scan Gmail” classifies your latest emails onto the board automatically. Pasting here works without a connection.
+            </p>
             {parsedNote && <p className="rounded-lg bg-success/10 px-3 py-2 text-xs text-success">{parsedNote}</p>}
           </div>
         )}
@@ -853,16 +853,16 @@ function DiscoverTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
-          Live from official company ATS &amp; careers boards plus RemoteOK &amp; Remotive · auto-refreshes every few hours.
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="hidden text-xs text-muted-foreground sm:block">
+          Live from official company boards · auto-refreshes every few hours.
         </p>
-        <div className="flex items-center gap-2">
-          {lastFetchedAt && !fetching && !autoFetching && <span className="hidden text-xs text-muted-foreground sm:inline">Updated {timeAgo(lastFetchedAt)}</span>}
-          {autoFetching && <span className="hidden text-xs text-muted-foreground sm:inline">Refreshing in background…</span>}
-          <Button onClick={fetchListings} disabled={fetching || autoFetching} className={total === 0 ? 'hidden' : ''}>
-            {(fetching || autoFetching) ? <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" /> : <FaRotate className="mr-1.5 h-4 w-4" />}
-            {fetching ? 'Fetching…' : 'Fetch latest'}
+        <div className="ml-auto flex items-center gap-2">
+          {lastFetchedAt && !fetching && !autoFetching && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">upd {timeAgo(lastFetchedAt)}</span>}
+          {autoFetching && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">Refreshing…</span>}
+          <Button variant="ghost" size="sm" className={cn('h-8 px-2 text-xs text-muted-foreground', total === 0 && 'hidden')} onClick={fetchListings} disabled={fetching || autoFetching} title="Pull fresh listings now">
+            {(fetching || autoFetching) ? <FaSpinner className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FaRotate className="mr-1 h-3.5 w-3.5" />}
+            Fetch
           </Button>
         </div>
       </div>
@@ -875,8 +875,8 @@ function DiscoverTab() {
               key={t.key}
               onClick={() => setType(t.key)}
               className={cn(
-                'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                type === t.key ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+                'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
+                type === t.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
               )}
             >
               {t.label}
@@ -886,30 +886,30 @@ function DiscoverTab() {
           <button
             onClick={() => setRegion(region === 'pakistan' ? '' : 'pakistan')}
             className={cn(
-              'flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-              region === 'pakistan' ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+              'flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors',
+              region === 'pakistan' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
             )}
             aria-pressed={region === 'pakistan'}
           >
-            <FaLocationDot className="h-3.5 w-3.5" /> Pakistan
+            <FaLocationDot className="h-3 w-3" /> Pakistan
           </button>
           <button
             onClick={() => setSavedOnly(!savedOnly)}
             className={cn(
-              'flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-              savedOnly ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+              'flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors',
+              savedOnly ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
             )}
           >
-            <FaBookmark className="h-3.5 w-3.5" /> Saved
+            <FaBookmark className="h-3 w-3" /> Saved
           </button>
           <button
             onClick={() => setShortlistedOnly(!shortlistedOnly)}
             className={cn(
-              'flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-              shortlistedOnly ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+              'flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors',
+              shortlistedOnly ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
             )}
           >
-            <FaWandMagicSparkles className="h-3.5 w-3.5" /> Shortlisted
+            <FaWandMagicSparkles className="h-3 w-3" /> Shortlisted
           </button>
         </div>
         <div className="ml-auto flex w-full min-w-0 items-center gap-2 sm:w-auto">
@@ -969,8 +969,8 @@ function DiscoverTab() {
             <button
               onClick={() => setFamily('')}
               className={cn(
-                'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                family === '' ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+                'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
+                family === '' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
               )}
             >
               All roles
@@ -980,8 +980,8 @@ function DiscoverTab() {
                 key={f.family}
                 onClick={() => setFamily(family === f.family ? '' : f.family)}
                 className={cn(
-                  'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                  family === f.family ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+                  'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
+                  family === f.family ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
                 )}
               >
                 {FAMILY_LABELS[f.family] ?? f.family}
@@ -993,8 +993,8 @@ function DiscoverTab() {
       )}
 
       {loading ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {[1, 2, 3, 4, 5, 6].map((i) => <SkeletonCard key={i} className="h-32" />)}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {[1, 2, 3, 4].map((i) => <SkeletonCard key={i} className="h-32" />)}
         </div>
       ) : total === 0 ? (
         <EmptyState
@@ -1014,7 +1014,7 @@ function DiscoverTab() {
           description="Try a different role, type, source, or clear the search."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {listings.map((l) => (
             <Card key={l.id} className="group border transition-shadow hover:shadow-soft">
               <CardContent className="p-4">
@@ -1039,7 +1039,7 @@ function DiscoverTab() {
                   <button
                     onClick={() => notInterested(l)}
                     disabled={busyId === l.id}
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"
                     aria-label="Not interested"
                     title="Not interested — the agent will not shortlist this again"
                   >
@@ -1050,7 +1050,6 @@ function DiscoverTab() {
                   <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-medium capitalize', TYPE_STYLE[l.type] ?? 'bg-muted text-muted-foreground')}>
                     {l.type}
                   </span>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{l.source}</span>
                   {typeof l.matchScore === 'number' && l.matchScore >= 60 && (
                     <button
                       onClick={() => setWhyOpenId(whyOpenId === l.id ? null : l.id)}
@@ -1080,24 +1079,27 @@ function DiscoverTab() {
                   <span className="flex min-w-0 items-center gap-1">
                     {l.location && <><FaLocationDot className="h-3 w-3 shrink-0" /><span className="truncate">{l.location}</span></>}
                     {l.publishedAt && <span className="shrink-0">· {timeAgo(l.publishedAt)}</span>}
+                    <span className="hidden shrink-0 truncate lg:inline"> · {l.source}</span>
                   </span>
-                  <a
-                    href={safeExternalUrl(l.url) ?? undefined}
-                    target={safeExternalUrl(l.url) ? '_blank' : undefined}
-                    rel="noopener noreferrer"
-                    className="flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
-                  >
-                    Apply <FaUpRightFromSquare className="h-3 w-3" />
-                  </a>
-                  <button
-                    onClick={() => prepareApplication(l)}
-                    disabled={busyId === l.id}
-                    className="flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
-                    title="Let the agent prepare this application"
-                  >
-                    {busyId === l.id ? <FaSpinner className="h-3 w-3 animate-spin" /> : <FaWandMagicSparkles className="h-3 w-3" />}
-                    Prepare
-                  </button>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <a
+                      href={safeExternalUrl(l.url) ?? undefined}
+                      target={safeExternalUrl(l.url) ? '_blank' : undefined}
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1 font-medium text-primary hover:underline"
+                    >
+                      Apply <FaUpRightFromSquare className="h-3 w-3" />
+                    </a>
+                    <button
+                      onClick={() => prepareApplication(l)}
+                      disabled={busyId === l.id}
+                      className="flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
+                      title="Let the agent prepare this application"
+                    >
+                      {busyId === l.id ? <FaSpinner className="h-3 w-3 animate-spin" /> : <FaWandMagicSparkles className="h-3 w-3" />}
+                      Prepare
+                    </button>
+                  </span>
                 </div>
               </CardContent>
             </Card>
@@ -1211,17 +1213,16 @@ function ScholarshipsTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
-          Masters &amp; PhD scholarships, fellowships, fully-funded exchange programs — the list refreshes itself every few hours.
-          Save anything worth applying to.
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="hidden text-xs text-muted-foreground sm:block">
+          Masters &amp; PhD scholarships, fellowships, funded exchanges — refreshed every few hours.
         </p>
-        <div className="flex items-center gap-2">
-          {lastFetchedAt && !fetching && !autoFetching && <span className="hidden text-xs text-muted-foreground sm:inline">Updated {timeAgo(lastFetchedAt)}</span>}
-          {autoFetching && <span className="hidden text-xs text-muted-foreground sm:inline">Refreshing in background…</span>}
-          <Button size="sm" className={cn('h-9', total === 0 && 'hidden')} onClick={fetchScholarships} disabled={fetching || autoFetching}>
-            {(fetching || autoFetching) ? <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" /> : <FaRotate className="mr-1.5 h-4 w-4" />}
-            {fetching ? 'Fetching…' : 'Fetch latest'}
+        <div className="ml-auto flex items-center gap-2">
+          {lastFetchedAt && !fetching && !autoFetching && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">upd {timeAgo(lastFetchedAt)}</span>}
+          {autoFetching && <span className="hidden text-[11px] text-muted-foreground/70 sm:inline">Refreshing…</span>}
+          <Button variant="ghost" size="sm" className={cn('h-8 px-2 text-xs text-muted-foreground', total === 0 && 'hidden')} onClick={fetchScholarships} disabled={fetching || autoFetching} title="Pull fresh programs now">
+            {(fetching || autoFetching) ? <FaSpinner className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FaRotate className="mr-1 h-3.5 w-3.5" />}
+            Fetch
           </Button>
         </div>
       </div>
@@ -1234,8 +1235,8 @@ function ScholarshipsTab() {
               key={k.key}
               onClick={() => setKind(k.key)}
               className={cn(
-                'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                kind === k.key ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+                'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
+                kind === k.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
               )}
             >
               {k.label}
@@ -1248,8 +1249,8 @@ function ScholarshipsTab() {
               key={l.key}
               onClick={() => setLevel(l.key)}
               className={cn(
-                'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                level === l.key ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+                'flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
+                level === l.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
               )}
             >
               {l.label}
@@ -1259,11 +1260,11 @@ function ScholarshipsTab() {
           <button
             onClick={() => setSavedOnly(!savedOnly)}
             className={cn(
-              'flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-              savedOnly ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+              'flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors',
+              savedOnly ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
             )}
           >
-            <FaBookmark className="h-3.5 w-3.5" /> Saved
+            <FaBookmark className="h-3 w-3" /> Saved
           </button>
         </div>
         <div className="relative ml-auto">
@@ -1279,8 +1280,8 @@ function ScholarshipsTab() {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {[1, 2, 3, 4, 5, 6].map((i) => <SkeletonCard key={i} className="h-36" />)}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {[1, 2, 3, 4].map((i) => <SkeletonCard key={i} className="h-36" />)}
         </div>
       ) : total === 0 ? (
         <EmptyState
@@ -1300,7 +1301,7 @@ function ScholarshipsTab() {
           description="Try a different level or clear the search."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {items.map((s) => {
             const meta = s.kind === 'exchange' ? EXCHANGE_META : LEVEL_META[s.level] ?? LEVEL_META.other
             return (
@@ -1343,10 +1344,9 @@ function ScholarshipsTab() {
                         <FaLocationDot className="h-3 w-3" /> {s.country}
                       </span>
                     )}
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{s.provider}</span>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
-                    <span>{timeAgo(s.createdAt)}</span>
+                    <span className="min-w-0 truncate">{s.provider} · {timeAgo(s.createdAt)}</span>
                     <a
                       href={s.url}
                       target="_blank"

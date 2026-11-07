@@ -255,6 +255,28 @@
   .card-lift:hover { transform: translateY(-2px); box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 24px -12px rgb(0 0 0 / 0.12); }
   .dark .card-lift:hover { box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 24px -12px rgb(0 0 0 / 0.55); }
 
+  /* Hero card glow — the ONE loud element on a page. A faint primary-tinted
+     light falls from the top edge; everything below stays quiet so the eye
+     lands here first (visual hierarchy without a color flood). */
+  .hero-glow { position: relative; }
+  .hero-glow::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 130px;
+    pointer-events: none;
+    background: radial-gradient(120% 100% at 50% 0%, color-mix(in oklab, var(--primary) 9%, transparent), transparent 72%);
+  }
+  .dark .hero-glow::before {
+    background: radial-gradient(120% 100% at 50% 0%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 72%);
+  }
+  /* everything interactive inside the hero sits above the glow layer */
+  .hero-glow > * { position: relative; }
+
+  /* Flat hairline feed — the calm list register for reading surfaces */
+  .feed-row { transition: background-color 120ms ease; }
+  .feed-row:hover { background-color: color-mix(in oklab, var(--muted) 45%, transparent); }
+
   /* Shimmer skeleton */
   .skeleton-shimmer {
     position: relative;
