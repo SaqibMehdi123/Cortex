@@ -517,6 +517,23 @@ model ReadingSession {
   createdAt  DateTime @default(now())
 }
 
+// ─── Discovery engagement ──────────────────────────────────────────
+
+// One row per open of a news story / paper / scholarship / listing from the
+// News & Papers and Career surfaces. Powers the weekly reading ring ("N this
+// week") without retrofitting readAt timestamps onto existing tables — the
+// read/saved booleans can't answer "what did the user engage with this week?".
+model ContentOpen {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // news | paper | scholarship | listing
+  refId     String? // id of the opened row, when it has one
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
 model FocusSession {
   id        String    @id @default(cuid())
   userId    String
@@ -546,6 +563,8 @@ model User {
   lastPapersFetchAt DateTime? // same hybrid auto-sync contract, for the papers feed
   lastJobsFetchAt DateTime? // same hybrid auto-sync contract, for the jobs discover board
   lastScholarshipsFetchAt DateTime? // same hybrid auto-sync contract, for masters/PhD scholarships
+  lastNewsViewAt DateTime? // last open of the News & Papers view — powers the sidebar "new since your last visit" badge
+  lastCareerViewAt DateTime? // last open of the Career view — same badge contract
   // ── Billing (skeleton) ──
   plan          String   @default("free") // free | pro — source of truth for entitlements
   planExpiresAt DateTime? // when Pro access ends; null on free. Non-null + future = active Pro
@@ -577,6 +596,7 @@ model User {
   documentCheckpoints DocumentCheckpoint[]
   readingSessions   ReadingSession[]
   focusSessions     FocusSession[]
+  contentOpens      ContentOpen[]
   setting           Setting?
   verificationCodes VerificationCode[]
   scholarships      Scholarship[]

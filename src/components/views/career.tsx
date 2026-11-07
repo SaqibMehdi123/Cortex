@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { SkeletonCard, EmptyState } from '@/components/shared'
 import { useUI } from '@/lib/nav-config'
 import { useAutoSync } from '@/hooks/use-auto-sync'
+import { markViewVisited, useFresh } from '@/lib/fresh'
 
 const STAGES = [
   { key: 'saved', label: 'Saved', color: 'bg-zinc-400' },
@@ -198,6 +199,77 @@ export function CareerView() {
   // Sub-page comes from the shared UI store — selected ONLY from the sidebar
   // (or the mobile More sheet); there is deliberately no in-page switcher.
   const tab = useUI((s) => s.careerTab)
+  const setCareerTab = useUI((s) => s.setCareerTab)
+  // Opening the view stamps the visit — the sidebar badge clears itself.
+  useEffect(() => {
+    markViewVisited('career')
+  }, [])
+  const fresh = useFresh()
+
+  // ── The "why you should look" strip: one match worth reacting to plus
+  // ── one ten-minute action. The pipeline fetch shares the module cache
+  // ── with PipelineTab, so this costs nothing extra once that tab rendered.
+  const { data: oppData } = useApi<{ opportunities: Opportunity[] }>('/api/opportunities')
+  const opportunities = oppData?.opportunities ?? []
+  const best = fresh?.career.bestMatch ?? null
+
+  // One small step — deterministic priority: nudge the quietest application,
+  // then closest deadline, then best match conversion, then onboarding.
+  const step = useMemo(() => {
+    const now = Date.now()
+    const quiet = opportunities
+      .filter((o) => o.status === 'applied')
+      .sort((a, b) => new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime())[0]
+    if (quiet && now - new Date(quiet.updatedAt).getTime() > 6 * 86_400_000) {
+      const days = Math.floor((now - new Date(quiet.updatedAt).getTime()) / 86_400_000)
+      return {
+        text: `“${quiet.role}” at ${quiet.company} has been quiet for ${days} days — a two-line follow-up takes ten minutes and moves the file.`,
+        cta: 'pipeline' as const,
+        ctaLabel: 'Open pipeline',
+      }
+    }
+    const due = opportunities
+      .filter((o) => o.status === 'saved' && o.deadline)
+      .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())[0]
+    if (due) {
+      const left = daysUntil(due.deadline)
+      if (left !== null && left <= 5) {
+        return {
+          text:
+            left < 0
+              ? `${due.company}'s deadline has passed — decide today whether to submit late or let it go.`
+              : `${due.company} closes in ${left === 0 ? 'hours' : `${left} day${left === 1 ? '' : 's'}`} — start the application while it's fresh.`,
+          cta: 'pipeline' as const,
+          ctaLabel: 'Open pipeline',
+        }
+      }
+    }
+    if (best && (best.matchScore ?? 0) >= 70) {
+      return {
+        text: `${best.company} scores ${best.matchScore}% against your CV — turn it into an application while the interest is warm.`,
+        cta: 'discover' as const,
+        ctaLabel: 'Review match',
+      }
+    }
+    if (opportunities.length === 0) {
+      return {
+        text: 'An empty pipeline wins nothing — save one listing from Discover and let the Apply Agent draft the first application.',
+        cta: 'discover' as const,
+        ctaLabel: 'Find listings',
+      }
+    }
+    const saved = opportunities.find((o) => o.status === 'saved')
+    if (saved) {
+      return {
+        text: `Give “${saved.role}” at ${saved.company} a push today — move it to Applied once it's out the door.`,
+        cta: 'pipeline' as const,
+        ctaLabel: 'Open pipeline',
+      }
+    }
+    return null
+  }, [opportunities, best])
+
+  const bestUrl = best ? safeExternalUrl(best.url) : null
 
   return (
     <div className="anim-fade-up space-y-4 pb-8">
@@ -205,6 +277,57 @@ export function CareerView() {
         <h1 className="text-2xl font-semibold tracking-[-0.02em]">Career</h1>
         <p className="text-sm text-muted-foreground">Track applications, browse live listings and save scholarships.</p>
       </div>
+
+      {(best || step) && (
+        <div className="grid gap-3 md:grid-cols-2">
+          {best && (
+            <section aria-label="Best new match" className="card-lift rounded-xl border bg-card p-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
+                  <FaTowerBroadcast className="h-3 w-3" aria-hidden />
+                  {best.isNew ? 'New match since your last visit' : 'Top match on your board'}
+                </div>
+                {best.matchScore != null && (
+                  <span className="shrink-0 font-mono text-xs font-semibold text-primary">{best.matchScore}% match</span>
+                )}
+              </div>
+              <p className="mt-2 text-lg font-semibold leading-snug tracking-[-0.01em]">
+                {best.role} · {best.company}
+              </p>
+              {best.matchWhy && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{best.matchWhy}</p>}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => setCareerTab('discover')}>
+                  <FaTowerBroadcast className="h-3.5 w-3.5" /> Open in Discover
+                </Button>
+                {bestUrl && (
+                  <a
+                    href={bestUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors hover:bg-muted"
+                  >
+                    Listing <FaUpRightFromSquare className="h-3 w-3" aria-hidden />
+                  </a>
+                )}
+                <span className="ml-auto truncate text-xs text-muted-foreground">{best.location ?? best.type}</span>
+              </div>
+            </section>
+          )}
+          {step && (
+            <section aria-label="Suggested next step" className="card-lift rounded-xl border bg-card p-5">
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
+                <FaClock className="h-3 w-3" aria-hidden /> One small step today
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-foreground/90">{step.text}</p>
+              <div className="mt-3">
+                <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setCareerTab(step.cta)}>
+                  {step.ctaLabel} <FaBriefcase className="ml-1.5 h-3 w-3" aria-hidden />
+                </Button>
+              </div>
+            </section>
+          )}
+        </div>
+      )}
 
       {tab === 'pipeline' ? <PipelineTab /> : tab === 'discover' ? <DiscoverTab /> : <ScholarshipsTab />}
     </div>

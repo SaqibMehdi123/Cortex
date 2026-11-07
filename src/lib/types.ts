@@ -246,6 +246,8 @@ export interface Opportunity {
   nextAction: string | null
   resume: string | null
   notes: string | null
+  createdAt: string
+  updatedAt: string // freshness drives the "gone quiet" nudge in CareerView
 }
 
 export interface JobListing {

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import type { DashboardData } from '@/lib/types'
 import { recurrenceLabel } from '@/lib/reminder-span'
 import { hasTimePart } from '@/lib/plan-span'
+import { useFresh } from '@/lib/fresh'
 import { CortexMark } from '@/components/logo'
 import { PomodoroPill } from '@/components/focus-timer'
 import {
@@ -61,6 +62,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { resolvedTheme, setTheme } = useTheme()
   const [online, setOnline] = useState(true)
   const [synced, setSynced] = useState(true)
+  // "New since your last visit" — the mobile bottom bar mirrors the desktop
+  // sidebar badge (news is the only radar with a bottom tab).
+  const fresh = useFresh()
 
   useEffect(() => {
     const update = () => {
@@ -426,7 +430,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     view === tab.key ? 'text-primary' : 'text-muted-foreground'
                   )}
                 >
-                  {tab.icon}
+                  <span className="relative">
+                    {tab.icon}
+                    {tab.key === 'news' && (fresh?.news.newCount ?? 0) > 0 && (
+                      <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full border-2 border-background bg-primary" aria-hidden />
+                    )}
+                  </span>
                   {tab.label}
                 </button>
               )
@@ -612,7 +621,9 @@ function NotificationPanel({ data, failed, onRetry, onNavigate }: { data: Dashbo
    no popup selector. The section auto-expands whenever one of its children
    is the active sub-page (deep links from the mobile More sheet or command
    bar), and the user can collapse it again at will. The icon-only collapsed
-   rail has no room for a tree, so there the parent keeps a flyout menu. */
+   rail has no room for a tree, so there the parent keeps a flyout menu.
+   The parent row carries the "new since your last visit" badge — the hook
+   that makes the intelligence tabs feel alive instead of static. */
 function NavSection({ item, collapsed, active }: { item: (typeof NAV_ITEMS)[number]; collapsed: boolean; active: boolean }) {
   const setView = useUI((s) => s.setView)
   const setCareerTab = useUI((s) => s.setCareerTab)
@@ -620,6 +631,19 @@ function NavSection({ item, collapsed, active }: { item: (typeof NAV_ITEMS)[numb
   const careerTab = useUI((s) => s.careerTab)
   const newsTab = useUI((s) => s.newsTab)
   const currentTab = item.key === 'career' ? careerTab : newsTab
+  // Shared-cache fetch — the sidebar, view heroes and the ring read one
+  // /api/views/fresh response; opening the view stamps a visit and the
+  // badge clears itself (see lib/fresh.ts).
+  const fresh = useFresh()
+  const badge = item.key === 'news' ? fresh?.news.newCount ?? 0 : item.key === 'career' ? fresh?.career.newCount ?? 0 : 0
+  const badgeEl = (
+    <span
+      className="inline-flex h-[17px] min-w-[17px] shrink-0 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] font-semibold leading-none text-primary-foreground"
+      aria-label={`${badge} new since your last visit`}
+    >
+      {badge > 9 ? '9+' : badge}
+    </span>
+  )
   const [open, setOpen] = useState(false)
   // deep link landed on a child → open the section. Adjusted during render
   // (React's documented pattern) — the lint set-state-in-effect rule forbids
@@ -649,8 +673,13 @@ function NavSection({ item, collapsed, active }: { item: (typeof NAV_ITEMS)[numb
             {active && (
               <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-foreground/85" aria-hidden />
             )}
-            {item.icon}
-            <span className="sr-only">{item.label} menu</span>
+            <span className="relative">
+              {item.icon}
+              {badge > 0 && (
+                <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full border-2 border-background bg-primary" aria-hidden />
+              )}
+            </span>
+            <span className="sr-only">{item.label} menu{badge > 0 ? ` (${badge} new)` : ''}</span>
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="right" align="start" sideOffset={4} className="w-48">
@@ -684,6 +713,7 @@ function NavSection({ item, collapsed, active }: { item: (typeof NAV_ITEMS)[numb
         )}
         {item.icon}
         <span className="flex-1 text-left">{item.label}</span>
+        {badge > 0 && badgeEl}
         <FaChevronDown className={cn('h-3 w-3 shrink-0 opacity-50 transition-transform duration-150', open && 'rotate-180')} />
       </button>
       {open && (

@@ -14,8 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast'
 import { useAutoSync } from '@/hooks/use-auto-sync'
 import { cn } from '@/lib/utils'
-import { EmptyState, PageHeader, SkeletonCard } from '@/components/shared'
+import { EmptyState, PageHeader, ProgressRing, SkeletonCard } from '@/components/shared'
 import { timeAgo } from '@/lib/timeago'
+import { logContentOpen, markViewVisited, useFresh } from '@/lib/fresh'
 
 const CATEGORIES = [
   { key: 'all', label: 'All' },
@@ -137,11 +138,26 @@ function NewsTab() {
     if (a.read) return
     try {
       await api.patch(`/api/news/${a.id}`, { read: true })
+      logContentOpen('news', a.id)
       setData({ ...(data ?? { articles: [], sources: [] }), articles: articles.map((x) => (x.id === a.id ? { ...x, read: true } : x)) })
     } catch {}
   }
 
   const unreadCount = articles.filter((a) => !a.read).length
+
+  // ── Today's pick — the curiosity anchor ────────────────────────────
+  // One unread story, deterministic per calendar day: the freshest unread
+  // items (top 8) rotate by day number, so every visit has a chance of a
+  // different headline above the fold — the tab never looks identical.
+  const showHero = !q && !savedOnly && source === 'all' && category === 'all'
+  const hero = useMemo(() => {
+    const pool = articles
+      .filter((a) => !a.read)
+      .sort((a, b) => new Date(b.publishedAt ?? b.createdAt).getTime() - new Date(a.publishedAt ?? a.createdAt).getTime())
+      .slice(0, 8)
+    if (pool.length === 0) return null
+    return pool[Math.floor(Date.now() / 86_400_000) % pool.length]
+  }, [articles])
 
   async function markAllRead() {
     setMarkingRead(true)
@@ -158,6 +174,46 @@ function NewsTab() {
 
   return (
     <div className="space-y-4">
+      {/* Today's pick — one story, chosen for today, above every filter */}
+      {showHero && hero && (
+        <section
+          aria-label="Today's pick"
+          className="card-lift relative overflow-hidden rounded-xl border bg-card p-5"
+        >
+          <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
+            <FaWandMagicSparkles className="h-3 w-3" aria-hidden /> Today&apos;s pick
+          </div>
+          <a
+            href={hero.url}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => markRead(hero)}
+            className="mt-2 block text-lg font-semibold leading-snug tracking-[-0.01em] transition-colors hover:text-primary"
+          >
+            {hero.title}
+          </a>
+          {hero.summary && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{hero.summary}</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <a
+              href={hero.url}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => markRead(hero)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              Read story <FaUpRightFromSquare className="h-3 w-3" aria-hidden />
+            </a>
+            <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => toggleSave(hero)}>
+              {hero.saved ? <FaBookmark className="mr-1.5 h-3.5 w-3.5 text-primary" /> : <FaRegBookmark className="mr-1.5 h-3.5 w-3.5" />}
+              {hero.saved ? 'Saved' : 'Save for later'}
+            </Button>
+            <span className="ml-auto text-xs text-muted-foreground">
+              Freshest unread story · {hero.source ?? hostOf(hero.url)} · {hero.publishedAt ? timeAgo(hero.publishedAt) : fmtDate(hero.createdAt, { month: 'short', day: 'numeric' })}
+            </span>
+          </div>
+        </section>
+      )}
+
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2">
         {articles.length > 0 && (
@@ -380,6 +436,7 @@ function PaperCard({ paper, onUpdated }: { paper: Paper; onUpdated: (p: Paper) =
     setSavingLib(true)
     try {
       const { document } = await api.post<{ document: { id: string } }>(`/api/papers/${paper.id}`)
+      logContentOpen('paper', paper.id)
       toast({ title: 'Saved to Library', description: 'Opening in Reader — highlight and ask AI about it.' })
       openReader(document.id)
     } catch {
@@ -452,7 +509,12 @@ function PaperCard({ paper, onUpdated }: { paper: Paper; onUpdated: (p: Paper) =
                 {savingLib ? <FaSpinner className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FaBook className="mr-1.5 h-3.5 w-3.5" />}
                 {paper.documentId ? 'Open in Reader' : 'Save to Library'}
               </Button>
-              <a href={paper.pdfUrl ?? paper.url ?? '#'} target="_blank" rel="noreferrer">
+              <a
+                href={paper.pdfUrl ?? paper.url ?? '#'}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => logContentOpen('paper', paper.id)}
+              >
                 <Button variant="ghost" size="sm" className="h-7 text-xs">
                   <FaUpRightFromSquare className="mr-1.5 h-3.5 w-3.5" /> PDF
                 </Button>
@@ -470,6 +532,7 @@ function PaperCard({ paper, onUpdated }: { paper: Paper; onUpdated: (p: Paper) =
 
 function PapersTab() {
   const { toast } = useToast()
+  const openReader = useUI((s) => s.openReader)
   const [range, setRange] = useState('week')
   const [sort, setSort] = useState('date')
   const [savedOnly, setSavedOnly] = useState(false)
@@ -528,8 +591,84 @@ function PapersTab() {
     setData({ papers: papers.map((p) => (p.id === updated.id ? updated : p)) })
   }
 
+  // ── Paper of the day — the highest-upvoted research you haven't pulled
+  // ── into the Library, rotating daily so the tab surprises on return.
+  const showHero = !q && !savedOnly
+  const heroPaper = useMemo(() => {
+    const pool = papers.filter((p) => !p.documentId).sort((a, b) => b.upvotes - a.upvotes).slice(0, 8)
+    if (pool.length === 0) return null
+    return pool[Math.floor(Date.now() / 86_400_000) % pool.length]
+  }, [papers])
+
+  async function saveHeroToLibrary(p: Paper) {
+    try {
+      const { document } = await api.post<{ document: { id: string } }>(`/api/papers/${p.id}`)
+      logContentOpen('paper', p.id)
+      toast({ title: 'Saved to Library', description: 'Opening in Reader — highlight and ask AI about it.' })
+      openReader(document.id)
+      updateOne({ ...p, documentId: document.id, saved: true })
+    } catch {
+      toast({ title: 'Could not save to Library', variant: 'destructive' })
+    }
+  }
+
+  async function toggleHeroSaved(p: Paper) {
+    const saved = !p.saved
+    updateOne({ ...p, saved })
+    try {
+      await api.patch(`/api/papers/${p.id}`, { saved })
+    } catch {}
+  }
+
   return (
     <div className="space-y-4">
+      {/* Paper of the day — community signal you haven't acted on yet */}
+      {showHero && heroPaper && (
+        <section
+          aria-label="Paper of the day"
+          className="card-lift relative overflow-hidden rounded-xl border bg-card p-5"
+        >
+          <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
+            <FaFlask className="h-3 w-3" aria-hidden /> Paper of the day
+          </div>
+          <a
+            href={heroPaper.url ?? `https://arxiv.org/abs/${heroPaper.arxivId}`}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => logContentOpen('paper', heroPaper.id)}
+            className="mt-2 block text-lg font-semibold leading-snug tracking-[-0.01em] transition-colors hover:text-primary"
+          >
+            {heroPaper.title}
+          </a>
+          {heroPaper.tldr && (
+            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+              <FaWandMagicSparkles className="mr-1.5 inline h-3.5 w-3.5 text-primary" aria-hidden />
+              {heroPaper.tldr}
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => saveHeroToLibrary(heroPaper)}>
+              <FaBook className="h-3.5 w-3.5" /> Save &amp; read in Reader
+            </Button>
+            <a
+              href={heroPaper.pdfUrl ?? heroPaper.url ?? `https://arxiv.org/abs/${heroPaper.arxivId}`}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => logContentOpen('paper', heroPaper.id)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors hover:bg-muted"
+            >
+              PDF <FaUpRightFromSquare className="h-3 w-3" aria-hidden />
+            </a>
+            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={heroPaper.saved ? 'Unbookmark' : 'Bookmark'} onClick={() => toggleHeroSaved(heroPaper)}>
+              {heroPaper.saved ? <FaBookmark className="h-4 w-4 text-primary" /> : <FaRegBookmark className="h-4 w-4" />}
+            </Button>
+            <span className="ml-auto text-xs text-muted-foreground">
+              {heroPaper.upvotes} upvotes · {heroPaper.source === 'huggingface' ? 'HF Daily' : 'arXiv'} · {heroPaper.publishedAt ? timeAgo(heroPaper.publishedAt) : fmtDate(heroPaper.createdAt, { month: 'short', day: 'numeric' })}
+            </span>
+          </div>
+        </section>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
         {papers.length > 0 && (
           <Button size="sm" className="h-9" onClick={syncPapers} disabled={syncing || autoSyncing}>
@@ -614,11 +753,29 @@ export function NewsView() {
   // sidebar (or the mobile More sheet); there is deliberately no in-page
   // switcher anymore.
   const tab = useUI((s) => s.newsTab)
+  // Opening the view stamps the visit — the sidebar badge clears itself.
+  useEffect(() => {
+    markViewVisited('news')
+  }, [])
+  const fresh = useFresh()
+  const week = fresh?.week
   return (
     <div className="anim-fade-up space-y-5 pb-8">
       <PageHeader
         title="News & Papers"
         description="Real stories from labs & newsletters, plus fresh research from Hugging Face and arXiv."
+        actions={
+          week ? (
+            <ProgressRing
+              value={(week.opens / week.target) * 100}
+              size={44}
+              stroke={5}
+              color="var(--chart-2)"
+              label={<span className="font-mono text-xs font-semibold">{week.opens}</span>}
+              sublabel="read this week"
+            />
+          ) : undefined
+        }
       />
       <div className="mt-4">{tab === 'papers' ? <PapersTab /> : <NewsTab />}</div>
     </div>
