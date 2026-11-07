@@ -1,7 +1,7 @@
 'use client'
 
-import { FaBookOpen, FaBorderAll, FaCheck, FaEllipsis, FaFileArrowUp, FaFileLines, FaLayerGroup, FaLink, FaList, FaMagnifyingGlass, FaNoteSticky, FaPaste, FaPenToSquare, FaPlus, FaRegBookmark, FaSpinner, FaTrashCan, FaTriangleExclamation, FaXmark } from 'react-icons/fa6'
-import { useMemo, useState, useEffect, useCallback } from 'react'
+import { FaBookOpen, FaBorderAll, FaCheck, FaChevronLeft, FaChevronRight, FaEllipsis, FaFileArrowUp, FaFileLines, FaLayerGroup, FaLink, FaList, FaMagnifyingGlass, FaNoteSticky, FaPaste, FaPenToSquare, FaPlus, FaRegBookmark, FaSpinner, FaTrashCan, FaTriangleExclamation, FaXmark } from 'react-icons/fa6'
+import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import { api, fmtDate } from '@/lib/client'
 import type { DocumentItem, Note, ShelfItem } from '@/lib/types'
 import { useApi } from '@/lib/client'
@@ -174,6 +174,28 @@ export function LibraryView() {
   // Cover-stack source for the "All books" card — the whole library, most
   // recently opened first.
   const recentForStack = useMemo(() => [...(allDocs ?? [])].sort(byRecency), [allDocs])
+
+  // Shelf row carousel: the scrollbar is hidden, so when the cards overflow
+  // a pair of arrow buttons appears next to the heading instead. Both edges
+  // are tracked so the arrows disable at the ends.
+  const shelfRowRef = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
+  const updateShelfArrows = useCallback(() => {
+    const el = shelfRowRef.current
+    if (!el) return
+    setCanScrollLeft(el.scrollLeft > 4)
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+  }, [])
+  const scrollShelves = (dir: 1 | -1) => shelfRowRef.current?.scrollBy({ left: dir * 320, behavior: 'smooth' })
+  useEffect(() => {
+    updateShelfArrows()
+    const el = shelfRowRef.current
+    if (!el) return
+    const ro = new ResizeObserver(updateShelfArrows)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [updateShelfArrows, shelves, allDocs])
 
   // Hero = the most recently opened in-progress book; the rest collapse into
   // a quiet "also in progress" line. One loud element per page, like every
@@ -424,8 +446,32 @@ export function LibraryView() {
               the same left edge as the grid below. */}
           {(shelves.length > 0 || (allDocs && allDocs.length > 0)) && (
             <section aria-label="Shelves" className="space-y-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Shelves</h2>
-              <div className="-mx-1 flex items-stretch gap-2.5 overflow-x-auto px-1 pb-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Shelves</h2>
+                {(canScrollLeft || canScrollRight) && (
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => scrollShelves(-1)}
+                      disabled={!canScrollLeft}
+                      aria-label="Scroll shelves left"
+                      className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+                    >
+                      <FaChevronLeft className="h-3 w-3" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollShelves(1)}
+                      disabled={!canScrollRight}
+                      aria-label="Scroll shelves right"
+                      className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+                    >
+                      <FaChevronRight className="h-3 w-3" aria-hidden />
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div ref={shelfRowRef} onScroll={updateShelfArrows} className="-mx-1 flex items-stretch gap-2.5 overflow-x-auto px-1 pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {/* All books — also the drop target to take a book off its shelf */}
                 <button
                   type="button"
