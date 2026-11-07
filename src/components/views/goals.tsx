@@ -1,8 +1,8 @@
 'use client'
 
-import { FaArrowTrendUp, FaBullseye, FaCalendarDay, FaCheck, FaChevronDown, FaChevronRight, FaCircleCheck, FaEllipsis, FaFire, FaPencil, FaPlus, FaRotateLeft, FaSpinner, FaTrashCan } from 'react-icons/fa6'
-import { useEffect, useRef, useState } from 'react'
-import { api, fmtDate, daysUntil } from '@/lib/client'
+import { FaArrowTrendUp, FaBullseye, FaCalendarDay, FaCalendarPlus, FaCheck, FaChevronDown, FaChevronRight, FaCircleCheck, FaEllipsis, FaFire, FaPencil, FaPlus, FaRotateLeft, FaSpinner, FaTrashCan } from 'react-icons/fa6'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { api, fmtDate, daysUntil, todayISO } from '@/lib/client'
 import type { Goal, Milestone } from '@/lib/types'
 import { useApi } from '@/lib/client'
 import { Button } from '@/components/ui/button'
@@ -20,11 +20,21 @@ import {
 import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer } from 'recharts'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
-import { colorHex, EmptyState, SkeletonCard, PriorityDot } from '@/components/shared'
+import { colorHex, EmptyState, PageHeader, ProgressRing, SkeletonCard, PriorityDot } from '@/components/shared'
 import { fireConfetti } from '@/lib/confetti'
 
 const CATEGORIES = ['career', 'learning', 'health', 'personal', 'project']
 const COLORS = ['teal', 'emerald', 'amber', 'rose', 'violet', 'cyan']
+
+// Weekly pace target for the header ring — the same 5/week the News & Papers
+// reading ring uses, so both tabs speak one language about a good week.
+const STEP_TARGET = 5
+
+// Monday 00:00 UTC of the current week — the same window the reading ring
+// counts in, so every ring on the app resets together at the week boundary.
+function mondayUtc(d = new Date()) {
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7)))
+}
 
 export function GoalsView() {
   const { toast } = useToast()
@@ -51,6 +61,35 @@ export function GoalsView() {
       }
     }
   })
+
+  // Steps (milestones) checked off since Monday — feeds the header ring.
+  // Counted client-side from completedAt, which /api/goals already returns
+  // and the milestone PATCH already stamps; no schema or endpoint change.
+  const weekSteps = useMemo(() => {
+    if (!data) return 0
+    const monday = mondayUtc().getTime()
+    return data.goals.reduce(
+      (n, g) => n + g.milestones.filter((m) => m.done && m.completedAt && new Date(m.completedAt).getTime() >= monday).length,
+      0,
+    )
+  }, [data])
+
+  // Goals → Plans bridge: book the milestone onto today's board as a
+  // 10-minute task (tz-safe 09:00 local instant — the same pattern Plans
+  // uses), so the step waits inside the day view the user already opens.
+  async function planStep(m: Milestone) {
+    try {
+      await api.post('/api/tasks', {
+        title: m.title,
+        milestoneId: m.id,
+        estimate: 10,
+        dueDate: new Date(`${todayISO()}T09:00:00`).toISOString(),
+      })
+      toast({ title: 'Added to today’s plan', description: 'A 10-minute block is waiting on today’s board.' })
+    } catch {
+      toast({ title: 'Could not add to the plan', variant: 'destructive' })
+    }
+  }
 
   async function toggleMilestone(goal: Goal, m: Milestone) {
     const done = !m.done
@@ -180,17 +219,29 @@ export function GoalsView() {
 
   return (
     <div className="anim-fade-up space-y-4 pb-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] sm:text-[1.7rem]">Goals</h1>
-          <p className="text-sm text-muted-foreground">Milestones, streaks and velocity — progress you can see.</p>
-        </div>
-        {active.length > 0 && (
-          <Button onClick={() => setCreateOpen(true)}>
-            <FaPlus className="mr-1.5 h-4 w-4" /> New goal
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Goals"
+        description="This week’s steps, not someday lists — every goal shows its next step."
+        actions={
+          <>
+            {active.length > 0 && (
+              <Button onClick={() => setCreateOpen(true)}>
+                <FaPlus className="mr-1.5 h-4 w-4" /> New goal
+              </Button>
+            )}
+            {(active.length > 0 || weekSteps > 0) && (
+              <ProgressRing
+                value={(weekSteps / STEP_TARGET) * 100}
+                size={44}
+                stroke={5}
+                color="var(--chart-2)"
+                label={<span className="font-mono text-xs font-semibold">{weekSteps}</span>}
+                sublabel="steps this week"
+              />
+            )}
+          </>
+        }
+      />
 
       {active.length === 0 ? (
         <EmptyState
@@ -209,6 +260,10 @@ export function GoalsView() {
             const done = goal.milestones.filter((m) => m.done).length
             const pct = goal.milestones.length ? Math.round((done / goal.milestones.length) * 100) : 0
             const dl = daysUntil(goal.deadline)
+            // The goal's one visible next action — first unchecked milestone
+            // (already ordered by `order` from the API). Surfaced on the card
+            // so taking a step never requires expanding anything.
+            const next = goal.milestones.find((m) => !m.done)
             const isOpen = expanded.has(goal.id)
             const hex = colorHex(goal.color)
             const velData = (goal.velocity ?? []).map((v, i) => ({ week: `W${i + 1}`, completed: v }))
@@ -233,6 +288,35 @@ export function GoalsView() {
                     </button>
                   </div>
 
+                  {/* Next step — one obvious action per card, no expanding
+                      needed: check it right here, or book it onto today's plan
+                      as a 10-minute block. */}
+                  {next ? (
+                    <div className="mt-3 flex items-center gap-2.5 rounded-[10px] border bg-muted/30 px-3 py-2">
+                      <Checkbox checked={false} onCheckedChange={() => toggleMilestone(goal, next)} aria-label={`Mark “${next.title}” done`} />
+                      <p className="min-w-0 flex-1 truncate text-xs font-medium">{next.title}</p>
+                      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">next</span>
+                      <button
+                        onClick={() => planStep(next)}
+                        className="flex h-6 shrink-0 items-center gap-1 rounded-lg px-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        aria-label={`Add “${next.title}” to today’s plan`}
+                      >
+                        <FaCalendarPlus className="h-3 w-3" /> Plan
+                      </button>
+                    </div>
+                  ) : goal.milestones.length > 0 ? (
+                    <div className="mt-3 flex items-center gap-2 rounded-[10px] bg-success/5 px-3 py-2 text-xs text-muted-foreground">
+                      <FaCircleCheck className="h-3.5 w-3.5 shrink-0 text-success" /> All steps done
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => toggleExpand(goal.id)}
+                      className="mt-3 flex w-full items-center gap-2 rounded-[10px] border bg-muted/30 px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted/50"
+                    >
+                      <FaPlus className="h-3 w-3" /> Break it down — add the first step
+                    </button>
+                  )}
+
                   <div className="mt-3 flex items-center gap-3">
                     <Progress value={pct} className="h-2" style={{ ['--progress-bg' as string]: hex }} />
                     <span className="shrink-0 font-mono text-xs font-semibold tabular-nums" style={{ color: hex }}>{pct}%</span>
@@ -240,10 +324,15 @@ export function GoalsView() {
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span className="tabular-nums">{done}/{goal.milestones.length} milestones</span>
+                    {/* Deadlines stay quiet — a past date is never painted red;
+                        the goal simply carried into this week. */}
                     {goal.deadline && (
-                      <span className={cn('inline-flex items-center gap-1', dl !== null && dl < 0 && 'font-medium text-danger', dl !== null && dl >= 0 && dl <= 14 && 'text-warning')}>
-                        <FaCalendarDay className="h-3 w-3" />
-                        {dl !== null && dl < 0 ? `${-dl}d overdue` : dl !== null ? `${dl}d left` : fmtDate(goal.deadline)}
+                      <span className="inline-flex items-center gap-1">
+                        {dl !== null && dl < 0 ? (
+                          <><FaRotateLeft className="h-3 w-3" /> carried into this week</>
+                        ) : (
+                          <><FaCalendarDay className="h-3 w-3" /> {dl !== null ? `${dl}d left` : fmtDate(goal.deadline)}</>
+                        )}
                       </span>
                     )}
                     <span className="inline-flex items-center gap-1 tabular-nums">
