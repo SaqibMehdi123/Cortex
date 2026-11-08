@@ -6,10 +6,10 @@ import type { DraftAnswer } from '@/lib/agent/types'
 
 export const runtime = 'nodejs'
 
-// POST /api/agent/drafts/[id]/answer — user answers from the checklist card.
+// POST /api/agent/drafts/[id]/answer, user answers from the checklist card.
 // Body: { answers: [{ question, answer }] }
 // Every answer is saved back to the profile's reusable answers ("remember for
-// next time" is the default — the plan's §3 bucket (b)).
+// next time" is the default, the plan's §3 bucket (b)).
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser()
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const draft = await getDraft(user.id, id)
     if (!draft) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
     if (!['collecting', 'ready'].includes(draft.status)) {
-      return NextResponse.json({ error: `This draft is ${draft.status} — answers can no longer be added` }, { status: 409 })
+      return NextResponse.json({ error: `This draft is ${draft.status}, answers can no longer be added` }, { status: 409 })
     }
 
     // merge answers (later user answers win over profile-sourced ones)
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       },
     })
 
-    // "remember for next time" — reusable answers land on the profile
+    // "remember for next time", reusable answers land on the profile
     const profile = await db.candidateProfile.findUnique({ where: { userId: user.id } })
     if (profile) {
       const stored = Array.isArray(profile.answers) ? (profile.answers as Array<{ question: string; answer: string }>) : []
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       user.id,
       withRefs,
       stillMissing.length === 0
-        ? `All set for ${ctx.role} at ${ctx.company} — nothing else needed. Review and approve when you're ready.`
+        ? `All set for ${ctx.role} at ${ctx.company}, nothing else needed. Review and approve when you're ready.`
         : `Noted. Still needed for ${ctx.role} at ${ctx.company}:`
     )
 

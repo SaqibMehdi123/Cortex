@@ -21,7 +21,7 @@ interface GmailMessage {
   }
 }
 
-// POST /api/gmail/import — read recent emails via Gmail API for the signed-in
+// POST /api/gmail/import, read recent emails via Gmail API for the signed-in
 // user's connected Google account, let the AI classify the career-related ones
 // (opportunity / rejection / interview / offer / deadline) and upsert them as
 // Opportunities. Re-importing is safe: Gmail message ids are stored per user.
@@ -30,7 +30,7 @@ export async function POST() {
     const user = await getSessionUser()
     if (!user) return unauthorized()
 
-    // Metered like every other AI action (one agent action per import run) —
+    // Metered like every other AI action (one agent action per import run)
     // the triage step below is a real LLM call over 25 emails.
     const verdict = await guardUsage(user.id, 'agent', isActivePro(user))
     if (!verdict.allowed) {
@@ -125,7 +125,7 @@ export async function POST() {
     } catch (aiErr) {
       console.error('gmail AI classification failed', aiErr)
       if (isAiUpstreamError(aiErr)) return NextResponse.json({ error: aiErr.message }, { status: 502 })
-      return NextResponse.json({ error: 'AI classification failed — try again.' }, { status: 500 })
+      return NextResponse.json({ error: 'AI classification failed, try again.' }, { status: 500 })
     }
 
     // 4) Persist relevant ones
@@ -163,6 +163,6 @@ export async function POST() {
     return NextResponse.json({ ok: true, scanned: emails.length, imported, skipped: emails.length - imported })
   } catch (e) {
     console.error('POST /api/gmail/import error', e)
-    return NextResponse.json({ error: 'Gmail import failed — try again.' }, { status: 500 })
+    return NextResponse.json({ error: 'Gmail import failed, try again.' }, { status: 500 })
   }
 }

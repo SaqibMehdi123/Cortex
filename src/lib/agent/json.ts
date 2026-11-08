@@ -1,4 +1,4 @@
-// Robust JSON extraction from LLM output — mirrors the one-shot pattern used
+// Robust JSON extraction from LLM output, mirrors the one-shot pattern used
 // across Cortex's AI routes. Tries fenced blocks first, then progressively
 // smaller suffixes so trailing prose ("Here is the JSON…") never breaks parsing.
 

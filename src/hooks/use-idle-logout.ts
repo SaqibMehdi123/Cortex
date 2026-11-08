@@ -1,7 +1,7 @@
 'use client'
 
 // Auto-logout after 30 idle minutes in the workspace. "Working" = any
-// pointer / key / wheel / touch / scroll interaction — each one resets the
+// pointer / key / wheel / touch / scroll interaction, each one resets the
 // clock. A running focus timer also counts as working: deep work (or a
 // heads-down reading session with the pomodoro on) should never end in a
 // surprise logout. Cross-tab safe: tabs heartbeat their freshest activity
@@ -49,14 +49,14 @@ export function useIdleLogout(enabled = true) {
     const onActivity = () => {
       mine = Date.now()
       warned = false
-      // cross-tab heartbeat, throttled — pointermove fires too often to
+      // cross-tab heartbeat, throttled, pointermove fires too often to
       // hit localStorage on every event
       if (mine - lastWrite > HEARTBEAT_MS) {
         lastWrite = mine
         try {
           localStorage.setItem(ACTIVITY_KEY, String(mine))
         } catch {
-          /* storage unavailable — single-tab fallback still works */
+          /* storage unavailable, single-tab fallback still works */
         }
       }
     }
@@ -73,7 +73,7 @@ export function useIdleLogout(enabled = true) {
       try {
         await api.post('/api/auth/logout', {})
       } catch {
-        /* the session may already be gone — proceed with the local cleanup */
+        /* the session may already be gone, proceed with the local cleanup */
       }
       try {
         localStorage.removeItem(ACTIVITY_KEY)
@@ -110,7 +110,7 @@ export function useIdleLogout(enabled = true) {
           warned = true
           toast({
             title: 'Still there?',
-            description: `You have been idle for a while — you will be signed out in ${Math.max(1, Math.ceil((IDLE_LIMIT_MS - idleFor) / 60_000))} minutes. Move the mouse or press any key to stay signed in.`,
+            description: `You have been idle for a while, you will be signed out in ${Math.max(1, Math.ceil((IDLE_LIMIT_MS - idleFor) / 60_000))} minutes. Move the mouse or press any key to stay signed in.`,
           })
         }
         return

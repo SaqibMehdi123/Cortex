@@ -1,25 +1,25 @@
 // Shared PDF text extraction used by both upload paths (streamed-to-disk and
 // direct-to-blob). Best-effort by design: a PDF that yields no text (scan) or
 // runs out of its time budget mid-parse is still stored and opens in the
-// viewer — highlighting and AI Q&A simply cover whatever was extracted.
+// viewer, highlighting and AI Q&A simply cover whatever was extracted.
 //
 // Large books used to be all-or-nothing: one getText() call raced a single
 // timeout that (for >30 MB files) exceeded the function's own 60 s window, so
 // Vercel killed the import outright and NO document was created. Extraction
 // is now batched page-by-page against a deadline that always fits the
-// function window — whatever was parsed before the deadline is kept, the
+// function window, whatever was parsed before the deadline is kept, the
 // document is always recorded, and the viewer still renders the original PDF.
 
 export const EXTRACT_LIMIT = 100 * 1024 * 1024
 
 // ── pdf.js node globals ────────────────────────────────────────────────────
 // pdf-parse bundles pdfjs-dist 5.x, which expects a handful of browser
-// globals. It normally gets them from its native @napi-rs/canvas dependency —
+// globals. It normally gets them from its native @napi-rs/canvas dependency
 // but that binary does not survive Vercel's serverless module tracing, so in
 // production the module fails to even LOAD: "ReferenceError: DOMMatrix is not
 // defined" (verified live via /api/ops/url-import-probe). Text extraction is
-// pure JS — canvas is only needed for rendering, which we never do server-side
-// — so minimal guarded stubs are enough. They only fill what's missing and
+// pure JS, canvas is only needed for rendering, which we never do server-side
+//, so minimal guarded stubs are enough. They only fill what's missing and
 // never override real implementations (browsers, full Node installs).
 type PdfJsGlobal = Record<string, unknown>
 
@@ -119,15 +119,15 @@ export function ensurePdfJsNodeGlobals(): void {
 }
 
 // Single loading choke point for pdf-parse in server runtimes. Order matters:
-//  1) browser-global stubs — Vercel's Node lacks DOMMatrix etc., and without
+//  1) browser-global stubs, Vercel's Node lacks DOMMatrix etc., and without
 //     them the pdf.js module fails to even LOAD (verified in production via
 //     /api/ops/url-import-probe);
-//  2) the pdf.js worker — in Node, pdf.js runs a "fake worker" by importing
+//  2) the pdf.js worker, in Node, pdf.js runs a "fake worker" by importing
 //     GlobalWorkerOptions.workerSrc, a COMPUTED "./pdf.worker.mjs" path that
 //     Vercel's module tracer never packs, so extraction died there with
 //     "Cannot find module .../pdf.worker.mjs". The vendored worker
 //     (./pdf-worker/pdf.worker.min.mjs) is imported with a static relative
-//     specifier — bundled with OUR code, always present — and registers
+//     specifier, bundled with OUR code, always present, and registers
 //     itself as globalThis.pdfjsWorker, which pdf.js checks first;
 //  3) pdf-parse itself (external package, loaded from node_modules).
 export function loadPdfParse(): Promise<typeof import('pdf-parse')> {
@@ -139,14 +139,14 @@ export function loadPdfParse(): Promise<typeof import('pdf-parse')> {
   return import('pdf-parse')
 }
 // Above this size, PDFs are stored + recorded immediately and their text
-// extraction is deferred to /api/documents/[id]/extract — parsing inline
+// extraction is deferred to /api/documents/[id]/extract, parsing inline
 // (URL import, upload relay) risks the function's memory/time window and
 // killed the whole import before the deferred pipeline existed.
 export const INLINE_EXTRACT_MAX_BYTES = 30 * 1024 * 1024
 // Must fit inside the routes' maxDuration (60 s on Vercel) with headroom for
 // fetching the file from Blob, metadata and the DB write.
 export const DEFAULT_EXTRACT_BUDGET_MS = 50_000
-// Pages parsed per getText() call — small enough to check the deadline often,
+// Pages parsed per getText() call, small enough to check the deadline often,
 // large enough to keep per-call overhead negligible.
 const PAGE_BATCH = 10
 // Never start another batch when less than this remains of the budget.
@@ -184,7 +184,7 @@ export async function extractPdfText(
       totalPages: 0,
       metaTitle: '',
       warning:
-        'This PDF is very large — it was stored as-is and opens in the viewer, but text extraction was skipped (no highlighting or AI Q&A for this one).',
+        'This PDF is very large, it was stored as-is and opens in the viewer, but text extraction was skipped (no highlighting or AI Q&A for this one).',
     }
   }
 
@@ -239,7 +239,7 @@ export async function extractPdfText(
           parsedPages += batchPages
           if (!totalPages) {
             totalPages = result.total ?? batchPages
-            if (!totalPages) break // scan/failed load — nothing more to ask for
+            if (!totalPages) break // scan/failed load, nothing more to ask for
           }
         } catch (err) {
           if ((err as Error).message === 'TEXT_TIMEOUT') {
@@ -251,7 +251,7 @@ export async function extractPdfText(
         }
       }
     } finally {
-      // Metadata is document-level (no page parsing) but still raced — a
+      // Metadata is document-level (no page parsing) but still raced, a
       // corrupt file must never push the import past the function window.
       try {
         const infoPromise = parser.getInfo()
@@ -271,12 +271,12 @@ export async function extractPdfText(
     let warning: string | undefined
     if (timedOut && parsedPages === 0) {
       warning =
-        'This PDF is very large, so text extraction was stopped to finish the upload — the file opens fine in the viewer, but highlighting & AI Q&A are unavailable for it.'
+        'This PDF is very large, so text extraction was stopped to finish the upload, the file opens fine in the viewer, but highlighting & AI Q&A are unavailable for it.'
     } else if (partial) {
-      warning = `Large book: text extraction covered the first ${parsedPages} of ${totalPages} pages so the upload could finish in time — the full PDF opens in the viewer, and highlights & AI Q&A work for the extracted part.`
+      warning = `Large book: text extraction covered the first ${parsedPages} of ${totalPages} pages so the upload could finish in time, the full PDF opens in the viewer, and highlights & AI Q&A work for the extracted part.`
     } else if (parseError && parsedPages === 0) {
       warning =
-        'No extractable text (probably a scan) — the original PDF still opens in the viewer, but highlighting & AI Q&A need text.'
+        'No extractable text (probably a scan), the original PDF still opens in the viewer, but highlighting & AI Q&A need text.'
     }
 
     return {
@@ -290,14 +290,14 @@ export async function extractPdfText(
   } catch (err) {
     const ms = Date.now() - started
     console.warn(`Text extraction gave up after ${ms}ms:`, (err as Error).message)
-    // Still accept the PDF — the original renders fine in the viewer.
+    // Still accept the PDF, the original renders fine in the viewer.
     return {
       text: '',
       pages: 0,
       totalPages: 0,
       metaTitle: '',
       warning:
-        'No extractable text (probably a scan) — the original PDF still opens in the viewer, but highlighting & AI Q&A need text.',
+        'No extractable text (probably a scan), the original PDF still opens in the viewer, but highlighting & AI Q&A need text.',
     }
   }
 }

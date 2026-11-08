@@ -14,7 +14,7 @@ const PUBLIC_SETTING_SELECT = {
   updatedAt: true,
 } as const
 
-// GET /api/settings — the signed-in user's workspace settings
+// GET /api/settings, the signed-in user's workspace settings
 export async function GET() {
   try {
     const user = await getSessionUser()
@@ -32,7 +32,7 @@ export async function GET() {
     }
     return NextResponse.json(
       { setting },
-      { headers: { 'Cache-Control': 'no-store' } } // per-user data — never cached
+      { headers: { 'Cache-Control': 'no-store' } } // per-user data, never cached
     )
   } catch (e) {
     console.error('GET /api/settings error', e)
@@ -40,7 +40,7 @@ export async function GET() {
   }
 }
 
-// PUT /api/settings — update the signed-in user's settings
+// PUT /api/settings, update the signed-in user's settings
 export async function PUT(req: NextRequest) {
   try {
     const user = await getSessionUser()

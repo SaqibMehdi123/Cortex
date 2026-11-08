@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// POST /api/reading-sessions — log reading time for one of the user's documents
+// POST /api/reading-sessions, log reading time for one of the user's documents
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()

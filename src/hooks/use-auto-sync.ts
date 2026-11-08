@@ -52,7 +52,7 @@ async function runAutoSync(key: string, fetchEndpoint: string): Promise<SyncFetc
   s.lastAttemptAt = Date.now()
   s.inflight = api
     .post<SyncFetchResult>(fetchEndpoint)
-    .catch(() => null) // silent — auto sync must never surface errors as toasts
+    .catch(() => null) // silent, auto sync must never surface errors as toasts
     .finally(() => {
       s.inflight = null
     })
@@ -100,7 +100,7 @@ export function useAutoSync(opts: UseAutoSyncOptions): UseAutoSyncResult {
       const stale = status.lastFetchedAt ? Date.now() - new Date(status.lastFetchedAt).getTime() > staleAfter : empty
       if (!empty && !stale) return
       const s = stateFor(key)
-      if (Date.now() - s.lastAttemptAt < MIN_ATTEMPT_GAP_MS) return // just tried — trust the server cooldown
+      if (Date.now() - s.lastAttemptAt < MIN_ATTEMPT_GAP_MS) return // just tried, trust the server cooldown
 
       setAutoFetching(true)
       const result = await runAutoSync(key, fetchEndpoint)
@@ -111,7 +111,7 @@ export function useAutoSync(opts: UseAutoSyncOptions): UseAutoSyncResult {
         if (!result.skipped) cbRef.current?.(result)
       }
     } catch {
-      // status endpoint unreachable — stay quiet, the manual button still works
+      // status endpoint unreachable, stay quiet, the manual button still works
     }
   }, [key, statusEndpoint, fetchEndpoint, staleAfter])
 

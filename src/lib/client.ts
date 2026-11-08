@@ -12,9 +12,9 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     // Server 500s carry `detail` (the real reason) alongside the generic
-    // `error` — surface both so failures are debuggable from the toast.
+    // `error`, surface both so failures are debuggable from the toast.
     const d = data as { error?: string; detail?: string }
-    const msg = [d.error, d.detail].filter(Boolean).join(' — ') || `Request failed (${res.status})`
+    const msg = [d.error, d.detail].filter(Boolean).join(', ') || `Request failed (${res.status})`
     const err = new Error(msg) as Error & { status?: number }
     err.status = res.status
     throw err
@@ -33,8 +33,8 @@ export const api = {
 // ─── Minimal data-fetching hook (avoid pulling a state lib) ─────────
 //
 // Stale-while-revalidate with a module-level cache:
-//   • Remounting a view (tab switch) renders the CACHED payload instantly —
-//     no skeleton flash, no "the page reloaded" feeling — then quietly
+//   • Remounting a view (tab switch) renders the CACHED payload instantly
+//     no skeleton flash, no "the page reloaded" feeling, then quietly
 //     revalidates in the background.
 //   • reload() NEVER blanks the screen: existing data stays mounted while
 //     the fresh payload is fetched; loading=true only when there is no data
@@ -45,7 +45,7 @@ const API_CACHE_MAX = 60
 
 /**
  * Evict one cached URL (or the whole cache). Used when an outside event
- * invalidates server state the UI has already fetched — e.g. returning from
+ * invalidates server state the UI has already fetched, e.g. returning from
  * checkout with ?billing=success: the webhook may have flipped the plan, and
  * a stale cached /api/billing/status would keep showing "Free".
  */
@@ -59,7 +59,7 @@ function cacheGet<T>(url: string): T | undefined {
 }
 
 function cacheSet(url: string, value: unknown) {
-  // bounded cache — evict the oldest entry (Map preserves insertion order)
+  // bounded cache, evict the oldest entry (Map preserves insertion order)
   if (!apiCache.has(url) && apiCache.size >= API_CACHE_MAX) {
     const oldest = apiCache.keys().next().value
     if (oldest !== undefined) apiCache.delete(oldest)
@@ -85,7 +85,7 @@ export function useApi<T>(url: string | null, deps: unknown[] = []) {
         setError(null)
       }
     } catch (e) {
-      // with stale data already on screen a failed revalidation is quiet —
+      // with stale data already on screen a failed revalidation is quiet
       // the user keeps their content; only a cold load surfaces the error
       if (mounted.current && !apiCache.has(url)) {
         setError(e instanceof Error ? e.message : 'Something went wrong')
@@ -100,7 +100,7 @@ export function useApi<T>(url: string | null, deps: unknown[] = []) {
     if (url) {
       const cached = cacheGet<T>(url)
       if (cached !== undefined) {
-        // warm start — paint cached data, refresh behind it
+        // warm start, paint cached data, refresh behind it
         setData(cached)
         setLoading(false)
       } else {
@@ -119,8 +119,8 @@ export function useApi<T>(url: string | null, deps: unknown[] = []) {
 // ─── Date helpers ───────────────────────────────────────────────────
 
 export function todayISO(d = new Date()) {
-  // Local calendar date — toISOString() would slice the UTC date, which is a
-  // different day than the user's for most hours west of UTC and 00:00–05:00
+  // Local calendar date, toISOString() would slice the UTC date, which is a
+  // different day than the user's for most hours west of UTC and 00:00-05:00
   // in PKT. "Today" must always mean the day the user sees on their clock.
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')

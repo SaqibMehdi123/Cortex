@@ -11,13 +11,13 @@ import { writeAgentMessage, writeAgentUserMessage } from '@/lib/agent/threads'
 import type { ProfileConfirmationCard, ParsedCV } from '@/lib/agent/types'
 
 export const runtime = 'nodejs'
-// PDF extraction + LLM parse can take a while — stay inside the Vercel window.
+// PDF extraction + LLM parse can take a while, stay inside the Vercel window.
 export const maxDuration = 60
 
 function span(e: { start?: string | null; end?: string | null; current?: boolean }): string {
   const start = e.start || ''
   const end = e.current ? 'Present' : e.end || ''
-  return [start, end].filter(Boolean).join(' – ')
+  return [start, end].filter(Boolean).join(' - ')
 }
 
 function confirmationCard(resumeId: string, fileName: string, cv: ParsedCV): ProfileConfirmationCard {
@@ -45,7 +45,7 @@ function readableError(e: unknown): { status: number; message: string } {
 // Two upload transports (client picks via GET /api/agent/resumes/upload-url):
 //   r2 mode  → JSON { fileRef, fileName, mimeType, size } (browser PUT the
 //              bytes straight to R2 with a presigned URL; we pull them back
-//              server-side — no serverless request-cap exposure)
+//              server-side, no serverless request-cap exposure)
 //   otherwise→ multipart/form-data with a `file` field (local disk mode)
 export async function POST(req: NextRequest) {
   try {
@@ -68,13 +68,13 @@ export async function POST(req: NextRequest) {
       fileName = file.name || 'cv.pdf'
       mimeType = file.type || 'application/pdf'
       if (file.size > RESUME_MAX_BYTES) {
-        return NextResponse.json({ error: `CV is larger than ${RESUME_MAX_BYTES / (1024 * 1024)} MB — that is the current limit` }, { status: 413 })
+        return NextResponse.json({ error: `CV is larger than ${RESUME_MAX_BYTES / (1024 * 1024)} MB, that is the current limit` }, { status: 413 })
       }
       bytes = Buffer.from(await file.arrayBuffer())
     } else {
       const body = (await req.json().catch(() => null)) as { fileRef?: string; fileName?: string; mimeType?: string; size?: number } | null
       if (!body?.fileRef) return NextResponse.json({ error: 'fileRef is required' }, { status: 400 })
-      // Ownership check — a client-supplied r2:// fileRef may only name an
+      // Ownership check, a client-supplied r2:// fileRef may only name an
       // object inside the caller's own prefix (both upload paths key CVs as
       // pdf/<uid>/…). Anything else would let a caller parse another user's
       // stored CV and read its contents in the confirmation card.
@@ -84,10 +84,10 @@ export async function POST(req: NextRequest) {
       fileName = (body.fileName || 'cv.pdf').replace(/[\r\n"\\]/g, '').slice(0, 200)
       mimeType = body.mimeType || 'application/pdf'
       if (typeof body.size === 'number' && body.size > RESUME_MAX_BYTES) {
-        return NextResponse.json({ error: `CV is larger than ${RESUME_MAX_BYTES / (1024 * 1024)} MB — that is the current limit` }, { status: 413 })
+        return NextResponse.json({ error: `CV is larger than ${RESUME_MAX_BYTES / (1024 * 1024)} MB, that is the current limit` }, { status: 413 })
       }
       const pulled = await getResumeBuffer(body.fileRef)
-      if (!pulled) return NextResponse.json({ error: 'Could not read the uploaded file — please try again' }, { status: 400 })
+      if (!pulled) return NextResponse.json({ error: 'Could not read the uploaded file, please try again' }, { status: 400 })
       bytes = pulled
       existingFileRef = body.fileRef
     }
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
     // but BEFORE the expensive extraction/LLM work.
     if (!aiConfigured()) {
       return NextResponse.json(
-        { error: 'AI is not configured on this deployment — set OPENAI_API_KEY (and OPENAI_BASE_URL for non-OpenAI providers), then redeploy' },
+        { error: 'AI is not configured on this deployment, set OPENAI_API_KEY (and OPENAI_BASE_URL for non-OpenAI providers), then redeploy' },
         { status: 503 }
       )
     }
@@ -124,11 +124,11 @@ export async function POST(req: NextRequest) {
       try {
         rawText = await extractDocxText(bytes)
       } catch {
-        return NextResponse.json({ error: 'Could not read this DOCX — try exporting it as PDF and uploading again' }, { status: 422 })
+        return NextResponse.json({ error: 'Could not read this DOCX, try exporting it as PDF and uploading again' }, { status: 422 })
       }
     }
 
-    // ── LLM parse (grounded — never invents) ─────────────────────────────
+    // ── LLM parse (grounded, never invents) ─────────────────────────────
     const cv = await parseCvText(rawText)
 
     // ── Store file + persist Resume ──────────────────────────────────────
@@ -181,7 +181,7 @@ export async function POST(req: NextRequest) {
     const card = confirmationCard(resume.id, fileName, cv)
     const assistantMsg = await writeAgentMessage(
       user.id,
-      `I read your CV. Here is what I found — every answer I give from now on is grounded in this profile. Check it and tell me if anything is off.`,
+      `I read your CV. Here is what I found, every answer I give from now on is grounded in this profile. Check it and tell me if anything is off.`,
       card
     )
 

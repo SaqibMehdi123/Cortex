@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/scholarships?level=&kind=&saved=1&q=&source= — the user's scholarship
+// GET /api/scholarships?level=&kind=&saved=1&q=&source=, the user's scholarship
 // list with filters + counts for the Career → Scholarships section.
 export async function GET(req: NextRequest) {
   try {

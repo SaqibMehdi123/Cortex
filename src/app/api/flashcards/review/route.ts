@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { schedule, type Grade } from '@/lib/sm2'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// POST /api/flashcards/review — grade one of the user's cards with SM-2 scheduling
+// POST /api/flashcards/review, grade one of the user's cards with SM-2 scheduling
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()

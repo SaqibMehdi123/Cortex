@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authorizeMorningCron, buildAllBriefings, markDigestSent } from '@/lib/morning-briefing'
 import { sendEmail } from '@/lib/mailer'
 
-// GET /api/cron/morning — the daily 8 AM (Asia/Karachi) notification run.
+// GET /api/cron/morning, the daily 8 AM (Asia/Karachi) notification run.
 //
 // Called once a day by the Vercel cron defined in vercel.json ("0 3 * * *" =
 // 08:00 Asia/Karachi). Every verified account with something on its agenda
@@ -18,10 +18,10 @@ import { sendEmail } from '@/lib/mailer'
 // force=1 only applies together with user= (a forced blast to every account
 // would spam the whole user base). Auth: CRON_SECRET (Vercel injects
 // "Authorization: Bearer $CRON_SECRET" when the env var is set). Production
-// FAILS CLOSED without it — the scheduler header is not an identity proof.
+// FAILS CLOSED without it, the scheduler header is not an identity proof.
 // In dev, unauthenticated calls are allowed for local testing.
 //
-// dryRun=1 builds every due briefing but sends nothing — shows exactly who
+// dryRun=1 builds every due briefing but sends nothing, shows exactly who
 // would get what. Accounts with nothing due are skipped silently (no empty
 // emails).
 
@@ -41,18 +41,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized', reason: auth.reason }, { status: auth.status })
   }
   if (auth.reason === 'dev') {
-    console.warn('cron/morning: CRON_SECRET is not set and this is a dev runtime — cron endpoints are open. Set CRON_SECRET in production.')
+    console.warn('cron/morning: CRON_SECRET is not set and this is a dev runtime, cron endpoints are open. Set CRON_SECRET in production.')
   }
 
   const dryRun = searchParams.get('dryRun') === '1'
   const emailFilter = searchParams.get('user')?.trim() || undefined
-  // force bypasses the per-user delivery-time gate — only meaningful for a
+  // force bypasses the per-user delivery-time gate, only meaningful for a
   // single account test, never for the whole base
   const force = searchParams.get('force') === '1' && !!emailFilter
   const now = new Date()
 
   try {
-    // Apply Agent daily shortlist — runs BEFORE the emails so the Top-5 card
+    // Apply Agent daily shortlist, runs BEFORE the emails so the Top-5 card
     // is fresh in the agent chat and the briefing's "Top matches" section
     // reads scores written minutes ago. Strictly bounded inside (users/run,
     // batches/user); every failure is isolated to its account.
@@ -83,7 +83,7 @@ export async function GET(req: NextRequest) {
           dueToday: b.dueToday.map((t) => `${t.title}${t.when ? ` @ ${t.when}` : ''}${t.plan ? ` [${t.plan}]` : ''}`),
           overdue: b.overdue.map((t) => `${t.title} (was due ${t.wasDue})`),
           reminders: b.reminders.map((r) => `${r.title} (${r.cadence})`),
-          horizon: b.horizon.map((h) => `${h.title} — ${h.when}`),
+          horizon: b.horizon.map((h) => `${h.title}, ${h.when}`),
           agent: { topMatches: b.agent.topMatches.map((m) => `${m.role} @ ${m.company} (${m.score}%)`), draftsAwaiting: b.agent.draftsAwaiting },
         })),
       })
@@ -94,7 +94,7 @@ export async function GET(req: NextRequest) {
       const res = await sendEmail(b.to, b.subject, b.html)
       results.push({ to: b.to, delivered: res.delivered, reason: res.reason, counts: b.counts })
       if (res.delivered) {
-        // mark today's digest as sent — the time gate reads this on the next
+        // mark today's digest as sent, the time gate reads this on the next
         // hit so the account gets exactly one email per day
         try {
           await markDigestSent(b.userId, now)

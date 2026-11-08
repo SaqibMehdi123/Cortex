@@ -20,7 +20,7 @@ export async function GET() {
   return NextResponse.json({ mode: storageMode() })
 }
 
-// POST /api/documents/upload-url — issues the upload ticket.
+// POST /api/documents/upload-url, issues the upload ticket.
 //
 // R2 mode: body is plain JSON {name, size}; the response is a presigned PUT
 // URL the browser uses directly against the R2 S3 endpoint.
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
       }
       if (size > MAX_UPLOAD_BYTES) {
         return NextResponse.json(
-          { error: `PDF is larger than ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB — that is the current limit` },
+          { error: `PDF is larger than ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB, that is the current limit` },
           { status: 413 }
         )
       }
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
 
       const key = makeStorageKey(user.id, name)
       const uploadUrl = await presignR2Upload(key, contentType)
-      // storageRef (NOT a public URL — the bucket stays private) is what the
+      // storageRef (NOT a public URL, the bucket stays private) is what the
       // import route records; download happens via presigned GETs later.
       return NextResponse.json({
         mode: 'r2',
@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
     }
 
     // @vercel/blob expects the event as a PARSED JSON object
-    // (GenerateClientTokenEvent | UploadCompletedEvent) — NOT a stream. Passing
+    // (GenerateClientTokenEvent | UploadCompletedEvent), NOT a stream. Passing
     // request.body raw made body.type undefined → "Invalid event type" → 500,
     // which the browser SDK surfaces as "Failed to retrieve the client token".
     const body = (await req.json().catch(() => null)) as HandleUploadBody | null

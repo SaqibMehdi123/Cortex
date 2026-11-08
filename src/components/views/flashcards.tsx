@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Progress } from '@/components/ui/progress'
 import { useToast } from '@/hooks/use-toast'
-import { cn } from '@/lib/utils'
+import { cleanAiDashes, cn } from '@/lib/utils'
 import { previewLabels, type Grade } from '@/lib/sm2'
 import { EmptyState, SkeletonCard } from '@/components/shared'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -41,7 +41,7 @@ export function FlashcardsView() {
     try {
       const { cards } = await api.get<{ cards: Flashcard[] }>('/api/flashcards?mode=due')
       if (cards.length === 0) {
-        toast({ title: 'Nothing due — come back later! 🎉' })
+        toast({ title: 'Nothing due, come back later! 🎉' })
         return
       }
       setQueue(cards)
@@ -102,7 +102,7 @@ export function FlashcardsView() {
     }
   }
 
-  // keyboard review: Space flips, 1–4 grade — the Anki convention. The overlay
+  // keyboard review: Space flips, 1-4 grade, the Anki convention. The overlay
   // is a real modal now: focus enters it on open and returns on close.
   const reviewRef = useRef<HTMLDivElement>(null)
   const reviewReturnFocus = useRef<HTMLElement | null>(null)
@@ -148,7 +148,7 @@ export function FlashcardsView() {
           <EmptyState
             icon={<FaTriangleExclamation className="h-5 w-5 text-danger" />}
             title="Couldn't load your flashcards"
-            description="A network error got in the way — your decks are safe. Try again."
+            description="A network error got in the way, your decks are safe. Try again."
             action={{ label: 'Retry', onClick: () => reload() }}
           />
         </div>
@@ -204,7 +204,7 @@ export function FlashcardsView() {
             <EmptyState
               icon={<FaLayerGroup className="h-5 w-5" />}
               title="No flashcards yet"
-              description="Highlight text in the Reader to make cards — or write your own."
+              description="Highlight text in the Reader to make cards, or write your own."
               action={{ label: 'Write a card now', onClick: () => setCreateOpen(true) }}
             />
           </div>
@@ -214,8 +214,8 @@ export function FlashcardsView() {
           ).map((c) => (
             <Card key={c.id} className="group transition-shadow hover:shadow-soft">
               <CardContent className="p-4">
-                <p className="line-clamp-2 text-sm font-medium">{c.front}</p>
-                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{c.back}</p>
+                <p className="line-clamp-2 text-sm font-medium">{cleanAiDashes(c.front)}</p>
+                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{cleanAiDashes(c.back)}</p>
                 <div className="mt-2.5 flex items-center gap-2 text-[10px] text-muted-foreground">
                   {c.document && (
                     <span className="inline-flex items-center gap-1 truncate">
@@ -256,7 +256,7 @@ export function FlashcardsView() {
             aria-label="Flashcard review"
             tabIndex={-1}
             onKeyDown={(e) => {
-              // keep Tab cycling INSIDE the overlay — the page underneath is
+              // keep Tab cycling INSIDE the overlay, the page underneath is
               // inert while reviewing, and Tab escaping to it is disorienting
               if (e.key !== 'Tab') return
               const nodes = reviewRef.current?.querySelectorAll<HTMLElement>(
@@ -298,13 +298,13 @@ export function FlashcardsView() {
                   {/* front */}
                   <div className={cn('absolute inset-0 flex flex-col items-center justify-center rounded-3xl border bg-card p-8 text-center shadow-soft', flipped && 'opacity-0')} style={{ backfaceVisibility: 'hidden' }}>
                     <span className="mb-4 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Question</span>
-                    <p className="text-lg font-semibold leading-snug sm:text-xl">{current.front}</p>
+                    <p className="text-lg font-semibold leading-snug sm:text-xl">{cleanAiDashes(current.front)}</p>
                     <p className="mt-6 text-xs text-muted-foreground">tap to reveal · or press Space</p>
                   </div>
                   {/* back */}
                   <div className={cn('absolute inset-0 flex flex-col items-center justify-center rounded-3xl border bg-sidebar-accent/30 p-8 text-center shadow-soft', !flipped && 'opacity-0')} style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
                     <span className="mb-4 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Answer</span>
-                    <p className="text-base leading-relaxed sm:text-lg">{current.back}</p>
+                    <p className="text-base leading-relaxed sm:text-lg">{cleanAiDashes(current.back)}</p>
                   </div>
                 </motion.div>
 
@@ -340,7 +340,7 @@ export function FlashcardsView() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this card?</AlertDialogTitle>
             <AlertDialogDescription>
-              “{confirmDelete?.front}” — its review history is removed too. This can’t be undone.
+              “{confirmDelete?.front}”, its review history is removed too. This can’t be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -372,8 +372,8 @@ function CreateCardDialog({ open, onOpenChange, onCreated }: { open: boolean; on
           <DialogTitle>New flashcard</DialogTitle>
           <DialogDescription>A crisp question on the front, a tight answer on the back.</DialogDescription>
         </DialogHeader>
-        <Textarea value={front} onChange={(e) => setFront(e.target.value)} placeholder="Front — e.g. What does SM-2 ease factor control?" className="min-h-[60px]" autoFocus aria-label="Front" />
-        <Textarea value={back} onChange={(e) => setBack(e.target.value)} placeholder="Back — e.g. How quickly the interval grows after each successful review" className="min-h-[60px]" aria-label="Back" />
+        <Textarea value={front} onChange={(e) => setFront(e.target.value)} placeholder="Front, e.g. What does SM-2 ease factor control?" className="min-h-[60px]" autoFocus aria-label="Front" />
+        <Textarea value={back} onChange={(e) => setBack(e.target.value)} placeholder="Back, e.g. How quickly the interval grows after each successful review" className="min-h-[60px]" aria-label="Back" />
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/analytics?range=week|month — the user's reading, tasks, focus, goal velocity
+// GET /api/analytics?range=week|month, the user's reading, tasks, focus, goal velocity
 export async function GET(req: NextRequest) {
   try {
     const user = await getSessionUser()

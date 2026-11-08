@@ -11,7 +11,7 @@ interface GEvent {
   location?: string
 }
 
-// GET /api/calendar — the signed-in user's upcoming Google Calendar events (next 30 days).
+// GET /api/calendar, the signed-in user's upcoming Google Calendar events (next 30 days).
 export async function GET() {
   try {
     const user = await getSessionUser()

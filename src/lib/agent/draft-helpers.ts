@@ -1,4 +1,4 @@
-// Apply Agent — draft context helpers shared by the draft routes.
+// Apply Agent, draft context helpers shared by the draft routes.
 
 import { db } from '@/lib/db'
 import { writeAgentMessage } from '@/lib/agent/threads'
@@ -88,7 +88,7 @@ export function packageCard(draft: DraftWithRefs, message: string, packageUrl: s
   }
 }
 
-/** Post the current checklist state into the agent thread (each update is a NEW card — chat history stays truthful). */
+/** Post the current checklist state into the agent thread (each update is a NEW card, chat history stays truthful). */
 export async function postChecklist(userId: string, draft: DraftWithRefs, intro: string) {
   const atsSupported = await atsSupportedFor(userId, draft.listing)
   return writeAgentMessage(userId, intro, checklistCard(draft, atsSupported))

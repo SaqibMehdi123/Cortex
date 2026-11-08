@@ -84,7 +84,7 @@ export function QuickCapture() {
     }
     rec.onerror = () => {
       setListening(false)
-      // mic permission denial or hardware failure — silence read as "broken button"
+      // mic permission denial or hardware failure, silence read as "broken button"
       toast({ title: 'Microphone unavailable', description: 'Check the browser permission for this site, or just type instead.', variant: 'destructive' })
     }
     rec.onend = () => setListening(false)
@@ -94,7 +94,7 @@ export function QuickCapture() {
   }
 
   // inline validation: flag the empty field itself instead of a toast that
-  // appears only after submit — cleared as soon as the user types again
+  // appears only after submit, cleared as soon as the user types again
   const [fieldError, setFieldError] = useState<string | null>(null)
 
   const submit = async () => {
@@ -111,7 +111,7 @@ export function QuickCapture() {
         await api.post('/api/capture', { type: 'url', content: url.trim() })
       } else if (type === 'task') {
         // Compose a real instant: `date + T + time` parses in the BROWSER's
-        // timezone, toISOString() pins it — the server would otherwise parse
+        // timezone, toISOString() pins it, the server would otherwise parse
         // the bare string as UTC and shift the time for non-UTC users.
         const due = dueDate ? new Date(`${dueDate}T${dueTime || '09:00'}:00`).toISOString() : undefined
         await api.post('/api/capture', { type: 'task', content: content.trim(), dueDate: due })
@@ -144,7 +144,7 @@ export function QuickCapture() {
   }
 
   const cancelCapture = () => {
-    // a dictated/typed draft shouldn't vanish on a stray click — confirm once
+    // a dictated/typed draft shouldn't vanish on a stray click, confirm once
     if (hasDraft && !busy) {
       setConfirmingDiscard(true)
       return
@@ -156,7 +156,7 @@ export function QuickCapture() {
     <Dialog open={captureOpen} onOpenChange={(open) => {
       if (!open) {
         // intercept EVERY close path (Esc, outside click, X) while a draft
-        // exists — ask before throwing away what the user dictated or typed
+        // exists, ask before throwing away what the user dictated or typed
         if (hasDraft && !busy) {
           setConfirmingDiscard(true)
           return
@@ -168,7 +168,7 @@ export function QuickCapture() {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Quick capture</DialogTitle>
-          <DialogDescription>Capture from anywhere — it syncs across your devices.</DialogDescription>
+          <DialogDescription>Capture from anywhere, it syncs across your devices.</DialogDescription>
         </DialogHeader>
 
         <Tabs value={type} onValueChange={(v) => setType(v as 'note' | 'voice' | 'url' | 'task')}>
@@ -198,7 +198,7 @@ export function QuickCapture() {
               <Textarea
                 value={content}
                 onChange={(e) => { setContent(e.target.value); if (fieldError) setFieldError(null) }}
-                placeholder={type === 'task' ? 'e.g. Finish resume draft' : type === 'voice' ? 'Your transcript appears here — or type' : 'Write a note…'}
+                placeholder={type === 'task' ? 'e.g. Finish resume draft' : type === 'voice' ? 'Your transcript appears here, or type' : 'Write a note…'}
                 className="min-h-[110px]"
                 aria-label="Capture content"
                 aria-invalid={!!fieldError}
@@ -237,7 +237,7 @@ export function QuickCapture() {
                 {listening ? <><FaSquare className="mr-1.5 h-3.5 w-3.5" /> Stop</> : <><FaMicrophone className="mr-1.5 h-3.5 w-3.5" /> Record</>}
               </Button>
               {listening && <span className="flex items-center gap-1.5 text-xs text-warning"><span className="h-2 w-2 animate-pulse rounded-full bg-warning" /> Listening…</span>}
-              {!voiceSupported && <span className="text-xs text-muted-foreground">Voice input not supported here — just type instead.</span>}
+              {!voiceSupported && <span className="text-xs text-muted-foreground">Voice input not supported here, just type instead.</span>}
               {content && (
                 <Button type="button" variant="ghost" size="icon" className="ml-auto h-9 w-9" aria-label="Clear" onClick={() => setContent('')}>
                   <FaTrashCan className="h-4 w-4" />

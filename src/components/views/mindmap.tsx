@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
-import { cn } from '@/lib/utils'
+import { cleanAiDashes, cn } from '@/lib/utils'
 import { colorHex, EmptyState, SkeletonCard } from '@/components/shared'
 import { useUI } from '@/lib/nav-config'
 
@@ -82,7 +82,7 @@ export function MindmapView() {
           setDirty(false)
           setSaveFailed(false)
         } catch {
-          // a failed PATCH used to leave the indicator on "Saving…" forever —
+          // a failed PATCH used to leave the indicator on "Saving…" forever
           // the user would close the tab believing it saved and lose edits.
           setDirty(false)
           setSaveFailed(true)
@@ -204,7 +204,7 @@ export function MindmapView() {
     if (node.linkType === 'document' && node.linkId) {
       openReader(node.linkId)
     } else if (node.linkType === 'url' && node.linkUrl) {
-      // only plain http(s) — user-entered node links must not be able to
+      // only plain http(s), user-entered node links must not be able to
       // smuggle javascript:/data: URLs into window.open
       const href = safeExternalUrl(node.linkUrl)
       if (href) window.open(href, '_blank', 'noopener,noreferrer')
@@ -310,7 +310,7 @@ export function MindmapView() {
         <EmptyState
           icon={<FaShareNodes className="h-5 w-5" />}
           title="Start your first mindmap"
-          description="Generate one with AI — or start from a blank canvas."
+          description="Generate one with AI, or start from a blank canvas."
           action={{ label: 'Generate with AI', onClick: () => setGenOpen(true) }}
           secondaryAction={{ label: 'Custom map', onClick: () => setCreateOpen(true) }}
         />
@@ -372,7 +372,7 @@ export function MindmapView() {
             onClick={() => scheduleSave(nodes)}
             className="ml-auto rounded-full bg-danger/10 px-2.5 py-1 text-[10px] font-semibold text-danger transition-colors hover:bg-danger/20"
           >
-            Save failed — tap to retry
+            Save failed, tap to retry
           </button>
         ) : (
           <span className="ml-auto text-[10px] text-muted-foreground">{dirty ? 'Saving…' : 'Saved'}</span>
@@ -458,7 +458,7 @@ export function MindmapView() {
                     className={cn('flex h-full items-center px-2 text-center text-[11px] font-medium leading-tight', selected === n.id ? 'text-white' : 'text-foreground')}
                     style={{ pointerEvents: 'none' }}
                   >
-                    <span className="line-clamp-3 w-full">{n.label}</span>
+                    <span className="line-clamp-3 w-full">{cleanAiDashes(n.label)}</span>
                   </div>
                 </foreignObject>
                 {n.linkType && (
@@ -631,7 +631,7 @@ function Header({ onCreate, onBlank, hasMaps }: { onCreate: () => void; onBlank:
   )
 }
 
-// blank-canvas creation — POST /api/mindmaps with a single root node; the
+// blank-canvas creation, POST /api/mindmaps with a single root node; the
 // regular editor then handles everything (children, recolor, drag, layout)
 function CreateDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (v: boolean) => void; onCreated: (id: string) => void }) {
   const [title, setTitle] = useState('')
@@ -672,7 +672,7 @@ function CreateDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpen
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Create a custom mindmap</DialogTitle>
-          <DialogDescription>Start from a blank canvas — add the central idea and build the branches yourself.</DialogDescription>
+          <DialogDescription>Start from a blank canvas, add the central idea and build the branches yourself.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div>
@@ -692,7 +692,7 @@ function CreateDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpen
               }}
             />
           </div>
-          <p className="text-xs text-muted-foreground">Everything stays editable on the canvas — rename, recolor, drag, connect.</p>
+          <p className="text-xs text-muted-foreground">Everything stays editable on the canvas, rename, recolor, drag, connect.</p>
         </div>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
@@ -726,7 +726,7 @@ function GenerateDialog({ open, onOpenChange, onCreated }: { open: boolean; onOp
       const body = mode === 'topic' ? { topic } : mode === 'document' ? { documentId: docId } : { source: 'notes' }
       const res = await api.post<{ mindmap: Mindmap; existing?: boolean }>('/api/mindmaps/generate', body)
       if (res.existing) {
-        toast({ title: 'Mindmap already exists', description: `“${res.mindmap.title}” already has a mindmap — no duplicate was created.` })
+        toast({ title: 'Mindmap already exists', description: `“${res.mindmap.title}” already has a mindmap, no duplicate was created.` })
       } else {
         toast({ title: 'Mindmap generated' })
       }
@@ -775,7 +775,7 @@ function GenerateDialog({ open, onOpenChange, onCreated }: { open: boolean; onOp
           </Select>
         )}
         {mode === 'notes' && <p className="text-sm text-muted-foreground">Will build a tree overview from your most recent quick-capture notes.</p>}
-        <p className="text-xs text-muted-foreground">Generation usually takes 20–30 seconds — keep this open while the AI works.</p>
+        <p className="text-xs text-muted-foreground">Generation usually takes 20-30 seconds, keep this open while the AI works.</p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
           <Button onClick={generate} disabled={busy || (mode === 'topic' && !topic.trim()) || (mode === 'document' && !docId)}>

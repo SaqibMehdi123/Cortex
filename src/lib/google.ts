@@ -28,7 +28,7 @@ export interface GoogleTokens {
 //
 // googleAuth holds a live Gmail-read + Calendar-write refresh token per user.
 // Stored plaintext, one DB leak = persistent mailbox access for every
-// connected account — so the JSON blob is encrypted with a key derived from
+// connected account, so the JSON blob is encrypted with a key derived from
 // AUTH_SECRET before it ever touches the database. Values written before
 // this change are read via the legacy-plaintext fallback and silently
 // upgraded to ciphertext on the next refresh; AUTH_SECRET rotation simply
@@ -51,7 +51,7 @@ export function encryptGoogleTokens(json: string): string {
 
 /** Returns the token JSON string, or null when the blob cannot be opened. */
 function decryptGoogleTokens(raw: string): string | null {
-  if (!raw.startsWith(ENC_PREFIX)) return raw // legacy plaintext — upgraded on next write
+  if (!raw.startsWith(ENC_PREFIX)) return raw // legacy plaintext, upgraded on next write
   try {
     const buf = Buffer.from(raw.slice(ENC_PREFIX.length), 'base64')
     const decipher = crypto.createDecipheriv('aes-256-gcm', tokenCipherKey(), buf.subarray(0, 12))
@@ -103,7 +103,7 @@ export async function getAccessToken(userId: string): Promise<string | null> {
   if (!expiresSoon) return tokens.access_token
 
   if (!tokens.refresh_token || !googleConfigured()) {
-    // Access token expired and we cannot refresh — force reconnect
+    // Access token expired and we cannot refresh, force reconnect
     return null
   }
 

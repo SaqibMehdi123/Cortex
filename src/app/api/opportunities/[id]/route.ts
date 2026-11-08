@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// PATCH /api/opportunities/[id] — move stage / edit / set deadline / resume
+// PATCH /api/opportunities/[id], move stage / edit / set deadline / resume
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser()

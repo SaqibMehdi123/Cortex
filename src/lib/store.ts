@@ -58,7 +58,7 @@ export interface UIState {
 // the workspace reopens exactly where the user left it (same section, same
 // sub-page, same open book). Transient overlays (copilot, capture, command
 // bar, mobile sheet…) stay session-only. Rehydration is manual
-// (skipHydration) so SSR markup always matches the first client render —
+// (skipHydration) so SSR markup always matches the first client render
 // page.tsx triggers it in an effect.
 export const useUI = create<UIState>()(
   persist(

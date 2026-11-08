@@ -3,7 +3,7 @@
 // Canvas-based PDF renderer (pdf.js) for the Reader.
 //
 // Why not an <iframe src="*.pdf"> like before? Desktop browsers render PDFs
-// inside iframes, but mobile Chrome and iOS Safari DO NOT — they show a blank
+// inside iframes, but mobile Chrome and iOS Safari DO NOT, they show a blank
 // box or hand the file to the OS viewer, yanking the user out of the app.
 // pdf.js rasterises pages to <canvas>, which behaves identically on every
 // browser, so the same component serves desktop and mobile.
@@ -14,7 +14,7 @@
 //
 // Text selection: the canvas is a bitmap, so an invisible pdf.js TextLayer
 // (transparent, exactly-aligned text spans) is rendered on top of every page
-// — that is what makes the text selectable and copyable.
+//, that is what makes the text selectable and copyable.
 //
 // Fullscreen: the whole viewer can go immersive (fixed overlay above the
 // whole app) via the toolbar button; X or Esc returns to the normal view.
@@ -26,7 +26,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-// pdf.js TextLayer constructor (obtained from the dynamic module import —
+// pdf.js TextLayer constructor (obtained from the dynamic module import
 // pdf.js must stay out of the SSR bundle)
 type TextLayerCtor = typeof import('pdfjs-dist').TextLayer
 
@@ -36,14 +36,14 @@ const PAD = 12 // px padding around pages inside the scroll area
 const ZOOMS = [0.5, 0.65, 0.8, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
 const DEFAULT_ZOOM_INDEX = 3
 
-// Why a document fails to load — drives both the self-heal fallback and the
+// Why a document fails to load, drives both the self-heal fallback and the
 // specific message the reader shows instead of a generic dead end.
 type LoadFailure =
-  | { kind: 'missing' }      // 404 — file gone from storage
+  | { kind: 'missing' }      // 404, file gone from storage
   | { kind: 'password' }     // encrypted PDF
   | { kind: 'invalid' }      // bytes are not a (readable) PDF
   | { kind: 'server'; status: number } // 5xx/4xx from our own API
-  | { kind: 'network' }      // fetch itself failed — CORS/redirect/offline
+  | { kind: 'network' }      // fetch itself failed, CORS/redirect/offline
   | { kind: 'unknown' }
 
 function classifyLoadError(e: unknown): LoadFailure {
@@ -54,7 +54,7 @@ function classifyLoadError(e: unknown): LoadFailure {
   if (name === 'UnexpectedResponseException')
     return { kind: 'server', status: (e as { status?: number }).status ?? 0 }
   // A raw TypeError is what fetch throws when the request itself cannot
-  // complete — CORS rejection on a cross-origin redirect, DNS, offline.
+  // complete, CORS rejection on a cross-origin redirect, DNS, offline.
   if (name === 'TypeError' || e instanceof TypeError) return { kind: 'network' }
   return { kind: 'unknown' }
 }
@@ -62,7 +62,7 @@ function classifyLoadError(e: unknown): LoadFailure {
 const LOAD_FAILURE_TEXT: Record<LoadFailure['kind'], string> = {
   missing: 'The file is no longer in storage. Re-upload it to read it here.',
   password: 'This PDF is password-protected, so it cannot be opened in the reader.',
-  invalid: 'The file does not look like a readable PDF — it may be corrupted or the wrong format.',
+  invalid: 'The file does not look like a readable PDF, it may be corrupted or the wrong format.',
   server: 'The file could not be fetched from the library right now. Try again in a moment.',
   network: 'The download was blocked before it could start (network or storage access). Retrying through the app usually fixes this.',
   unknown: 'Something went wrong while opening the file. You can still download it with the buttons above.',
@@ -82,16 +82,16 @@ export const PdfCanvasViewer = forwardRef<
   {
     url: string
     className?: string
-    /** page to open on (reading resume position) — only honoured once per mount */
+    /** page to open on (reading resume position), only honoured once per mount */
     initialPage?: number
     /** fires whenever the top-most visible page changes while scrolling */
     onPageChange?: (page: number) => void
-    /** external jump request (citation click) — bump `nonce` to trigger */
+    /** external jump request (citation click), bump `nonce` to trigger */
     jump?: { page: number; nonce: number } | null
     /** fullscreen state changes (the reader hosts its own AI panel above the
         immersive overlay and needs to know when it opens/closes) */
     onFullscreenChange?: (fullscreen: boolean) => void
-    /** first chance at Esc while fullscreen — return true to consume it
+    /** first chance at Esc while fullscreen, return true to consume it
         (e.g. minimize the AI popup) and keep fullscreen alive */
     escapeGuard?: () => boolean
   }
@@ -101,16 +101,16 @@ export const PdfCanvasViewer = forwardRef<
   const [loadFailure, setLoadFailure] = useState<LoadFailure | null>(null)
   // Self-heal: when the direct load fails at the network level (the classic
   // case is the R2 presigned-URL redirect being blocked by the bucket's CORS
-  // policy — e.g. after a domain change), retry once with ?proxy=1, which
+  // policy, e.g. after a domain change), retry once with ?proxy=1, which
   // streams the bytes same-origin through our own API and needs no bucket
   // CORS. The happy path keeps costing zero function time.
   // Keyed by url so switching documents never inherits the previous doc's
-  // fallback state — every new document starts on the direct path.
+  // fallback state, every new document starts on the direct path.
   const [proxyState, setProxyState] = useState<{ url: string; enabled: boolean }>({ url: '', enabled: false })
   const [attempt, setAttempt] = useState(0) // manual Retry button
   const [loadPct, setLoadPct] = useState(0)
   const [containerWidth, setContainerWidth] = useState(0)
-  const [ratio, setRatio] = useState(1.414) // page width/height — A4-ish until known
+  const [ratio, setRatio] = useState(1.414) // page width/height, A4-ish until known
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX)
   const [currentPage, setCurrentPage] = useState(1)
   const [fullscreen, setFullscreen] = useState(false)
@@ -141,7 +141,7 @@ export const PdfCanvasViewer = forwardRef<
 
   const numPages = pdf?.numPages ?? 0
   const zoom = ZOOMS[zoomIndex]
-  // Page CSS width from the observed container (content box — the scroll
+  // Page CSS width from the observed container (content box, the scroll
   // area's own padding is already excluded); zoom scales beyond fit-width.
   const pageWidth = Math.max(80, Math.round(containerWidth * zoom))
 
@@ -163,7 +163,7 @@ export const PdfCanvasViewer = forwardRef<
         const src = retryViaProxy ? `${url}${url.includes('?') ? '&' : '?'}proxy=1` : url
         const task = pdfjs.getDocument({
           url: src,
-          // Vendored pdf.js runtime assets (public/) — fetched only when a
+          // Vendored pdf.js runtime assets (public/), fetched only when a
           // document actually needs them. Without these, books that use
           // CJK encodings, non-embedded standard fonts or JBIG2/OpenJPEG
           // images render blank or throw mid-page with no visible reason.
@@ -173,7 +173,7 @@ export const PdfCanvasViewer = forwardRef<
           wasmUrl: '/wasm/',
         })
         loadTask = task
-        // download progress — a 200 MB file on a slow link must not look frozen
+        // download progress, a 200 MB file on a slow link must not look frozen
         task.onProgress = ({ loaded: bytes, total }: { loaded: number; total: number }) => {
           if (cancelled || !total) return
           setLoadPct(Math.min(99, Math.round((bytes / total) * 100)))
@@ -185,7 +185,7 @@ export const PdfCanvasViewer = forwardRef<
         if (cancelled) return
         const vp = p1.getViewport({ scale: 1 })
         setRatio(vp.width / vp.height)
-        // wrap in an updater fn — React would CALL a bare class stored via
+        // wrap in an updater fn, React would CALL a bare class stored via
         // setState ("cannot be invoked without 'new'")
         setTextLayerCls(() => pdfjs.TextLayer)
         setLoadFailure(null)
@@ -211,7 +211,7 @@ export const PdfCanvasViewer = forwardRef<
   }, [url, retryViaProxy, attempt])
 
   // ── Track container width (re-attach after the loading branch swaps in the
-  // scroll container — on first mount the ref is still null; `fullscreen` is
+  // scroll container, on first mount the ref is still null; `fullscreen` is
   // a dep because the portal swap mounts a fresh scroll node to observe) ──
   useEffect(() => {
     const el = scrollRef.current
@@ -222,7 +222,7 @@ export const PdfCanvasViewer = forwardRef<
       const next = Math.round(w)
       if (next === containerWidth) return
       if (containerWidth > 0) {
-        // the reflow will move every page — remember which one is on screen
+        // the reflow will move every page, remember which one is on screen
         // so it can be held in place after the new width applies
         pendingKeepPage.current = currentPageRef.current
       }
@@ -273,7 +273,7 @@ export const PdfCanvasViewer = forwardRef<
   }, [pdf, containerWidth])
 
   // ── Resume: jump to the initial page once the layout is real ──
-  // Wait for the container width (ResizeObserver) — before that, pages lay
+  // Wait for the container width (ResizeObserver), before that, pages lay
   // out at the 80px minimum and offsetTop is garbage, so the jump would land
   // on the wrong page and a scroll event could clobber the saved position.
   useEffect(() => {
@@ -301,7 +301,7 @@ export const PdfCanvasViewer = forwardRef<
     if (!sc || numPages === 0) return
     // during a resume / citation jump / reflow settle window every position
     // is mid-flight noise: hold the deliberate target in the toolbar and the
-    // mirror refs — canvases resize asynchronously and probes would land on
+    // mirror refs, canvases resize asynchronously and probes would land on
     // pages we are merely flying over
     if (Date.now() <= jumpSettleUntil.current) return
     const probe = sc.scrollTop + sc.clientHeight * 0.3
@@ -312,7 +312,7 @@ export const PdfCanvasViewer = forwardRef<
     }
     setCurrentPage(page)
     currentPageRef.current = page
-    // don't report until the resume jump has settled — pre-jump scroll noise
+    // don't report until the resume jump has settled, pre-jump scroll noise
     // (layout reflow) would otherwise overwrite the saved reading position.
     // A fresh deliberate jump silences reports for its animation window too.
     if (
@@ -335,7 +335,7 @@ export const PdfCanvasViewer = forwardRef<
   // ── Immersive fullscreen ──
   // The whole viewer is portaled to <body> while fullscreen: app wrappers use
   // entrance animations (`anim-fade-up`, fill-mode both) and any element with
-  // a transform animation is a containing block for position:fixed — the
+  // a transform animation is a containing block for position:fixed, the
   // overlay would pin inside the content column. A body-level portal anchors
   // to the viewport for real and floats above every app chrome (z-[60] vs
   // z-40 quick-capture/Copilot FABs, z-50 banner). Component state (loaded
@@ -348,7 +348,7 @@ export const PdfCanvasViewer = forwardRef<
     () => (fullscreen ? exitFullscreen() : enterFullscreen()),
     [fullscreen, enterFullscreen, exitFullscreen],
   )
-  // Esc returns to the normal view — unless a guard consumes it first (the
+  // Esc returns to the normal view, unless a guard consumes it first (the
   // reader minimizes its fullscreen AI popup on the first Esc, fullscreen
   // itself leaves on the next one)
   useEffect(() => {
@@ -363,7 +363,7 @@ export const PdfCanvasViewer = forwardRef<
     return () => window.removeEventListener('keydown', onKey)
   }, [fullscreen, exitFullscreen])
 
-  // Report fullscreen transitions after commit — covers every path (toolbar
+  // Report fullscreen transitions after commit, covers every path (toolbar
   // button, Esc) so the host can mount/unmount its overlay panel in step
   useEffect(() => {
     onFullscreenChangeRef.current?.(fullscreen)
@@ -380,7 +380,7 @@ export const PdfCanvasViewer = forwardRef<
     lastReportedPage.current = jump.page
     jumpSettleUntil.current = Date.now() + 1500
     scrollToPage(jump.page)
-    // sync the toolbar with the real landing page once the animation ends —
+    // sync the toolbar with the real landing page once the animation ends
     // no further scroll events fire on their own, so without this the page
     // indicator would stay stale until the user scrolls again
     const t = setTimeout(() => {
@@ -434,14 +434,14 @@ export const PdfCanvasViewer = forwardRef<
         }
       }
       const start = hintPage && hintPage >= 1 && hintPage <= total ? hintPage : 1
-      // widening rings around the hint — the stored page is a proportional
+      // widening rings around the hint, the stored page is a proportional
       // estimate, so the true page is usually within a handful of pages
       if (await has(start)) return start
       for (let r = 1; r <= 40; r++) {
         if (start - r >= 1 && (await has(start - r))) return start - r
         if (start + r <= total && (await has(start + r))) return start + r
       }
-      // last resort: full sweep (rare — estimate was far off)
+      // last resort: full sweep (rare, estimate was far off)
       for (let n = 1; n <= total; n++) {
         if (Math.abs(n - start) <= 40) continue
         if (await has(n)) return n
@@ -467,7 +467,7 @@ export const PdfCanvasViewer = forwardRef<
             if (failure.kind === 'network' && !retryViaProxy) {
               setProxyState({ url, enabled: true }) // first manual fallback attempt
             } else {
-              setAttempt((a) => a + 1) // full reload — also re-uses proxy once set
+              setAttempt((a) => a + 1) // full reload, also re-uses proxy once set
             }
           }}
         >
@@ -494,7 +494,7 @@ export const PdfCanvasViewer = forwardRef<
     <div
       className={cn(
         'flex min-h-0 flex-1 flex-col bg-background',
-        // Immersive reading: portaled to <body> — true viewport anchor, above
+        // Immersive reading: portaled to <body>, true viewport anchor, above
         // every app chrome. The keep-page logic re-lands the current page
         // after the swap.
         fullscreen && 'fixed inset-0 z-[60]',
@@ -506,7 +506,7 @@ export const PdfCanvasViewer = forwardRef<
         <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7" onClick={() => scrollToPage(currentPage - 1)} disabled={currentPage <= 1} aria-label="Previous page">
           <FaChevronLeft className="h-4 w-4" />
         </Button>
-        {/* page jump — a real input, not a hidden "back to page 1" button */}
+        {/* page jump, a real input, not a hidden "back to page 1" button */}
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -523,7 +523,7 @@ export const PdfCanvasViewer = forwardRef<
             inputMode="numeric"
             defaultValue={currentPage}
             key={currentPage}
-            aria-label={`Page — enter 1 to ${numPages}`}
+            aria-label={`Page, enter 1 to ${numPages}`}
             className="w-8 bg-transparent text-center text-xs tabular-nums outline-none"
           />
           <span aria-hidden>/ {numPages}</span>
@@ -589,7 +589,7 @@ export const PdfCanvasViewer = forwardRef<
 
 // normalize for citation matching: lowercase, strip punctuation, collapse
 // whitespace (the stored content and the pdf.js text layer disagree on line
-// breaks, hyphenation and spacing — comparing the squashed alphanumeric forms
+// breaks, hyphenation and spacing, comparing the squashed alphanumeric forms
 // is robust to all of that)
 function normForMatch(s: string) {
   return s
@@ -599,12 +599,12 @@ function normForMatch(s: string) {
     .replace(/\s+/g, ' ')
     .trim()
 }
-// even stricter: letters+digits only — survives "con- trol" vs "control"
+// even stricter: letters+digits only, survives "con- trol" vs "control"
 const squash = (s: string) => s.replace(/[^a-z0-9]/g, '')
 
 // ─── One page: placeholder until scrolled near, canvas bitmap once rendered ───
 // An invisible pdf.js TextLayer is laid out on top of the bitmap so the text
-// is selectable and copyable — the canvas alone is just a picture.
+// is selectable and copyable, the canvas alone is just a picture.
 function PdfPage({
   pdf, pageNumber, width, ratio, fallbackRatio, TextLayerCls, ref,
 }: {
@@ -625,14 +625,14 @@ function PdfPage({
   const [need, setNeed] = useState(0)               // bumped on re-entry after eviction
   const [painted, setPainted] = useState(false)
   // A page whose render genuinely failed must never sit as an eternal blank
-  // placeholder — surface it. (Zoom churn cancels are NOT failures: pdf.js
+  // placeholder, surface it. (Zoom churn cancels are NOT failures: pdf.js
   // throws RenderingCancelledException with its own name for those.)
   const [renderError, setRenderError] = useState(false)
 
   const displayRatio = ratio ?? fallbackRatio
   const displayHeight = Math.round(width / displayRatio)
 
-  // Lazy visibility — render shortly before the page scrolls into view,
+  // Lazy visibility, render shortly before the page scrolls into view,
   // blank far-away bitmaps to keep memory flat on long books.
   useEffect(() => {
     const el = wrapRef.current
@@ -645,13 +645,13 @@ function PdfPage({
             setNeed((n) => n + 1)
           } else {
             const c = canvasRef.current
-            // free the bitmap — CSS size keeps the layout intact
+            // free the bitmap, CSS size keeps the layout intact
             if (c && c.width > 1) {
               c.width = 1
               c.height = 1
               setPainted(false)
             }
-            // drop the text spans too — rebuilt on re-entry
+            // drop the text spans too, rebuilt on re-entry
             try { tlRef.current?.cancel() } catch { /* already settled */ }
             textWrapRef.current?.replaceChildren()
           }
@@ -689,7 +689,7 @@ function PdfPage({
         setPainted(true)
         setRenderError(false)
 
-        // Text layer for selection & copy — laid out with the CSS-pixel
+        // Text layer for selection & copy, laid out with the CSS-pixel
         // viewport (NOT the dpr-scaled bitmap viewport) so the transparent
         // spans align exactly over the painted canvas at any zoom.
         const tw = textWrapRef.current
@@ -707,7 +707,7 @@ function PdfPage({
           try { await tl.render() } catch { /* cancelled by zoom churn / eviction */ }
         }
       } catch (e) {
-        // RenderingCancelledException during zoom churn — ignore
+        // RenderingCancelledException during zoom churn, ignore
         if ((e as { name?: string })?.name === 'RenderingCancelledException') return
         if (!cancelled) {
           setRenderError(true)
@@ -733,7 +733,7 @@ function PdfPage({
       style={painted ? undefined : { width, height: displayHeight }}
     >
       <canvas ref={canvasRef} className="block" aria-label={`Page ${pageNumber}`} />
-      {/* invisible, exactly-aligned text spans — make the page text selectable/copyable */}
+      {/* invisible, exactly-aligned text spans, make the page text selectable/copyable */}
       <div ref={textWrapRef} className="textLayer" aria-hidden="true" />
       {!painted && !renderError && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">

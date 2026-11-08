@@ -37,7 +37,7 @@ async function runAutoFetch(): Promise<NewsFetchResult | null> {
   lastAttemptAt = Date.now()
   inflight = api
     .post<{ totalNew: number; skipped?: string }>('/api/news/fetch')
-    .catch(() => null) // silent — auto refresh must never surface errors as toasts
+    .catch(() => null) // silent, auto refresh must never surface errors as toasts
     .finally(() => {
       inflight = null
     })
@@ -76,7 +76,7 @@ export function useNewsAutoFetch(onAutoFetched?: (result: { totalNew: number }) 
       const empty = status.total === 0
       const stale = status.lastFetchedAt ? Date.now() - new Date(status.lastFetchedAt).getTime() > STALE_AFTER_MS : empty
       if (!empty && !stale) return
-      if (Date.now() - lastAttemptAt < MIN_ATTEMPT_GAP_MS) return // just tried — trust the server cooldown
+      if (Date.now() - lastAttemptAt < MIN_ATTEMPT_GAP_MS) return // just tried, trust the server cooldown
 
       setAutoFetching(true)
       const result = await runAutoFetch()
@@ -87,7 +87,7 @@ export function useNewsAutoFetch(onAutoFetched?: (result: { totalNew: number }) 
         if (!result.skipped) cbRef.current?.({ totalNew: result.totalNew })
       }
     } catch {
-      // status endpoint unreachable — stay quiet, the manual button still works
+      // status endpoint unreachable, stay quiet, the manual button still works
     }
   }, [])
 

@@ -5,7 +5,7 @@ import type { Citation } from './types'
 /**
  * Split assistant markdown into (string | Citation) parts.
  *
- * Bracketed citation markers — single `[2]` or combined `[1, 3]` — become
+ * Bracketed citation markers, single `[2]` or combined `[1, 3]`, become
  * chip parts for every number that maps to a stored citation. Markers with
  * no matching citation stay as plain text (they may be literal text like a
  * matrix notation "[1, 2]" from the document itself).

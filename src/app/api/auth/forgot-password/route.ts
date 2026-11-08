@@ -9,12 +9,12 @@ import {
 import { sendCodeEmail, emailResponseFields } from '@/lib/mailer'
 import { clientIp, rateLimit } from '@/lib/rate-limit'
 
-// POST /api/auth/forgot-password { email } — step 1 of the reset flow.
+// POST /api/auth/forgot-password { email }, step 1 of the reset flow.
 // Always answers 200 { sent: true } so the endpoint can't be used to discover
 // which emails have accounts. Existing users get a 6-digit code (10 min TTL).
 export async function POST(req: NextRequest) {
   try {
-    // code-spam guard: 5 reset emails per IP per 10 min (same 200 shape — no
+    // code-spam guard: 5 reset emails per IP per 10 min (same 200 shape, no
     // account-enumeration signal, the abuse just stops receiving emails)
     const rl = await rateLimit(`forgot:${clientIp(req.headers)}`, { limit: 5, windowMs: 10 * 60_000 })
     if (!rl.allowed) {
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
         orderBy: { createdAt: 'desc' },
       })
       if (latest && Date.now() - latest.createdAt.getTime() < CODE_RESEND_COOLDOWN_SECONDS * 1000) {
-        // Cooldown active — answer as if sent; the client already has a code.
+        // Cooldown active, answer as if sent; the client already has a code.
         return NextResponse.json({ sent: true })
       }
 
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
       const result = await sendCodeEmail(user.email, user.name, code, 'reset')
       // For unknown accounts below we pretend everything was sent (no account
       // enumeration). A real account with a delivery problem DOES get honest
-      // emailSent/emailError — the user would otherwise wait on a mail that
+      // emailSent/emailError, the user would otherwise wait on a mail that
       // never arrives. devCode only appears with AUTH_DEV_CODE_FALLBACK=true.
       return NextResponse.json({ sent: true, ...emailResponseFields(result, code) })
     }

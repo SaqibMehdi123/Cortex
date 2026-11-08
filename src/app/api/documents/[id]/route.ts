@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 import { deleteByRef } from '@/lib/storage'
 
-// GET /api/documents/[id] — full document with highlights and chat
+// GET /api/documents/[id], full document with highlights and chat
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser()
@@ -24,7 +24,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   }
 }
 
-// PATCH /api/documents/[id] — update fields
+// PATCH /api/documents/[id], update fields
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser()
@@ -42,7 +42,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       if (key in body) data[key] = body[key]
     }
     // shelfId is validated separately: it must be null (unshelve) or point to
-    // one of the user's own shelves — never somebody else's.
+    // one of the user's own shelves, never somebody else's.
     if ('shelfId' in body) {
       const shelfId = body.shelfId
       if (shelfId === null) {

@@ -1,7 +1,7 @@
 // ─── Apply Agent: shared card + profile types ──────────────────────────────
 // Used by both the API routes (persisted into ChatMessage.payload) and the
 // chat UI (rendering structured cards). Keep payloads small and self-describing
-// — every card carries everything the UI needs to render + act.
+//, every card carries everything the UI needs to render + act.
 
 // ── Structured profile extracted from a CV (one LLM call, hand-correctable) ──
 

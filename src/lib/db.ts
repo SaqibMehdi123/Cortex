@@ -8,7 +8,7 @@ export const db =
   globalForPrisma.prisma ??
   new PrismaClient({
     // Query logging is a dev tool: in production it would funnel every
-    // user's emails, code hashes and token rows into the platform logs —
+    // user's emails, code hashes and token rows into the platform logs
     // an unnecessary data-expansion surface. Enable locally with
     // DEBUG_QUERIES=1 when hunting a query bug.
     log:

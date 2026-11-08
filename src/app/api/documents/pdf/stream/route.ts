@@ -12,13 +12,13 @@ import { EXTRACT_LIMIT, cleanPdfText, extractPdfText } from '@/lib/pdf-extract'
 export const maxDuration = 300
 
 // 200 MB upload ceiling, enforced WHILE streaming (the request is aborted and
-// the partial file deleted the moment it is exceeded — memory stays flat).
+// the partial file deleted the moment it is exceeded, memory stays flat).
 const MAX_BYTES = 200 * 1024 * 1024
 
 // POST /api/documents/pdf/stream?name=&title=&author=&tags=
 // The request BODY is the raw PDF (Content-Type: application/pdf). It is
 // piped chunk-by-chunk to disk, so 100 MB+ files upload with flat memory
-// usage — unlike multipart form-data parsing, which buffers everything.
+// usage, unlike multipart form-data parsing, which buffers everything.
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
       await fs.unlink(tmpPath).catch(() => {})
       if ((err as Error).message === 'FILE_TOO_LARGE') {
         return NextResponse.json(
-          { error: `PDF is larger than ${MAX_BYTES / (1024 * 1024)} MB — that is the current limit` },
+          { error: `PDF is larger than ${MAX_BYTES / (1024 * 1024)} MB, that is the current limit` },
           { status: 413 }
         )
       }
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
             pages: 0,
             metaTitle: '',
             warning:
-              'This PDF is very large — it was stored as-is and opens in the viewer, but text extraction was skipped (no highlighting or AI Q&A for this one).',
+              'This PDF is very large, it was stored as-is and opens in the viewer, but text extraction was skipped (no highlighting or AI Q&A for this one).',
           }
         : await extractPdfText(new Uint8Array(await fs.readFile(tmpPath)), received)
 

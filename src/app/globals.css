@@ -49,9 +49,9 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* ─── Cortex light — Vercel mono: pure black & white, airy, blue link ── */
+/* ─── Cortex light, Vercel mono: pure black & white, airy, blue link ── */
 :root {
-  --radius: 0.625rem; /* 10px — tighter, more product-like */
+  --radius: 0.625rem; /* 10px, tighter, more product-like */
   --background: #fafafa;
   --foreground: #171717;
   --card: #ffffff;
@@ -89,7 +89,7 @@
   --sidebar-ring: #0070f3;
 }
 
-/* ─── Cortex dark — Vercel night: true black, soft whites, blue link ── */
+/* ─── Cortex dark, Vercel night: true black, soft whites, blue link ── */
 .dark {
   --background: #0a0a0a;
   --foreground: #ededed;
@@ -129,7 +129,7 @@
 }
 
 /* ─── Landing exemption ──────────────────────────────────────────────
-   The marketing homepage keeps the original warm-paper identity — the
+   The marketing homepage keeps the original warm-paper identity, the
    Vercel-mono reskin is scoped to the app. Re-declaring the old tokens
    on the .landing wrapper means token drift can never leak into it. */
 .landing {
@@ -244,7 +244,7 @@
   .hl-pink { background: rgba(236, 72, 153, 0.26); border-radius: 2px; padding: 0.5px 0; }
   .dark .hl-pink { background: rgba(244, 114, 182, 0.24); }
 
-  /* Quiet, neutral shadows — mono skin leans on hairline borders, not depth */
+  /* Quiet, neutral shadows, mono skin leans on hairline borders, not depth */
   .shadow-soft { box-shadow: 0 1px 2px rgb(0 0 0 / 0.04); }
   .dark .shadow-soft { box-shadow: 0 1px 2px rgb(0 0 0 / 0.45); }
   .shadow-lift { box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 24px -12px rgb(0 0 0 / 0.12); }
@@ -255,7 +255,7 @@
   .card-lift:hover { transform: translateY(-2px); box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 24px -12px rgb(0 0 0 / 0.12); }
   .dark .card-lift:hover { box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 24px -12px rgb(0 0 0 / 0.55); }
 
-  /* Hero card glow — the ONE loud element on a page. A faint primary-tinted
+  /* Hero card glow, the ONE loud element on a page. A faint primary-tinted
      light falls from the top edge; everything below stays quiet so the eye
      lands here first (visual hierarchy without a color flood). */
   .hero-glow { position: relative; }
@@ -273,7 +273,7 @@
   /* everything interactive inside the hero sits above the glow layer */
   .hero-glow > * { position: relative; }
 
-  /* Flat hairline feed — the calm list register for reading surfaces */
+  /* Flat hairline feed, the calm list register for reading surfaces */
   .feed-row { transition: background-color 120ms ease; }
   .feed-row:hover { background-color: color-mix(in oklab, var(--muted) 45%, transparent); }
 
@@ -302,7 +302,7 @@
   100% { transform: translateX(100%); }
 }
 
-/* ─── pdf.js text layer — transparent spans over the page bitmap that make
+/* ─── pdf.js text layer, transparent spans over the page bitmap that make
    the text selectable and copyable (adapted from pdf_viewer.css) ─── */
 .textLayer {
   position: absolute;
@@ -444,7 +444,7 @@
   .confetti-piece { display: none !important; }
 }
 
-/* ═══ Landing page — motion & surface system ════════════════════════════ */
+/* ═══ Landing page, motion & surface system ════════════════════════════ */
 
 :root {
   --glow-hero: color-mix(in srgb, var(--chart-1) 13%, transparent);
@@ -485,10 +485,10 @@
   will-change: transform;
 }
 
-/* scroll reveal — blur + rise.
+/* scroll reveal, blur + rise.
    The hidden state is gated behind `@media (scripting: enabled)` so the page
    stays fully visible when JavaScript never runs (old browsers, bots, broken
-   hydration) — no-JS visitors get the whole landing page, not a blank shell. */
+   hydration), no-JS visitors get the whole landing page, not a blank shell. */
 @media (scripting: enabled) {
   .reveal {
     opacity: 0;
@@ -628,7 +628,7 @@
   animation: mock-rise-anim 0.75s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-/* slow vertical bob — window and floating chips, phase-offset */
+/* slow vertical bob, window and floating chips, phase-offset */
 @keyframes float-y {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-9px); }
@@ -667,7 +667,7 @@
   );
 }
 
-/* AI digest card — tinted, with a slow light pass */
+/* AI digest card, tinted, with a slow light pass */
 .digest-card {
   position: relative;
   overflow: hidden;
@@ -789,7 +789,7 @@
 }
 .tool-card:hover .tool-glow { opacity: 1; }
 
-/* icon tile — accent-tinted, spins subtly on hover */
+/* icon tile, accent-tinted, spins subtly on hover */
 .tool-tile {
   color: var(--tool-accent, var(--chart-1));
   border-color: color-mix(in srgb, var(--tool-accent, var(--chart-1)) 26%, transparent);
@@ -857,7 +857,7 @@
   border-radius: 9999px;
 }
 
-/* ─── Career match bars — grow when revealed ──────────────────────────── */
+/* ─── Career match bars, grow when revealed ──────────────────────────── */
 
 .reveal .bar-fill {
   transform: scaleX(0);

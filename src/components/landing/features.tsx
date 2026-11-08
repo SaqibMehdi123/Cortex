@@ -7,7 +7,7 @@ import { spotlightHandlers, useCountUp } from './motion'
 import { BRAND_LOGOS, BrandMark } from './brand-logos'
 import { cn } from '@/lib/utils'
 
-/* ── Sources marquee — real platform marks, monochrome ────────────────── */
+/* ── Sources marquee, real platform marks, monochrome ────────────────── */
 
 export function SourcesMarquee() {
   const row = [...BRAND_LOGOS, ...BRAND_LOGOS]
@@ -16,7 +16,7 @@ export function SourcesMarquee() {
       <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
         <Reveal>
           <p className="text-center text-[12.5px] font-medium uppercase tracking-[0.22em] text-muted-foreground">
-            97+ sources across the AI world — labs, papers, newsletters &amp; job boards
+            97+ sources across the AI world: labs, papers, newsletters &amp; job boards
           </p>
         </Reveal>
         <Reveal delay={100}>
@@ -40,7 +40,7 @@ export function SourcesMarquee() {
   )
 }
 
-/* ── Platform bento — ten tools as living cards ───────────────────────── */
+/* ── Platform bento, ten tools as living cards ───────────────────────── */
 
 interface Tool {
   icon: React.ReactNode
@@ -98,7 +98,7 @@ const TOOLS: Tool[] = [
   {
     icon: <FaCrosshairs className="h-[22px] w-[22px]" />,
     title: 'Goals & milestones',
-    desc: 'Progress rings that fill from real work — not manual updates.',
+    desc: 'Progress rings that fill from real work, not manual updates.',
     tag: 'progress',
     accent: 'var(--chart-1)',
     span: 'lg:col-span-2',
@@ -130,14 +130,14 @@ const TOOLS: Tool[] = [
   {
     icon: <FaTerminal className="h-[22px] w-[22px]" />,
     title: 'Command bar',
-    desc: 'Focus timer, copilot dock and ⌘K — woven through every view, not bolted on.',
+    desc: 'Focus timer, copilot dock and ⌘K, woven through every view, not bolted on.',
     tag: 'system-wide',
     accent: 'var(--chart-5)',
     span: 'lg:col-span-3',
   },
 ]
 
-/* Featured visuals — small live scenes instead of dead space */
+/* Featured visuals, small live scenes instead of dead space */
 
 function RadarVisual() {
   return (
@@ -155,9 +155,9 @@ function RadarVisual() {
 }
 
 const MATCHES = [
-  { role: 'ML Engineer — Zürich', fit: 0.91, note: 'visa sponsored' },
-  { role: 'Research Asst — ETH', fit: 0.84, note: 'funded' },
-  { role: 'Data Scientist — Berlin', fit: 0.76, note: 'hybrid' },
+  { role: 'ML Engineer, Zürich', fit: 0.91, note: 'visa sponsored' },
+  { role: 'Research Asst, ETH', fit: 0.84, note: 'funded' },
+  { role: 'Data Scientist, Berlin', fit: 0.76, note: 'hybrid' },
 ]
 
 function CareerVisual() {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/search?q= — universal search across the signed-in user's documents, notes, tasks, goals, plans, news, opportunities
+// GET /api/search?q=, universal search across the signed-in user's documents, notes, tasks, goals, plans, news, opportunities
 export async function GET(req: NextRequest) {
   try {
     const user = await getSessionUser()

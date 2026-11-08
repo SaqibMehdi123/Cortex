@@ -4,13 +4,13 @@ import { getSessionUser, unauthorized } from '@/lib/auth-server'
 import { RECURRENCES } from '@/lib/reminder-span'
 
 // The Reminder table is created by the build-time schema push. Until that has
-// run (or if a push failed), Prisma throws P2021 "table does not exist" — the
+// run (or if a push failed), Prisma throws P2021 "table does not exist", the
 // app must keep working, so reads return an empty list and writes say so.
 function isTableMissing(e: unknown): boolean {
   return (e as { code?: string })?.code === 'P2021'
 }
 
-// GET /api/reminders — every reminder on the account (the client filters them
+// GET /api/reminders, every reminder on the account (the client filters them
 // per selected day; the list is small and recurrence math is done client-side
 // with the shared reminder-span helpers).
 export async function GET() {
@@ -31,7 +31,7 @@ export async function GET() {
   }
 }
 
-// POST /api/reminders — { title, startDate: 'YYYY-MM-DD', recurrence?, showDays? }
+// POST /api/reminders, { title, startDate: 'YYYY-MM-DD', recurrence?, showDays? }
 // The anchor is a CALENDAR DAY (stored UTC midnight, same convention as plan
 // dates); recurrence picks the cadence and showDays how many consecutive days
 // each occurrence stays visible.
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ reminder }, { status: 201 })
   } catch (e) {
     if (isTableMissing(e)) {
-      return NextResponse.json({ error: 'Reminders storage is not ready yet — try again in a minute' }, { status: 503 })
+      return NextResponse.json({ error: 'Reminders storage is not ready yet, try again in a minute' }, { status: 503 })
     }
     console.error('POST /api/reminders error', e)
     return NextResponse.json({ error: 'Failed to create reminder' }, { status: 500 })

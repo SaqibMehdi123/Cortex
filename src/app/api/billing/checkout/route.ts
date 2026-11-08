@@ -3,12 +3,12 @@ import { getSessionUser, unauthorized } from '@/lib/auth-server'
 import { SITE_NAME, SITE_URL, SUPPORT_EMAIL } from '@/lib/site'
 import { sendReceiptEmail } from '@/lib/receipt'
 
-// POST /api/billing/checkout — start a Pro subscription.
+// POST /api/billing/checkout, start a Pro subscription.
 //
 // Routing (first CONFIGURED provider in the geo's priority list wins):
 //   • Pakistan visitors (Vercel geo header x-vercel-ip-country = "PK"):
-//     Safepay (cards, JazzCash, Easypaisa, bank — PKR) → Polar → Lemon Squeezy.
-//   • Everyone else: Polar (Merchant of Record — handles VAT/sales tax,
+//     Safepay (cards, JazzCash, Easypaisa, bank, PKR) → Polar → Lemon Squeezy.
+//   • Everyone else: Polar (Merchant of Record, handles VAT/sales tax,
 //     payouts to Pakistan supported; primary since the LS application was
 //     rejected) → Lemon Squeezy (kept in case the store is ever approved
 //     later) → Safepay.
@@ -16,16 +16,16 @@ import { sendReceiptEmail } from '@/lib/receipt'
 // Configuration (all in Vercel env):
 //   POLAR_ACCESS_TOKEN               access token from polar.sh → Settings → API
 //                                    (scope: checkouts:write)
-//   POLAR_PRODUCT_ID_MONTHLY         "Cortex Pro — monthly" product id ($5/mo) —
+//   POLAR_PRODUCT_ID_MONTHLY         "Cortex Pro monthly" product id ($5/mo)
 //                                    the dashboard price is what the buyer sees
-//   POLAR_PRODUCT_ID_ANNUAL          "Cortex Pro — annual" product id ($50/yr);
+//   POLAR_PRODUCT_ID_ANNUAL          "Cortex Pro annual" product id ($50/yr);
 //                                    absent → annual requests get a friendly
 //                                    501 annual_not_available (monthly still works)
-//   POLAR_MODE                       "live" (default) | "sandbox" — sandbox needs
+//   POLAR_MODE                       "live" (default) | "sandbox", sandbox needs
 //                                    a separate sandbox org + its own token
 //   LEMONSQUEEZY_API_KEY             re-… api key from Lemon Squeezy → Settings → API
 //   LEMONSQUEEZY_STORE_ID            numeric store id (from the store URL/dashboard)
-//   LEMONSQUEEZY_VARIANT_ID          the "Cortex Pro monthly" variant id — checkout
+//   LEMONSQUEEZY_VARIANT_ID          the "Cortex Pro monthly" variant id, checkout
 //                                    is created against THIS, so the price you set
 //                                    in the LS dashboard is what the buyer sees
 //   LEMONSQUEEZY_ANNUAL_VARIANT_ID   the "Cortex Pro annual" variant id ($50/yr)
@@ -39,7 +39,7 @@ import { sendReceiptEmail } from '@/lib/receipt'
 // for the webhook (cortex-<id>-y-<ts> = annual → 365d).
 //
 // When a provider is not configured the route answers 501 with
-// { error: 'billing_not_configured' } — the pricing page turns that into a
+// { error: 'billing_not_configured' }, the pricing page turns that into a
 // friendly "launching soon" message instead of a dead end.
 
 export const dynamic = 'force-dynamic'
@@ -86,11 +86,11 @@ async function createLemonSqueezyCheckout(
       data: {
         type: 'checkouts',
         attributes: {
-          custom_price: null, // price lives on the variant — single source of truth
+          custom_price: null, // price lives on the variant, single source of truth
           product_options: { name: `${SITE_NAME} Pro`, description: 'Unlimited AI, bigger library, instant job alerts' },
           checkout_options: { embed: false, dark: true },
           checkout_data: {
-            email, // pre-fill — buyers never retype their address
+            email, // pre-fill, buyers never retype their address
             name: name || undefined,
             custom: [userId], // arrives back as meta.custom_data[0] in webhooks
           },
@@ -115,7 +115,7 @@ async function createLemonSqueezyCheckout(
   return url
 }
 
-// Polar — Merchant of Record (like LS: they invoice the buyer, remit sales
+// Polar, Merchant of Record (like LS: they invoice the buyer, remit sales
 // tax/VAT and pay us out; see POLAR-SETUP.md). A checkout session is created
 // against a PRODUCT (the dashboard price is the single source of truth).
 // metadata.userId + customer_email let the webhook bind the payment back to
@@ -159,7 +159,7 @@ async function createPolarCheckout(
 }
 
 // Safepay creates a "tracker" the buyer is redirected to. Endpoint shape per
-// Safepay's docs (https://docs.getsafepay.com) — verify the exact field names
+// Safepay's docs (https://docs.getsafepay.com), verify the exact field names
 // against your dashboard's API reference when you enable the live mode.
 async function createSafepayPayment(
   userId: string,
@@ -168,7 +168,7 @@ async function createSafepayPayment(
 ): Promise<string> {
   const mode = (process.env.SAFEPAY_MODE || 'sandbox').toLowerCase() === 'live' ? 'www' : 'sandbox'
   const base = process.env.SAFEPAY_API_BASE || `https://${mode}.api.getsafepay.com`
-  // Annual trackers carry a "-y-" marker — the webhook reads it to extend
+  // Annual trackers carry a "-y-" marker, the webhook reads it to extend
   // the plan by 365d instead of 31d (see /api/billing/webhook/safepay).
   const annual = interval === 'annual'
   const tracker = `cortex-${userId.slice(-8)}${annual ? '-y' : ''}-${Date.now().toString(36)}`
@@ -184,7 +184,7 @@ async function createSafepayPayment(
       client: { email },
       style: 'plan',
       currency: 'PKR',
-      amount: annual ? 1_500_000 : 150_000, // PKR 15,000/yr (2 months free) · PKR 1,500/mo ≈ $5 — keep in sync with the pricing page
+      amount: annual ? 1_500_000 : 150_000, // PKR 15,000/yr (2 months free) · PKR 1,500/mo ≈ $5, keep in sync with the pricing page
       environment: mode === 'www' ? 'live' : 'sandbox',
     }),
     signal: AbortSignal.timeout(15_000),
@@ -217,7 +217,7 @@ export async function POST(req: NextRequest) {
     // with no provider accounts. NEVER enable outside a local machine.
     if (process.env.BILLING_TEST_MODE === 'true') {
       // Also email a clearly-marked SAMPLE receipt to the operator's own
-      // address — that sample is the "receipt customers receive" evidence
+      // address, that sample is the "receipt customers receive" evidence
       // payment providers ask for during onboarding, before any real order
       // exists. No charge is made and no plan is changed.
       void sendReceiptEmail({
@@ -226,7 +226,7 @@ export async function POST(req: NextRequest) {
         amountMinor: body.interval === 'annual' ? 1_500_000 : 150_000,
         currency: 'PKR',
         provider: 'test',
-        plan: 'Cortex Pro — monthly',
+        plan: 'Cortex Pro monthly',
         expiresOn: new Date(Date.now() + 31 * 86_400_000),
         sample: true,
       }).catch((e) => console.error('test-mode sample receipt failed', e))
@@ -266,14 +266,14 @@ export async function POST(req: NextRequest) {
         (interval === 'annual' ? process.env.POLAR_PRODUCT_ID_ANNUAL : process.env.POLAR_PRODUCT_ID_MONTHLY) || ''
       ).trim()
       if (!productId) {
-        // Never silently charge the monthly product for an annual request —
+        // Never silently charge the monthly product for an annual request
         // fail with a message the pricing page can render as a friendly line.
         return NextResponse.json(
           {
             error: interval === 'annual' ? 'annual_not_available' : 'billing_not_configured',
             detail:
               interval === 'annual'
-                ? 'Annual billing is launching soon — Monthly is ready now.'
+                ? 'Annual billing is launching soon, Monthly is ready now.'
                 : `Payments are launching soon. Questions? ${SUPPORT_EMAIL}`,
           },
           { status: 501 }
@@ -288,14 +288,14 @@ export async function POST(req: NextRequest) {
         (interval === 'annual' ? process.env.LEMONSQUEEZY_ANNUAL_VARIANT_ID : process.env.LEMONSQUEEZY_VARIANT_ID) || ''
       ).trim()
       if (!variantId) {
-        // Never silently charge the monthly variant for an annual request —
+        // Never silently charge the monthly variant for an annual request
         // fail with a message the pricing page can render as a friendly line.
         return NextResponse.json(
           {
             error: interval === 'annual' ? 'annual_not_available' : 'billing_not_configured',
             detail:
               interval === 'annual'
-                ? 'Annual billing is launching soon — Monthly is ready now.'
+                ? 'Annual billing is launching soon, Monthly is ready now.'
                 : `Payments are launching soon. Questions? ${SUPPORT_EMAIL}`,
           },
           { status: 501 }
@@ -310,7 +310,7 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     console.error('POST /api/billing/checkout error', e)
     // The raw exception text (SDK/network internals, provider URLs) stays in
-    // the server log only — the client gets the generic message.
+    // the server log only, the client gets the generic message.
     return NextResponse.json({ error: 'Could not start checkout. Try again.' }, { status: 502 })
   }
 }

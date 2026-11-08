@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     if (family) where.roleFamily = family
     if (saved === '1' || saved === '0') where.saved = saved === '1'
 
-    // q and the Pakistan region filter both need OR groups — combine without
+    // q and the Pakistan region filter both need OR groups, combine without
     // overwriting each other via AND when both are active.
     const orGroups: Array<Array<Record<string, unknown>>> = []
     if (region === 'pakistan') {

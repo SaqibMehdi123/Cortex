@@ -7,9 +7,9 @@ import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 import { parseStorageRef, presignR2Download, ownsR2Key } from '@/lib/storage'
 
-// GET /api/documents/[id]/file — stream the ORIGINAL uploaded PDF back to the
+// GET /api/documents/[id]/file, stream the ORIGINAL uploaded PDF back to the
 // browser so it can be rendered by the PDF viewer (pdf.js canvas renderer).
-// Same-origin route, auth-checked — storage refs are never shared beyond the
+// Same-origin route, auth-checked, storage refs are never shared beyond the
 // owner's own browser session.
 //
 // Per backend:
@@ -24,7 +24,7 @@ import { parseStorageRef, presignR2Download, ownsR2Key } from '@/lib/storage'
 //              the viewer's automatic self-heal path for when the bucket's
 //              CORS policy doesn't cover the current site origin (e.g. after
 //              a domain change): the browser never leaves the same origin, so
-//              no bucket CORS is required. Costs function time — the viewer
+//              no bucket CORS is required. Costs function time, the viewer
 //              only falls back to it after a plain load failed.
 //   blob URL → proxy the bytes through this function (the public blob URL is
 //              never revealed), forwarding Range headers so the viewer can
@@ -52,7 +52,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (ref.kind === 'r2') {
       // Defense in depth: the row is already owner-scoped in the DB, but the
       // presign below would happily mint a GET for ANY bucket key the row
-      // happens to hold — so pin the key to the caller's own pdf/<uid>/
+      // happens to hold, so pin the key to the caller's own pdf/<uid>/
       // prefix. Import-time validation (from-blob) guarantees this for new
       // rows; this check keeps any legacy/odd row from becoming a download
       // oracle for another user's object.

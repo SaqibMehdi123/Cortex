@@ -3,31 +3,31 @@
 // Assembled once a day by the Vercel cron ("0 3 * * *" = 08:00 Asia/Karachi)
 // through GET /api/cron/morning. For every verified account it collects:
 //
-//   • Due today      — open tasks whose dueDate falls inside the user's LOCAL
+//   • Due today    , open tasks whose dueDate falls inside the user's LOCAL
 //                      calendar day (same window maths as /api/dashboard)
-//   • Overdue        — open tasks that became due within the last 2 days
+//   • Overdue      , open tasks that became due within the last 2 days
 //                      only (OVERDUE_LOOKBACK_DAYS). Older arrears are
-//                      deliberately dropped from the mail — "what's gone is
+//                      deliberately dropped from the mail, "what's gone is
 //                      gone": a task overdue more than 2 days stops nagging
 //                      every morning. (The dashboard still shows the full
 //                      backlog; this limit is email-only.)
-//   • Reminders      — reminders active today (shared reminder-span rules:
+//   • Reminders    , reminders active today (shared reminder-span rules:
 //                      recurrence + showDays windows + dismissal)
-//   • On the horizon — tasks due within the next 3 days plus opportunity and
+//   • On the horizon, tasks due within the next 3 days plus opportunity and
 //                      goal deadlines within a week
 //
 // …and emails them via the same provider chain as the auth codes. Accounts
-// with nothing to report receive nothing — no empty-notification noise.
+// with nothing to report receive nothing, no empty-notification noise.
 //
 // Timezone: the serverless runtime is UTC-only. The browser reports
 // Date#getTimezoneOffset() on every dashboard visit, the route stores it in
 // Setting.tzOffset, and the cron reconstructs each user's local calendar from
-// it — for the day windows only. No offset learned yet → UTC. (At 08:00 PKT
+// it, for the day windows only. No offset learned yet → UTC. (At 08:00 PKT
 // the local date equals the UTC date for every realistic offset, so the
 // subject date is always right.)
 //
-// Everything except the two collect* functions at the bottom is pure — no DB
-// import — so the windows, formatting and email template stay unit-checkable
+// Everything except the two collect* functions at the bottom is pure, no DB
+// import, so the windows, formatting and email template stay unit-checkable
 // without a database.
 
 import { SITE_NAME, SITE_URL, SUPPORT_EMAIL } from './site'
@@ -37,7 +37,7 @@ const DAY_MS = 86_400_000
 
 /**
  * How far back the briefing's Overdue section looks. A task whose dueDate is
- * more than this many days before today never appears in the email again —
+ * more than this many days before today never appears in the email again
  * the user explicitly asked to stop resurfacing old arrears ("overdue tasks
  * of more than last 2 days should not be in the mail; before that, what's
  * gone is gone"). Exported so the window maths stays pinned and testable.
@@ -47,7 +47,7 @@ export const OVERDUE_LOOKBACK_DAYS = 2
 /**
  * Earliest dueDate the Overdue section still reports: local midnight
  * (OVERDUE_LOOKBACK_DAYS) days before the given local midnight. Pure so the
- * boundary can be unit-checked — a task due exactly this instant is day 2
+ * boundary can be unit-checked, a task due exactly this instant is day 2
  * overdue and stays in the mail; anything earlier is gone.
  */
 export function overdueCutoffStart(todayStart: Date): Date {
@@ -73,7 +73,7 @@ export function localDayLabel(now: Date, offsetMin: number): string {
 /**
  * Local-midnight → local-midnight instant window for the user's current day.
  * Mirrors userDayWindow() in /api/dashboard (offset is getTimezoneOffset()
- * minutes — negative east of UTC).
+ * minutes, negative east of UTC).
  */
 export function userDayWindow(offsetMin: number, now: Date): { start: Date; end: Date } {
   const safe = Number.isFinite(offsetMin) ? offsetMin : 0
@@ -82,7 +82,7 @@ export function userDayWindow(offsetMin: number, now: Date): { start: Date; end:
   return { start, end: new Date(start.getTime() + DAY_MS - 1) }
 }
 
-/** "2:30 PM" on the user's wall clock — null when the instant is day-wide */
+/** "2:30 PM" on the user's wall clock, null when the instant is day-wide */
 export function fmtTimeLocal(instant: Date, offsetMin: number): string | null {
   const s = shifted(instant, offsetMin)
   const h = s.getUTCHours()
@@ -102,7 +102,7 @@ export function fmtDayLocal(instant: Date, offsetMin: number): string {
   })
 }
 
-/** "tomorrow" / "in 3 days" / "today" — whole days from now, ceil */
+/** "tomorrow" / "in 3 days" / "today", whole days from now, ceil */
 export function fmtInDays(daysLeft: number): string {
   if (daysLeft <= 0) return 'today'
   if (daysLeft === 1) return 'tomorrow'
@@ -115,7 +115,7 @@ export function fmtInDays(daysLeft: number): string {
  * Has this account already received today's briefing?
  *
  * The scheduled cron fires exactly once a day, so the lastDigestSentAt
- * marker is a pure safety net — it keeps a manual test run (or any future
+ * marker is a pure safety net, it keeps a manual test run (or any future
  * extra hit) from doubling the daily email. "Today" is read on the USER's
  * calendar via tzOffset, matching how the briefing's day windows are built.
  */
@@ -132,7 +132,7 @@ export function digestAlreadySentToday(
 
 export type CronAuthInput = {
   authHeader: string | null // full Authorization header
-  keyParam: string | null // ?key= — manual curl convenience (dev only)
+  keyParam: string | null // ?key=, manual curl convenience (dev only)
   secret: string | null // the configured CRON_SECRET (null = not set)
   isProd: boolean
 }
@@ -142,7 +142,7 @@ export type CronAuthInput = {
  * "Authorization: Bearer $CRON_SECRET" when the env var exists.
  *
  * Production fails CLOSED: without CRON_SECRET there is no acceptable proof
- * of scheduler identity — the scheduler's x-vercel-cron header is sent by the
+ * of scheduler identity, the scheduler's x-vercel-cron header is sent by the
  * platform but can also be sent by anyone else, so it is never sufficient in
  * production (the previous header fallback let any caller trigger mass
  * briefing emails and feed syncs when the env var was missing). Dev keeps the
@@ -154,7 +154,7 @@ export function authorizeMorningCron(p: CronAuthInput): { ok: boolean; status: n
   const expected = (p.secret || '').trim()
   const bearer = p.authHeader?.startsWith('Bearer ') ? p.authHeader.slice(7).trim() : null
   if (expected) {
-    // constant-time compare — the secret gates mass email sends
+    // constant-time compare, the secret gates mass email sends
     if (bearer && timingSafeEq(bearer, expected)) return { ok: true, status: 200, reason: 'bearer' }
     if (!p.isProd && p.keyParam && timingSafeEq(p.keyParam.trim(), expected)) return { ok: true, status: 200, reason: 'key' }
     return { ok: false, status: 401, reason: 'bad_secret' }
@@ -194,7 +194,7 @@ export type BriefingHorizon = {
   daysLeft: number
 }
 
-// Apply Agent section — yesterday's shortlist winners + drafts waiting on the user
+// Apply Agent section, yesterday's shortlist winners + drafts waiting on the user
 export type BriefingMatch = {
   id: string
   company: string
@@ -207,7 +207,7 @@ export type BriefingAgent = {
   draftsAwaiting: number
 }
 
-// Retention Engine section — today's due memory checkpoints (the library
+// Retention Engine section, today's due memory checkpoints (the library
 // knocking before the forgetting curve does)
 export type BriefingMemoryItem = {
   documentId: string
@@ -237,7 +237,7 @@ export type Briefing = {
   memory: BriefingMemory
 }
 
-// ── Email template (inline styles — email clients strip <style>) ─────────
+// ── Email template (inline styles, email clients strip <style>) ─────────
 
 const PRIORITY_CHIP = (label: string, bg: string, fg: string) =>
   `<span style="background:${bg};color:${fg};font-size:10px;font-weight:700;letter-spacing:0.05em;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:1px;">${label}</span>`
@@ -247,7 +247,7 @@ function sectionHeader(title: string, count: number, accent: string): string {
 }
 
 function taskRow(t: BriefingTask): string {
-  // plan titles are user input — every interpolated string in this template
+  // plan titles are user input, every interpolated string in this template
   // must pass escapeHtml (PRIORITY_CHIP's arguments are internal constants).
   const meta = [t.when ? escapeHtml(t.when) : null, t.wasDue ? `was due ${escapeHtml(t.wasDue)}` : null, t.plan ? `Plan · ${escapeHtml(t.plan)}` : null]
     .filter(Boolean)
@@ -318,7 +318,7 @@ export function briefingEmailHtml(b: Omit<Briefing, 'subject' | 'html' | 'text'>
   // Mobile: clients like iOS Mail / Gmail auto-inflate text on narrow
   // viewports (the "everything looks huge on my phone" effect) and the
   // desktop paddings waste half a 390px screen. Inline styles stay as the
-  // fallback — the <style> block only refines them where supported.
+  // fallback, the <style> block only refines them where supported.
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -352,10 +352,10 @@ export function briefingEmailHtml(b: Omit<Briefing, 'subject' | 'html' | 'text'>
 }
 
 export function briefingEmailText(b: Omit<Briefing, 'subject' | 'html' | 'text'>): string {
-  const lines: string[] = [`${SITE_NAME} — good morning, ${b.name.split(' ')[0] || 'there'}`, '']
+  const lines: string[] = [`${SITE_NAME} · good morning, ${b.name.split(' ')[0] || 'there'}`, '']
   if (b.dueToday.length) {
     lines.push(`Due today (${b.dueToday.length}):`)
-    for (const t of b.dueToday) lines.push(`  • ${t.title}${t.when ? ` at ${t.when}` : ''}${t.wasDue ? ` (was due ${t.wasDue})` : ''}${t.plan ? ` — plan: ${t.plan}` : ''}`)
+    for (const t of b.dueToday) lines.push(`  • ${t.title}${t.when ? ` at ${t.when}` : ''}${t.wasDue ? ` (was due ${t.wasDue})` : ''}${t.plan ? `, plan: ${t.plan}` : ''}`)
     lines.push('')
   }
   if (b.overdue.length) {
@@ -370,18 +370,18 @@ export function briefingEmailText(b: Omit<Briefing, 'subject' | 'html' | 'text'>
   }
   if (b.horizon.length) {
     lines.push(`On the horizon (${b.horizon.length}):`)
-    for (const h of b.horizon) lines.push(`  • ${h.title} — ${h.when}`)
+    for (const h of b.horizon) lines.push(`  • ${h.title}, ${h.when}`)
     lines.push('')
   }
   if (b.memory.items.length) {
     lines.push(`Memory refresh (${b.memory.dueCount}):`)
-    for (const m of b.memory.items) lines.push(`  • ${m.question} — ${m.documentTitle}`)
+    for (const m of b.memory.items) lines.push(`  • ${m.question}, ${m.documentTitle}`)
     lines.push('')
   }
   if (b.agent.topMatches.length || b.agent.draftsAwaiting) {
     if (b.agent.topMatches.length) {
       lines.push(`Top matches for you (${b.agent.topMatches.length}):`)
-      for (const m of b.agent.topMatches) lines.push(`  • ${m.role} at ${m.company} — ${m.score}% match`)
+      for (const m of b.agent.topMatches) lines.push(`  • ${m.role} at ${m.company}, ${m.score}% match`)
       lines.push('')
     }
     if (b.agent.draftsAwaiting) {
@@ -405,7 +405,7 @@ export function briefingSubject(b: Omit<Briefing, 'subject' | 'html' | 'text'>, 
   return `${SITE_NAME} · ${fmtDayLocal(now, offsetMin)}: ${parts.slice(0, 3).join(', ')}`
 }
 
-// ── Data collection (dynamic db import — keeps this module unit-testable) ─
+// ── Data collection (dynamic db import, keeps this module unit-testable) ─
 
 type CollectResult = {
   dueToday: BriefingTask[]
@@ -440,7 +440,7 @@ async function collectForUser(userId: string, offsetMin: number, now: Date): Pro
   const matchWindow = new Date(now.getTime() - 36 * 3_600_000)
 
   // Overdue mail window: due before today, but not older than the 2-day
-  // lookback — older arrears are left out of the email entirely.
+  // lookback, older arrears are left out of the email entirely.
   const overdueFrom = overdueCutoffStart(todayStart)
   const [dueTodayRows, overdueRows, reminderRows, horizonTaskRows, opportunities, goals, matchRows, draftsAwaiting] = await Promise.all([
     db.task.findMany({
@@ -471,7 +471,7 @@ async function collectForUser(userId: string, offsetMin: number, now: Date): Pro
       orderBy: { deadline: 'asc' },
       take: 6,
     }),
-    // Apply Agent: top matches from the last shortlist run (persisted — no
+    // Apply Agent: top matches from the last shortlist run (persisted, no
     // LLM work at email time), plus drafts waiting for approval
     db.jobListing.findMany({
       where: { userId, matchScore: { gte: 70 }, matchRunAt: { gte: matchWindow } },
@@ -487,7 +487,7 @@ async function collectForUser(userId: string, offsetMin: number, now: Date): Pro
   const overdue: BriefingTask[] = []
   for (const t of overdueRows) overdue.push(await toBriefingTask(t, offsetMin, 'overdue'))
 
-  // reminders active on the user's local day — same rules as the plans page
+  // reminders active on the user's local day, same rules as the plans page
   const label = localDayLabel(now, offsetMin)
   const reminders: BriefingReminder[] = reminderRows
     .filter((r) => reminderActiveOn(r, label))
@@ -512,7 +512,7 @@ async function collectForUser(userId: string, offsetMin: number, now: Date): Pro
     horizon.push({
       id: o.id,
       kind: 'opportunity',
-      title: `${o.company} — ${o.role}`,
+      title: `${o.company}, ${o.role}`,
       daysLeft: Math.ceil((dl.getTime() - now.getTime()) / DAY_MS),
       when: `${fmtDayLocal(dl, offsetMin)} · ${fmtInDays(Math.ceil((dl.getTime() - now.getTime()) / DAY_MS))}`,
     })
@@ -530,7 +530,7 @@ async function collectForUser(userId: string, offsetMin: number, now: Date): Pro
   }
   horizon.sort((a, b) => a.daysLeft - b.daysLeft)
 
-  // Retention Engine: due memory checkpoints — full count for the header,
+  // Retention Engine: due memory checkpoints, full count for the header,
   // top 3 (soonest overdue first) as items. Wrapped like the rest: the
   // table arrives with the build-time schema push; a missing table just
   // means an empty section.
@@ -555,7 +555,7 @@ async function collectForUser(userId: string, offsetMin: number, now: Date): Pro
       })),
     }
   } catch {
-    // table not pushed yet — memory section stays empty
+    // table not pushed yet, memory section stays empty
   }
 
   return {
@@ -574,7 +574,7 @@ async function collectForUser(userId: string, offsetMin: number, now: Date): Pro
 // ── Public builders ──────────────────────────────────────────────────────
 
 /**
- * Build one account's email — or null when there is nothing worth an email
+ * Build one account's email, or null when there is nothing worth an email
  * today (no due tasks, no overdue, no active reminders, no upcoming).
  */
 export async function buildBriefingForUser(
@@ -608,11 +608,11 @@ export async function buildBriefingForUser(
 
 /**
  * Build briefings for every verified account (optionally just one email).
- * The daily cron delivers each account's digest once per calendar day — the
+ * The daily cron delivers each account's digest once per calendar day, the
  * lastDigestSentAt marker is a safety net so repeated hits in the same day
  * (manual test runs included) cannot double-email anyone.
  * opts.force bypasses the marker for a single manual test run.
- * collectForUser swallows per-user failures — one broken account must not
+ * collectForUser swallows per-user failures, one broken account must not
  * block the rest of the run.
  */
 export async function buildAllBriefings(
@@ -653,7 +653,7 @@ export async function buildAllBriefings(
 }
 
 /**
- * Record that a digest was actually delivered — the marker
+ * Record that a digest was actually delivered, the marker
  * digestAlreadySentToday reads to hold back further sends on the same local
  * calendar day. Best-effort: a failed write at worst causes one duplicate
  * email on a repeated run, never a lost digest.

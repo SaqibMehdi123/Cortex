@@ -1,14 +1,14 @@
 import { ImageResponse } from 'next/og'
 import { SITE_TAGLINE, SITE_URL } from '@/lib/site'
 
-export const alt = 'Cortex — Knowledge work, without the chaos'
+export const alt = 'Cortex, Knowledge work, without the chaos'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
 /**
  * Open Graph / social share card, generated at request time with the same
  * warm-ink + sage palette as the product's dark theme. Rendered as a route
- * (never at build time), so no font fetches are needed — satori's default
+ * (never at build time), so no font fetches are needed, satori's default
  * sans keeps it robust across regions.
  */
 export default function OpengraphImage() {

@@ -6,9 +6,9 @@
 // clock face: pick the HOUR on the dial → it flips to MINUTES → pick a
 // minute chip. AM/PM toggle + a digital readout that doubles as a mode
 // switch (click hh / mm to jump back), and ±1min nudges for exact minutes
-// beyond the 5-minute dial grid. The dial stays OPEN after a minute pick —
+// beyond the 5-minute dial grid. The dial stays OPEN after a minute pick
 // closing it there used to strand the AM/PM toggle (users never got to
-// flip it) — so the value is only committed on Done / outside click.
+// flip it), so the value is only committed on Done / outside click.
 // Value format stays "HH:MM" (24h) so every existing caller keeps
 // composing due instants the same way.
 
@@ -56,7 +56,7 @@ export function TimePicker({
   value,
   onChange,
   disabled,
-  placeholder = '—:—',
+  placeholder = '--:--',
   ariaLabel = 'Pick a time',
   className,
   clearable = false,
@@ -75,14 +75,14 @@ export function TimePicker({
   const [mode, setMode] = useState<'hour' | 'minute'>('hour')
   // selections live in dial terms until a complete time is composed.
   // Seeded lazily from the incoming value: lastValue below also starts as
-  // `value`, so the render-sync never fires on the FIRST render — without
+  // `value`, so the render-sync never fires on the FIRST render, without
   // these initializers a form that mounts with a saved time (task edit)
   // opened a dial at 12 / --:-- / AM, i.e. it forgot the previous time.
   const [h12, setH12] = useState<number | null>(() => parseValue(value)?.h12 ?? null)
   const [ampm, setAmpm] = useState<Ampm>(() => parseValue(value)?.ampm ?? 'AM')
   const [min, setMin] = useState<number | null>(() => parseValue(value)?.min ?? null)
 
-  // re-sync internal state whenever the outer value changes after mount —
+  // re-sync internal state whenever the outer value changes after mount
   // adjusted during render (React's documented pattern), not in an effect
   const [lastValue, setLastValue] = useState(value)
   if (value !== lastValue) {
@@ -106,7 +106,7 @@ export function TimePicker({
   function pickMinute(m: number) {
     setMin(m)
     emit(h12, ampm, m)
-    // dial deliberately stays open — the AM/PM flip and ±1min nudges live
+    // dial deliberately stays open, the AM/PM flip and ±1min nudges live
     // here, so closing now would lock users out of them (regression fixed)
   }
 
@@ -114,7 +114,7 @@ export function TimePicker({
     const base = min ?? 0
     const next = ((base + delta) % 60 + 60) % 60
     if (h12 === null) {
-      // no hour yet — default to 12 AM/PM current? keep it simple: 9 AM-ish is
+      // no hour yet, default to 12 AM/PM current? keep it simple: 9 AM-ish is
       // surprising; require an hour first (dial opens on hour mode anyway)
       setMode('hour')
       return
@@ -152,7 +152,7 @@ export function TimePicker({
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-[248px] rounded-2xl p-3" align="start" sideOffset={6}>
-        {/* digital readout — click hh / mm to switch dial mode */}
+        {/* digital readout, click hh / mm to switch dial mode */}
         <div className="mb-2 flex items-center justify-center gap-1">
           <button
             type="button"
@@ -201,7 +201,7 @@ export function TimePicker({
 
         {/* dial */}
         <div className="relative mx-auto aspect-square w-[196px] rounded-full border bg-muted/30">
-          {/* hand — a 0deg-rotated element points RIGHT (3 o'clock), but
+          {/* hand, a 0deg-rotated element points RIGHT (3 o'clock), but
               handAngle is the clock angle counted from 12 (top), so the
               transform must offset −90°. Without it the needle sat a quarter
               turn ahead of the selected number (12 → pointed at 3, 3 → at 6,

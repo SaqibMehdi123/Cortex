@@ -12,14 +12,14 @@ export default function TermsPage() {
     <LegalShell
       title="Terms of Service"
       updated="September 16, 2026"
-      intro="These terms are the agreement between you and Cortex (&ldquo;the service&rdquo;), operated from Pakistan as part of the Scrutinies project. By creating an account or using the service you accept them. They are written to be readable — if anything is genuinely unclear, ask us at support@scrutinies.dev before relying on it."
+      intro="These terms are the agreement between you and Cortex (&ldquo;the service&rdquo;), operated from Pakistan as part of the Scrutinies project. By creating an account or using the service you accept them. They are written to be readable: if anything is genuinely unclear, ask us at support@scrutinies.dev before relying on it."
     >
       <LegalSection n="01" title="Accounts">
         <p>
           You need an account with a verified email address to use the workspace. You are responsible
           for keeping your credentials confidential and for all activity under your account. You must
           be at least 13 years old (or the minimum digital-consent age where you live) and able to
-          form a binding contract. One person, one account — shared team seats are not part of the
+          form a binding contract. One person, one account; shared team seats are not part of the
           current plans. Tell us immediately at {SUPPORT_EMAIL} if you suspect unauthorised access.
         </p>
       </LegalSection>
@@ -72,7 +72,7 @@ export default function TermsPage() {
           The news radar, papers feed, job listings and scholarship/exchange programmes are aggregated
           from third-party sources and refreshed automatically (including our daily feed sync).
           Deadlines, requirements and links can change or expire at the source without notice. We do
-          our best to classify and dedupe honestly, but listings are provided for convenience only —
+          our best to classify and dedupe honestly, but listings are provided for convenience only
           always confirm details on the organisation&apos;s own page before applying or making plans.
         </p>
       </LegalSection>
@@ -87,9 +87,9 @@ export default function TermsPage() {
           items={[
             <span key="1"><strong>International payments</strong> are processed by Lemon Squeezy, which acts as Merchant of Record and handles tax receipts; your bank statement will show their name.</span>,
             <span key="2"><strong>Pakistan-local payments</strong> (cards, wallets, bank transfer) are processed by Safepay.</span>,
-            <span key="3">Subscriptions renew automatically at the billing interval you chose (monthly or annual) until cancelled — cancel anytime via the manage link in your receipt email or by writing to {SUPPORT_EMAIL}; access continues until the end of the paid period.</span>,
+            <span key="3">Subscriptions renew automatically at the billing interval you chose (monthly or annual) until cancelled. Cancel anytime via the manage link in your receipt email or by writing to {SUPPORT_EMAIL}; access continues until the end of the paid period.</span>,
             <span key="4">Prices are shown before you pay, may include applicable taxes collected by the Merchant of Record, and can change with 30 days&apos; notice to existing subscribers.</span>,
-            <span key="5">Students: discounted pricing is available — request it from {SUPPORT_EMAIL} with proof of enrolment, and keep the discount personal.</span>,
+            <span key="5">Students: discounted pricing is available: request it from {SUPPORT_EMAIL} with proof of enrolment, and keep the discount personal.</span>,
             <span key="6">Refunds follow the published <a className="underline underline-offset-2 hover:text-foreground" href="/refund">Refund Policy</a>.</span>,
           ]}
         />
@@ -98,7 +98,7 @@ export default function TermsPage() {
       <LegalSection n="07" title="Availability and changes">
         <p>
           We work hard to keep Cortex fast and available, but the service is provided as-is and
-          as-available. There will be maintenance windows, occasional bugs, and — very rarely —
+          as-available. There will be maintenance windows, occasional bugs and, very rarely,
           outages beyond our control (upstream clouds, feed sources, AI providers). Features may
           evolve; if we retire something significant to your workflow we will give reasonable notice.
           Free-plan limits may be tuned to keep the service sustainable, with changes applied
@@ -133,7 +133,7 @@ export default function TermsPage() {
           These terms are governed by the laws of Pakistan, and disputes will be resolved in the
           courts located there, except that either party may seek injunctive relief for intellectual
           property or security breaches in any competent jurisdiction. Before any formal step, we ask
-          you to email {SUPPORT_EMAIL} — we commit to trying to resolve disputes in good faith
+          you to email {SUPPORT_EMAIL}; we commit to trying to resolve disputes in good faith
           within 30 days. Business and partnership enquiries: {CONTACT_EMAIL}.
         </p>
       </LegalSection>

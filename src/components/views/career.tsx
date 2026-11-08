@@ -71,7 +71,7 @@ function companyAvatar(company: string) {
   )
 }
 
-// ATS boards host many companies under one domain — the company slug sits in
+// ATS boards host many companies under one domain, the company slug sits in
 // the path. LinkedIn job URLs end in -at-{company-slug}-{id}. Known slugs are
 // pinned to the real domain so the favicon is the right company's logo.
 const KNOWN_BOARD_DOMAINS: Record<string, string> = {
@@ -97,7 +97,7 @@ const KNOWN_BOARD_DOMAINS: Record<string, string> = {
   'codeninja-inc': 'codeninja.pk',
   daraz: 'daraz.pk',
   // ── Pakistani companies where the naive slug→.com guess picks the
-  //    wrong or parked domain — explicit wins over the guess ──
+  //    wrong or parked domain, explicit wins over the guess ──
   cubix: 'cubix.co',
   vyro: 'vyro.pk',
   bazaar: 'bazaar.com.pk',
@@ -163,7 +163,7 @@ function listingDomain(url: string | null | undefined): string | null {
       const m = u.pathname.match(/-at-([a-z0-9-]+)-\d+$/i)
       return m ? `${m[1].replace(/-/g, '')}.com` : null
     }
-    // park board hosts many companies — no single domain to favicon
+    // park board hosts many companies, no single domain to favicon
     if (/(^|\.)nstp\.pk$/i.test(host)) return null
     return host
   } catch {
@@ -171,14 +171,14 @@ function listingDomain(url: string | null | undefined): string | null {
   }
 }
 
-// Real company logo for Discover cards — mirrors the favicon look of the
+// Real company logo for Discover cards, mirrors the favicon look of the
 // news/papers tabs: stored logo first (LinkedIn and NSTP supply one with the
 // listing), else a favicon for the company domain derived from the posting
 // URL, else the letter avatar. Broken/expired logo URLs fall back too.
 function CompanyLogo({ company, url, logoUrl }: { company: string; url: string; logoUrl?: string | null }) {
   const [failed, setFailed] = useState(false)
   const domain = useMemo(() => listingDomain(url), [url])
-  // feed-supplied logos are attacker-influenced — https-only, else fall back
+  // feed-supplied logos are attacker-influenced, https-only, else fall back
   // to the favicon/avatar path (a javascript:/data: src is inert in modern
   // browsers but a hostile http: URL would still beacon or mixed-content)
   const safeLogo = logoUrl && /^https:\/\//.test(logoUrl) ? logoUrl : null
@@ -196,11 +196,11 @@ function CompanyLogo({ company, url, logoUrl }: { company: string; url: string; 
 }
 
 export function CareerView() {
-  // Sub-page comes from the shared UI store — selected ONLY from the sidebar
+  // Sub-page comes from the shared UI store, selected ONLY from the sidebar
   // (or the mobile More sheet); there is deliberately no in-page switcher.
   const tab = useUI((s) => s.careerTab)
   const setCareerTab = useUI((s) => s.setCareerTab)
-  // Opening the view stamps the visit — the sidebar badge clears itself.
+  // Opening the view stamps the visit, the sidebar badge clears itself.
   useEffect(() => {
     markViewVisited('career')
   }, [])
@@ -213,7 +213,7 @@ export function CareerView() {
   const opportunities = oppData?.opportunities ?? []
   const best = fresh?.career.bestMatch ?? null
 
-  // One small step — deterministic priority: nudge the quietest application,
+  // One small step, deterministic priority: nudge the quietest application,
   // then closest deadline, then best match conversion, then onboarding.
   const step = useMemo(() => {
     const now = Date.now()
@@ -223,7 +223,7 @@ export function CareerView() {
     if (quiet && now - new Date(quiet.updatedAt).getTime() > 6 * 86_400_000) {
       const days = Math.floor((now - new Date(quiet.updatedAt).getTime()) / 86_400_000)
       return {
-        text: `“${quiet.role}” at ${quiet.company} has been quiet for ${days} days — a two-line follow-up takes ten minutes and moves the file.`,
+        text: `“${quiet.role}” at ${quiet.company} has been quiet for ${days} days, a two-line follow-up takes ten minutes and moves the file.`,
         cta: 'pipeline' as const,
         ctaLabel: 'Open pipeline',
       }
@@ -237,8 +237,8 @@ export function CareerView() {
         return {
           text:
             left < 0
-              ? `${due.company}'s deadline has passed — decide today whether to submit late or let it go.`
-              : `${due.company} closes in ${left === 0 ? 'hours' : `${left} day${left === 1 ? '' : 's'}`} — start the application while it's fresh.`,
+              ? `${due.company}'s deadline has passed, decide today whether to submit late or let it go.`
+              : `${due.company} closes in ${left === 0 ? 'hours' : `${left} day${left === 1 ? '' : 's'}`}, start the application while it's fresh.`,
           cta: 'pipeline' as const,
           ctaLabel: 'Open pipeline',
         }
@@ -246,14 +246,14 @@ export function CareerView() {
     }
     if (best && (best.matchScore ?? 0) >= 70) {
       return {
-        text: `${best.company} scores ${best.matchScore}% against your CV — turn it into an application while the interest is warm.`,
+        text: `${best.company} scores ${best.matchScore}% against your CV, turn it into an application while the interest is warm.`,
         cta: 'discover' as const,
         ctaLabel: 'Review match',
       }
     }
     if (opportunities.length === 0) {
       return {
-        text: 'An empty pipeline wins nothing — save one listing from Discover and let the Apply Agent draft the first application.',
+        text: 'An empty pipeline wins nothing, save one listing from Discover and let the Apply Agent draft the first application.',
         cta: 'discover' as const,
         ctaLabel: 'Find listings',
       }
@@ -261,7 +261,7 @@ export function CareerView() {
     const saved = opportunities.find((o) => o.status === 'saved')
     if (saved) {
       return {
-        text: `Give “${saved.role}” at ${saved.company} a push today — move it to Applied once it's out the door.`,
+        text: `Give “${saved.role}” at ${saved.company} a push today, move it to Applied once it's out the door.`,
         cta: 'pipeline' as const,
         ctaLabel: 'Open pipeline',
       }
@@ -276,7 +276,7 @@ export function CareerView() {
       <PageHeader title="Career" description="Track applications, browse live listings and save scholarships." />
 
       {/* ONE hero, two zones: the match is loud (glow), the step is a quiet
-          strip underneath — the eye reads top-down, never side-by-side equals */}
+          strip underneath, the eye reads top-down, never side-by-side equals */}
       {(best || step) && (
         <section aria-label="Your focus today" className="hero-glow overflow-hidden rounded-xl border bg-card shadow-soft">
           {best && (
@@ -335,7 +335,7 @@ function PipelineTab() {
   const { toast } = useToast()
   const setView = useUI((s) => s.setView)
   const { data, loading, reload } = useApi<{ opportunities: Opportunity[] }>('/api/opportunities')
-  // Apply Agent draft chips — one fetch, mapped by opportunityId
+  // Apply Agent draft chips, one fetch, mapped by opportunityId
   const { data: draftData } = useApi<{ drafts: Array<{ id: string; opportunityId: string | null; status: string }> }>('/api/agent/drafts')
   const [addOpen, setAddOpen] = useState(false)
   const [dragId, setDragId] = useState<string | null>(null)
@@ -356,7 +356,7 @@ function PipelineTab() {
       await api.del(`/api/opportunities/${o.id}`)
       setConfirmDelete(null)
       reload()
-      toast({ title: 'Application removed', description: `${o.company} — ${o.role} is off the board.` })
+      toast({ title: 'Application removed', description: `${o.company}, ${o.role} is off the board.` })
     } catch {
       toast({ title: 'Could not remove the application', variant: 'destructive' })
     } finally {
@@ -418,7 +418,7 @@ function PipelineTab() {
             {(() => {
               const d = daysUntil(nextDeadline.deadline) ?? 0
               const co = nextDeadline.company
-              return d < 0 ? `${co} — ${-d}d overdue` : d === 0 ? `${co} due today` : `${co} in ${d}d`
+              return d < 0 ? `${co}, ${-d}d overdue` : d === 0 ? `${co} due today` : `${co} in ${d}d`
             })()}
           </span>
         )}
@@ -441,7 +441,7 @@ function PipelineTab() {
         <EmptyState
           icon={<FaBriefcase className="h-5 w-5" />}
           title="Your pipeline is empty"
-          description="Add applications manually or paste a job email — AI fills in company, role, deadline and stage for you."
+          description="Add applications manually or paste a job email, AI fills in company, role, deadline and stage for you."
           action={{ label: 'Add first application', onClick: () => setAddOpen(true) }}
         />
       ) : (
@@ -496,7 +496,7 @@ function PipelineTab() {
                               </span>
                             )}
                           </div>
-                          {/* touch fallback: HTML5 drag doesn't fire on phones —
+                          {/* touch fallback: HTML5 drag doesn't fire on phones
                               a tap-friendly stage picker moves cards instead */}
                           <Select
                             value={o.status}
@@ -506,7 +506,7 @@ function PipelineTab() {
                           >
                             <SelectTrigger
                               className="mt-2 h-7 w-full text-[11px] lg:hidden"
-                              aria-label={`Stage for ${o.company} — ${o.role}`}
+                              aria-label={`Stage for ${o.company}, ${o.role}`}
                               onClick={(e) => e.stopPropagation()}
                             >
                               <SelectValue />
@@ -533,7 +533,7 @@ function PipelineTab() {
                           <button
                             onClick={() => setConfirmDelete(o)}
                             className="mt-1.5 flex h-7 w-7 items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"
-                            aria-label={`Delete application ${o.company} — ${o.role}`}
+                            aria-label={`Delete application ${o.company}, ${o.role}`}
                           >
                             <FaTrashCan className="h-3 w-3" />
                           </button>
@@ -541,7 +541,7 @@ function PipelineTab() {
                       </Card>
                     )
                   })}
-                  {cards.length === 0 && <p className="py-5 text-center text-[10px] text-muted-foreground">Drag cards here — or use a card's stage picker</p>}
+                  {cards.length === 0 && <p className="py-5 text-center text-[10px] text-muted-foreground">Drag cards here, or use a card's stage picker</p>}
                 </div>
               </div>
             )
@@ -554,7 +554,7 @@ function PipelineTab() {
       <AlertDialog open={!!confirmDelete} onOpenChange={(v) => !v && setConfirmDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete “{confirmDelete?.company} — {confirmDelete?.role}”?</AlertDialogTitle>
+            <AlertDialogTitle>Delete “{confirmDelete?.company}, {confirmDelete?.role}”?</AlertDialogTitle>
             <AlertDialogDescription>
               This deletes the application card and its notes from your pipeline. This can’t be undone.
             </AlertDialogDescription>
@@ -615,7 +615,7 @@ function AddApplicationDialog({ open, onOpenChange, onCreated }: { open: boolean
   }
 
   async function save() {
-    // inline validation — flag the fields themselves instead of a toast that
+    // inline validation, flag the fields themselves instead of a toast that
     // vanishes; clears as soon as the user edits either field
     const errs: { company?: string; role?: string } = {}
     if (!company.trim()) errs.company = 'Required'
@@ -644,7 +644,7 @@ function AddApplicationDialog({ open, onOpenChange, onCreated }: { open: boolean
       <DialogContent className="max-h-[85vh] overflow-y-auto scroll-thin sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Add application</DialogTitle>
-          <DialogDescription>Paste a job/internship email and let AI fill the form — or enter it manually.</DialogDescription>
+          <DialogDescription>Paste a job/internship email and let AI fill the form, or enter it manually.</DialogDescription>
         </DialogHeader>
 
         <Segmented
@@ -663,7 +663,7 @@ function AddApplicationDialog({ open, onOpenChange, onCreated }: { open: boolean
             <Textarea
               value={emailText}
               onChange={(e) => setEmailText(e.target.value)}
-              placeholder={'From: careers@company.com\nSubject: Summer 2027 Internship — applications close Oct 1\n\nHi, we invite you to apply…'}
+              placeholder={'From: careers@company.com\nSubject: Summer 2027 Internship, applications close Oct 1\n\nHi, we invite you to apply…'}
               className="min-h-[130px] font-mono text-xs"
               aria-label="Email text"
             />
@@ -834,8 +834,8 @@ function DiscoverTab() {
       if (!l.saved) {
         toast({ title: 'Saved to pipeline', description: `${l.role} at ${l.company} now sits on your pipeline board.` })
       } else {
-        // symmetric feedback — the pipeline card created on save deliberately stays
-        toast({ title: 'Removed from shortlist', description: 'The pipeline entry it created is kept — remove it from the board if you like.' })
+        // symmetric feedback, the pipeline card created on save deliberately stays
+        toast({ title: 'Removed from shortlist', description: 'The pipeline entry it created is kept, remove it from the board if you like.' })
       }
       reload()
     } catch {
@@ -845,7 +845,7 @@ function DiscoverTab() {
     }
   }
 
-  // Persisted dismissal — matchScore −1 keeps the listing out of every future
+  // Persisted dismissal, matchScore −1 keeps the listing out of every future
   // shortlist run and the card disappears from the board.
   async function notInterested(l: JobListing) {
     setBusyId(l.id)
@@ -863,12 +863,12 @@ function DiscoverTab() {
   const [confirmNotInterested, setConfirmNotInterested] = useState<JobListing | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
-  // Start an application draft — the checklist lands in the agent chat
+  // Start an application draft, the checklist lands in the agent chat
   async function prepareApplication(l: JobListing) {
     setBusyId(l.id)
     try {
       await api.post('/api/agent/drafts', { listingId: l.id })
-      toast({ title: 'Draft started', description: `The agent is preparing ${l.role} at ${l.company} — open the Apply Agent chat.` })
+      toast({ title: 'Draft started', description: `The agent is preparing ${l.role} at ${l.company}, open the Apply Agent chat.` })
       setCopilotOpen(true)
     } catch (e) {
       toast({ title: 'Could not start the draft', description: (e as Error).message, variant: 'destructive' })
@@ -890,7 +890,7 @@ function DiscoverTab() {
 
   return (
     <div className="space-y-4">
-      {/* One quiet control line on a phone — type lens stays visible,
+      {/* One quiet control line on a phone, type lens stays visible,
           everything else collapses behind the Filters toggle. */}
       <div className="sm:hidden">
         <Segmented
@@ -1040,8 +1040,8 @@ function DiscoverTab() {
           title={autoFetching ? 'Fetching opportunities…' : 'No listings yet'}
           description={
             autoFetching
-              ? 'Fetching live jobs, internships and research positions — automatic from here on.'
-              : 'The board fills itself automatically — or pull live listings now.'
+              ? 'Fetching live jobs, internships and research positions, automatic from here on.'
+              : 'The board fills itself automatically, or pull live listings now.'
           }
           action={autoFetching ? undefined : { label: fetching ? 'Fetching…' : 'Fetch opportunities', onClick: fetchListings }}
         />
@@ -1079,7 +1079,7 @@ function DiscoverTab() {
                     disabled={busyId === l.id}
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"
                     aria-label="Not interested"
-                    title="Not interested — the agent will not shortlist this again"
+                    title="Not interested, the agent will not shortlist this again"
                   >
                     <FaXmark className="h-3.5 w-3.5" />
                   </button>
@@ -1378,8 +1378,8 @@ function ScholarshipsTab() {
           title={autoFetching ? 'Fetching scholarships…' : 'No scholarships yet'}
           description={
             autoFetching
-              ? 'Fetching funded programs from curated feeds — automatic from here on.'
-              : 'The list fills itself automatically — or pull funded programs now.'
+              ? 'Fetching funded programs from curated feeds, automatic from here on.'
+              : 'The list fills itself automatically, or pull funded programs now.'
           }
           action={autoFetching ? undefined : { label: fetching ? 'Fetching…' : 'Fetch scholarships', onClick: fetchScholarships }}
         />

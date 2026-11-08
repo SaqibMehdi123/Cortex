@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// PATCH /api/papers/[id] — toggle saved / update fields
+// PATCH /api/papers/[id], toggle saved / update fields
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser()
@@ -24,7 +24,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 }
 
-// POST /api/papers/[id] — save one of the user's papers into their Library
+// POST /api/papers/[id], save one of the user's papers into their Library
 // (Knowledge Hub) so it can be highlighted, chatted with and mind-mapped.
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {

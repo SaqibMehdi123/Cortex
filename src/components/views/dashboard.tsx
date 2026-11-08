@@ -73,7 +73,7 @@ export function DashboardView() {
   const setFocusTask = useUI((s) => s.setFocusTask)
   const { toast } = useToast()
   // tzOffset keeps every "today" window on the USER's calendar (the serverless
-  // runtime runs on UTC — without it early-morning items shift days)
+  // runtime runs on UTC, without it early-morning items shift days)
   const tzOffset = new Date().getTimezoneOffset()
   const { data, loading, error, setData, reload } = useApi<DashboardData>(`/api/dashboard?tzOffset=${tzOffset}`)
   const [completingIds, setCompletingIds] = useState<Set<string>>(new Set())
@@ -93,7 +93,7 @@ export function DashboardView() {
 
   // ── Today's timeline grouping ──
   // Tasks attached to a plan render UNDER that plan (never in a second flat
-  // list — no duplication); tasks without a plan are "individual". Counts
+  // list, no duplication); tasks without a plan are "individual". Counts
   // are capped so the dashboard stays a briefing, not a backlog.
   const timeline = useMemo(() => {
     const byPlan = new Map<string, Task[]>()
@@ -124,7 +124,7 @@ export function DashboardView() {
       const { task } = await api.patch<{ task: Task }>(`/api/tasks/${t.id}`, { status: done ? 'todo' : 'done' })
       if (data) {
         if (!done) {
-          // completed — remove from today list
+          // completed, remove from today list
           setData({ ...data, briefing: { ...data.briefing, tasksDoneToday: data.briefing.tasksDoneToday + 1 }, todayTasks: data.todayTasks.filter((x) => x.id !== t.id) })
           if (data.briefing.nextBestTask?.id === t.id) fireConfetti(50)
         }
@@ -146,7 +146,7 @@ export function DashboardView() {
     }
   }
 
-  // a reminder checked off here hides its CURRENT occurrence only — a monthly
+  // a reminder checked off here hides its CURRENT occurrence only, a monthly
   // reminder done today still comes back next month
   async function dismissReminder(r: Reminder) {
     try {
@@ -158,14 +158,14 @@ export function DashboardView() {
   }
 
   if (loading || !data) {
-    // a failed cold load used to spin skeletons forever — distinguish it
+    // a failed cold load used to spin skeletons forever, distinguish it
     if (!loading && error) {
       return (
         <div className="anim-fade-up space-y-4">
           <EmptyState
             icon={<FaTriangleExclamation className="h-5 w-5 text-danger" />}
             title="Couldn't load your day"
-            description="Something went wrong while fetching your briefing, tasks and goals. Your data is safe — nothing was lost."
+            description="Something went wrong while fetching your briefing, tasks and goals. Your data is safe; nothing was lost."
             action={{ label: 'Try again', onClick: () => reload() }}
           />
         </div>
@@ -282,14 +282,14 @@ export function DashboardView() {
           <CardContent className="space-y-2">
             {data.todayTasks.length === 0 && data.todayPlans.length === 0 && (data.todayReminders?.length ?? 0) === 0 ? (
               <div className="py-6 text-center">
-                <p className="text-sm text-muted-foreground">Nothing scheduled today. Enjoy the calm — or plan something.</p>
+                <p className="text-sm text-muted-foreground">Nothing scheduled today. Enjoy the calm, or plan something.</p>
                 <Button variant="outline" size="sm" className="mt-2" onClick={() => setView('plans')}>
                   Open Plans
                 </Button>
               </div>
             ) : (
               <>
-                {/* reminders active today — dismissible (current occurrence only) */}
+                {/* reminders active today, dismissible (current occurrence only) */}
                 {(data.todayReminders?.length ?? 0) > 0 && (
                   <div className="space-y-1.5">
                     <p className="flex items-center gap-1.5 pt-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -311,7 +311,7 @@ export function DashboardView() {
                   </div>
                 )}
 
-                {/* plans active today — each with its own tasks nested beneath it */}
+                {/* plans active today, each with its own tasks nested beneath it */}
                 {timeline.shownPlans.map((section) => (
                   <div key={section.id} className="space-y-1.5">
                     <div className="flex items-center gap-2.5 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
@@ -330,13 +330,13 @@ export function DashboardView() {
                     ))}
                     {section.tasks.length > 3 && (
                       <button onClick={() => setView('plans')} className="block w-full text-center text-[10px] text-muted-foreground transition-colors hover:text-primary">
-                        + {section.tasks.length - 3} more in this plan — open Plans
+                        + {section.tasks.length - 3} more in this plan (open Plans)
                       </button>
                     )}
                   </div>
                 ))}
 
-                {/* tasks from plans not active today — still under their plan */}
+                {/* tasks from plans not active today, still under their plan */}
                 {timeline.extras.map((section) => (
                   <div key={section.id} className="space-y-1.5">
                     <div className="flex items-center gap-2.5 rounded-lg border border-dashed px-3 py-2 text-sm">
@@ -354,7 +354,7 @@ export function DashboardView() {
                   </div>
                 ))}
 
-                {/* individual tasks — no plan attached */}
+                {/* individual tasks, no plan attached */}
                 {timeline.individual.length > 0 && (
                   <>
                     <p className="pt-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Individual tasks</p>
@@ -365,13 +365,13 @@ export function DashboardView() {
                     ))}
                     {timeline.individual.length > 6 && (
                       <button onClick={() => setView('plans')} className="block w-full text-center text-[10px] text-muted-foreground transition-colors hover:text-primary">
-                        + {timeline.individual.length - 6} more — open Plans
+                        + {timeline.individual.length - 6} more (open Plans)
                       </button>
                     )}
                   </>
                 )}
                 <p className="hidden pt-1 text-center text-[10px] text-muted-foreground sm:block">
-                  Drag a task sideways — right to complete, left to snooze
+                  Drag a task sideways, right to complete, left to snooze
                 </p>
               </>
             )}
@@ -434,7 +434,7 @@ export function DashboardView() {
               <div className="flex flex-col items-center gap-2 py-6 text-center">
                 <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                   {newsAutoFetching && <FaSpinner className="h-3.5 w-3.5 animate-spin" />}
-                  {newsAutoFetching ? 'Fetching the latest AI news…' : 'No stories yet — pull a fresh feed in one click.'}
+                  {newsAutoFetching ? 'Fetching the latest AI news…' : 'No stories yet, pull a fresh feed in one click.'}
                 </p>
                 {!newsAutoFetching && (
                   <Button variant="outline" size="sm" onClick={() => setView('news')}>

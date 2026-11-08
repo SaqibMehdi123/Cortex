@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getUserSetting, googleConfigured, googleRedirectUri } from '@/lib/google'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/auth/google/status — what the Settings UI needs to render the
+// GET /api/auth/google/status, what the Settings UI needs to render the
 // Google account card for the signed-in user: are credentials present, is an
 // account connected, and which redirect URI must be registered in Google
 // Cloud Console.
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
       connected,
       email: setting.googleEmail,
       clientId: process.env.GOOGLE_CLIENT_ID ? `${process.env.GOOGLE_CLIENT_ID.slice(0, 12)}…apps.googleusercontent.com` : null,
-      redirectUri: googleRedirectUri(req), // always derived — needed during setup, before credentials exist
+      redirectUri: googleRedirectUri(req), // always derived, needed during setup, before credentials exist
     })
   } catch (e) {
     console.error('GET /api/auth/google/status error', e)

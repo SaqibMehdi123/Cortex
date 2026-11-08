@@ -19,15 +19,15 @@ const PUBLIC_APIS = [
   '/api/auth/reset-password',
   // pre-login code screens check whether the server can deliver email at all
   '/api/auth/mail-status',
-  // operator diagnostic — booleans only, never secrets (see src/app/api/ops/health)
+  // operator diagnostic, booleans only, never secrets (see src/app/api/ops/health)
   '/api/ops/health',
-  // operator diagnostic — fixed public URL, no user input, rate-limited
+  // operator diagnostic, fixed public URL, no user input, rate-limited
   '/api/ops/url-import-probe',
-  // the 9 AM scheduler has no session cookie — it authenticates itself with
+  // the 9 AM scheduler has no session cookie, it authenticates itself with
   // CRON_SECRET inside the route (src/app/api/cron/morning), so the session
   // gate must not intercept it
   '/api/cron/morning',
-  // daily feed sync (scholarships & exchange programmes) — same CRON_SECRET contract
+  // daily feed sync (scholarships & exchange programmes), same CRON_SECRET contract
   '/api/cron/feeds',
   // payment webhooks authenticate via provider signatures, not sessions
   '/api/billing/webhook',
@@ -50,7 +50,7 @@ export async function middleware(req: NextRequest) {
 
   const login = new URL('/login', req.url)
   if (pathname !== '/') {
-    // keep the query string — /app?view=career must land back on Career
+    // keep the query string, /app?view=career must land back on Career
     login.searchParams.set('next', `${pathname}${req.nextUrl.search}`)
   }
   return NextResponse.redirect(login)
@@ -59,18 +59,18 @@ export async function middleware(req: NextRequest) {
 export const config = {
   matcher: [
     // everything except Next internals, static assets, and the crawler/social
-    // surface (robots, sitemap, PWA manifest + its PNG icons, OG image) — those
+    // surface (robots, sitemap, PWA manifest + its PNG icons, OG image), those
     // MUST be reachable without a session or link previews, crawlers and the
     // Android install prompt break.
     // [0-9a-f]{32,64}.txt = IndexNow key files (Bing/DuckDuckGo fetch them
     // unauthenticated to validate instant-ping submissions). NOTE: there is
-    // deliberately NO blanket *.txt rule — public text files must match this
+    // deliberately NO blanket *.txt rule, public text files must match this
     // narrow IndexNow pattern, not "anything ending in .txt".
     // The remaining file-extension rule covers every public/ asset (PNG icons,
-    // svg logos, worker files…) without enumerating each one — no protected
+    // svg logos, worker files…) without enumerating each one, no protected
     // route ends with these extensions (document files live under /api/…).
     // bcmap/pfb/ttf/wasm = the vendored pdf.js runtime assets (public/cmaps,
-    // public/standard_fonts, public/wasm) — fetched on demand by the Reader.
+    // public/standard_fonts, public/wasm), fetched on demand by the Reader.
     '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|opengraph-image|twitter-image|apple-icon|pdf.worker|[0-9a-f]{32,64}\\.txt|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|xml|webmanifest|bcmap|pfb|ttf|wasm)$).*)',
   ],
 }

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/scholarships/status — staleness signal for the scholarships auto-sync.
+// GET /api/scholarships/status, staleness signal for the scholarships auto-sync.
 export async function GET() {
   try {
     const user = await getSessionUser()

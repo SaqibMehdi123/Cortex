@@ -49,8 +49,8 @@ const TEMPLATES: {
   },
 ]
 
-// GET /api/plans/templates — starter templates + the user's own saved ones.
-// GET /api/plans/templates?templateId=user:<cuid> — one template's full
+// GET /api/plans/templates, starter templates + the user's own saved ones.
+// GET /api/plans/templates?templateId=user:<cuid>, one template's full
 //   blueprint (sub-plan tree + tasks) for the template editor.
 export async function GET(req: NextRequest) {
   try {
@@ -117,7 +117,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// PATCH /api/plans/templates — rename / re-describe a saved template.
+// PATCH /api/plans/templates, rename / re-describe a saved template.
 //   { templateId: 'user:<cuid>', name?, description? }
 export async function PATCH(req: NextRequest) {
   try {
@@ -150,7 +150,7 @@ export async function PATCH(req: NextRequest) {
   }
 }
 
-// POST /api/plans/templates — apply a template.
+// POST /api/plans/templates, apply a template.
 //   { templateId: '<builtin-id>' }  → starter template (goal + plans + tasks)
 //   { templateId: 'user:<cuid>' }   → the user's saved plan blueprint (plans + tasks)
 export async function POST(req: NextRequest) {
@@ -224,7 +224,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// DELETE /api/plans/templates?templateId=user:<cuid> — remove a saved template
+// DELETE /api/plans/templates?templateId=user:<cuid>, remove a saved template
 export async function DELETE(req: NextRequest) {
   try {
     const user = await getSessionUser()

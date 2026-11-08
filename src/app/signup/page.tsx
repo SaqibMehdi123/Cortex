@@ -21,9 +21,9 @@ export default function SignupPage() {
 function SignupForm() {
   const router = useRouter()
   const params = useSearchParams()
-  // where to send the user after signup+verify — checkout flows from /pricing
+  // where to send the user after signup+verify, checkout flows from /pricing
   // set this so the upgrade intent survives account creation.
-  // "//host" is excluded — it is protocol-relative and navigates OFF-site.
+  // "//host" is excluded, it is protocol-relative and navigates OFF-site.
   const nextPath = params.get('next')?.startsWith('/') && !params.get('next')?.startsWith('//') ? params.get('next') : null
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -115,7 +115,7 @@ function SignupForm() {
               Create account
             </Button>
             <p className="text-center text-[11px] text-muted-foreground">
-              We'll email you a 6-digit code to verify your address — no spam, ever.
+              We'll email you a 6-digit code to verify your address, no spam, ever.
             </p>
             <p className="text-center text-[11px] text-muted-foreground">
               By creating an account you agree to our{' '}

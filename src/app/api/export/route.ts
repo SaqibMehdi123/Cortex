@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/export?format=json|md — privacy-first export of the signed-in user's data
+// GET /api/export?format=json|md, privacy-first export of the signed-in user's data
 export async function GET(req: NextRequest) {
   try {
     const user = await getSessionUser()
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
 
     md.push('## Documents')
     for (const d of documents) {
-      md.push(`### ${d.title}${d.author ? ` — ${d.author}` : ''}`)
+      md.push(`### ${d.title}${d.author ? `, ${d.author}` : ''}`)
       md.push(`- Status: ${d.status} · Progress: ${d.progress}%${d.tags ? ` · Tags: ${d.tags}` : ''}`)
       if (d.summary) md.push(`\n> ${d.summary}`)
       for (const h of highlights.filter((h) => h.documentId === d.id)) {
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
     }
 
     md.push('## Notes')
-    for (const n of notes) md.push(`- ${n.title ? `**${n.title}** — ` : ''}${n.content.replace(/\n/g, ' ')}`)
+    for (const n of notes) md.push(`- ${n.title ? `**${n.title}**, ` : ''}${n.content.replace(/\n/g, ' ')}`)
 
     md.push('\n## Goals')
     for (const g of goals) {
@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
     for (const p of plans) md.push(`- [${p.timeframe}] ${p.title}${p.done ? ' ✅' : ''}`)
 
     md.push('\n## Career')
-    for (const o of opportunities) md.push(`- ${o.company} — ${o.role} [${o.status}]${o.deadline ? ` (deadline ${new Date(o.deadline).toISOString().slice(0, 10)})` : ''}`)
+    for (const o of opportunities) md.push(`- ${o.company}, ${o.role} [${o.status}]${o.deadline ? ` (deadline ${new Date(o.deadline).toISOString().slice(0, 10)})` : ''}`)
 
     md.push('\n## Flashcards')
     for (const f of flashcards) md.push(`- **Q:** ${f.front}\n  **A:** ${f.back}`)

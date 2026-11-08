@@ -13,7 +13,7 @@ export async function getSessionUser(): Promise<
   if (!session) return null
   return db.user.findUnique({
     where: { id: session.userId },
-    // plan/planExpiresAt feed the billing entitlements (src/lib/entitlements) —
+    // plan/planExpiresAt feed the billing entitlements (src/lib/entitlements)
     // every session-scoped route can resolve the plan with zero extra queries.
     // tokenVersion enforces server-side session revocation (bumped on password
     // reset): a stolen cookie with a stale version is treated as signed out
@@ -28,7 +28,7 @@ export async function getSessionUser(): Promise<
 }
 
 // Standard 401 for API handlers called without a valid session. Middleware
-// already blocks anonymous requests — this is the second line of defense so a
+// already blocks anonymous requests, this is the second line of defense so a
 // route can never fall back to shared data.
 export function unauthorized(): NextResponse {
   return NextResponse.json({ error: 'Not signed in' }, { status: 401 })

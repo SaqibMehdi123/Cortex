@@ -19,7 +19,7 @@ interface HfPaper {
 
 const MAX_AGE_DAYS = 30
 
-// POST /api/papers/fetch — pull REAL research papers from Hugging Face Daily
+// POST /api/papers/fetch, pull REAL research papers from Hugging Face Daily
 // Papers + the arXiv announcement API (paperswithcode.com was sunset in 2025
 // and redirects to Hugging Face, which now hosts the paper+code index).
 // Each account keeps its own paper feed (per-user dedupe + saved state).
@@ -171,7 +171,7 @@ export async function POST(req: NextRequest) {
     console.error('POST /api/papers/fetch error', e)
     return NextResponse.json({ error: 'Failed to fetch papers. Try again.' }, { status: 500 })
   } finally {
-    // Error path never stamps — always release the lock (no-op if stamped).
+    // Error path never stamps, always release the lock (no-op if stamped).
     if (userId) abortSync(userId, 'papers')
   }
 }

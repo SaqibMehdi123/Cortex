@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/papers?range=day|week|month|year&q=&saved=&sort=upvotes|date — the user's paper feed
+// GET /api/papers?range=day|week|month|year&q=&saved=&sort=upvotes|date, the user's paper feed
 export async function GET(req: NextRequest) {
   try {
     const user = await getSessionUser()

@@ -2,15 +2,15 @@
 //
 // TWO layers, both fed by every counted request:
 //
-// 1. Instance-local sliding window (Map below) — instant, free, and a real
+// 1. Instance-local sliding window (Map below), instant, free, and a real
 //    limiter on a single long-lived server. On serverless (Vercel) each warm
 //    function counts independently, so on its own it is NOT a security
 //    boundary: traffic spread over N instances multiplies every ceiling by N
 //    (the 2026-10 security audit measured 12 rapid login attempts landing on
-//    12 different instances with the 429 never firing — the classic
+//    12 different instances with the 429 never firing, the classic
 //    distributed password-spray bypass).
 //
-// 2. Durable Postgres counter (RateHit table) — the authoritative ceiling
+// 2. Durable Postgres counter (RateHit table), the authoritative ceiling
 //    shared by every instance. One indexed read + one insert per call;
 //    acceptable because every rate-limited route is already DB-backed and
 //    infrequent by nature (login, codes, probes).
@@ -107,11 +107,11 @@ export async function rateLimit(
 
     return { allowed: true, retryAfter: 0 }
   } catch (e) {
-    // Visible in Vercel function logs — a permanently failing durable layer
+    // Visible in Vercel function logs, a permanently failing durable layer
     // silently degrades every ceiling to per-instance, which is exactly the
     // bug this layer exists to prevent. Must be loud in logs, quiet to users.
-    console.error('rateLimit: durable layer unavailable — failing open to memory layer', e)
-    return mem // DB unavailable — fail open to the memory layer's verdict
+    console.error('rateLimit: durable layer unavailable, failing open to memory layer', e)
+    return mem // DB unavailable, fail open to the memory layer's verdict
   }
 }
 

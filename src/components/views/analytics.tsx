@@ -11,7 +11,7 @@ import {
   AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip as ReTooltip, CartesianGrid,
 } from 'recharts'
 
-// minutes in human units — students think in minutes, not "0.3h"
+// minutes in human units, students think in minutes, not "0.3h"
 function fmtMinutes(total: number): string {
   const h = Math.floor(total / 60)
   const m = Math.round(total % 60)
@@ -32,7 +32,7 @@ export function AnalyticsView() {
           <EmptyState
             icon={<FaTriangleExclamation className="h-5 w-5 text-danger" />}
             title="Couldn't load your analytics"
-            description="A network error got in the way — nothing is lost. Try again."
+            description="A network error got in the way, nothing is lost. Try again."
             action={{ label: 'Retry', onClick: () => reload() }}
           />
         </div>
@@ -54,7 +54,7 @@ export function AnalyticsView() {
     readingHours: +(d.readingMinutes / 60).toFixed(2),
   }))
 
-  // zero-data state: six "0" tiles and empty charts read as "broken" — guide instead
+  // zero-data state: six "0" tiles and empty charts read as "broken", guide instead
   const hasAnyData =
     data.totals.readingMinutes > 0 ||
     data.totals.focusMinutes > 0 ||
@@ -88,7 +88,7 @@ export function AnalyticsView() {
         />
       </div>
 
-      {/* stat row — mono numerals, no icon noise */}
+      {/* stat row, mono numerals, no icon noise */}
       <StatRow cols={6}>
         {tiles.map((t) => (
           <StatCard key={t.label} label={t.label} value={t.value} />
@@ -99,7 +99,7 @@ export function AnalyticsView() {
         <EmptyState
           icon={<FaArrowTrendUp className="h-5 w-5" />}
           title="No activity in this period yet"
-          description="Read a document, complete tasks or run a focus session — your stats and charts build themselves as you work."
+          description="Read a document, complete tasks or run a focus session, your stats and charts build themselves as you work."
         />
       ) : (
         <>
@@ -187,7 +187,7 @@ export function AnalyticsView() {
       <Card className="transition-shadow hover:shadow-soft">
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm">
-            <FaArrowTrendUp className="h-4 w-4 text-primary" /> Goal velocity — milestones completed per week
+            <FaArrowTrendUp className="h-4 w-4 text-primary" /> Goal velocity, milestones completed per week
           </CardTitle>
         </CardHeader>
         <CardContent>

@@ -1,6 +1,6 @@
-// Apply Agent — two-stage matching.
+// Apply Agent, two-stage matching.
 // Stage 1: deterministic hard filters (type / role family / location /
-// freshness / already in pipeline) — free, instant, honest.
+// freshness / already in pipeline), free, instant, honest.
 // Stage 2: batch LLM scoring of survivors (~20 listings per call) against the
 // parsed profile. Every score is persisted on the listing so the Discover
 // cards show a badge + "why" without another LLM call.
@@ -14,12 +14,12 @@ import type { ShortlistCard } from '@/lib/agent/types'
 import type { CandidateProfile, JobListing } from '@prisma/client'
 
 const BATCH_SIZE = 20
-const MAX_BATCHES_PER_RUN = 4 // 80 scored listings per run — bounded time/cost
+const MAX_BATCHES_PER_RUN = 4 // 80 scored listings per run, bounded time/cost
 const JD_HYDRATE_BUDGET = 8
 const FRESH_DAYS = 45
 const TOP_N = 5
 export const MATCH_BADGE_MIN = 60 // UI shows badges from this score up
-const NOT_INTERESTED = -1 // sentinel score — persisted user dismissal
+const NOT_INTERESTED = -1 // sentinel score, persisted user dismissal
 const OUTCOME_WINDOW_DAYS = 60
 const OUTCOME_ADJUST = { rejected: -10, interview: 8, offer: 15 } as const
 
@@ -28,7 +28,7 @@ export interface HardFilterVerdict {
   reason: string
 }
 
-/** Stage 1 — cheap, deterministic, no LLM. */
+/** Stage 1, cheap, deterministic, no LLM. */
 export function hardFilter(
   listing: Pick<JobListing, 'type' | 'roleFamily' | 'location' | 'saved' | 'publishedAt' | 'matchScore'>,
   profile: Pick<CandidateProfile, 'prefs'>
@@ -74,14 +74,14 @@ interface ScoreResult {
   gaps?: string[]
 }
 
-/** Stage 2 — one LLM call per batch. Returns results keyed by listing id. */
+/** Stage 2, one LLM call per batch. Returns results keyed by listing id. */
 export async function scoreBatch(
   listings: JobListing[],
   profile: Pick<CandidateProfile, 'headline' | 'skills' | 'experience' | 'education' | 'location' | 'workAuth' | 'salaryTarget'>
 ): Promise<ScoreResult[]> {
   const lines = listings.map((l) => {
     const jd = (l.descriptionText ?? '').slice(0, 1_400).replace(/\s+/g, ' ')
-    return `[id:${l.id}] ${l.role} @ ${l.company} — ${l.location ?? 'location n/a'} (${l.type})\nJD: ${jd || 'not available — judge on title and location only'}`
+    return `[id:${l.id}] ${l.role} @ ${l.company}, ${l.location ?? 'location n/a'} (${l.type})\nJD: ${jd || 'not available, judge on title and location only'}`
   })
 
   const profileJson = JSON.stringify({
@@ -98,7 +98,7 @@ export async function scoreBatch(
     messages: [
       {
         role: 'system',
-        content: `You are a strict, honest job-match scorer. Given a candidate profile and job listings, score each listing 0-100 for genuine fit and say why in ≤2 short lines. Rules: judge ONLY on what is present — do not assume requirements; be conservative (a plausible-but-generic fit lands 50-65; strong skill overlap 70-85; near-perfect 86+). "gaps" lists at most 2 concrete missing requirements. Output STRICT JSON: {"results":[{"id":"<listing id>","score":<0-100>,"why":"≤2 lines","gaps":["…"]}]}`,
+        content: `You are a strict, honest job-match scorer. Given a candidate profile and job listings, score each listing 0-100 for genuine fit and say why in ≤2 short lines. Rules: judge ONLY on what is present, do not assume requirements; be conservative (a plausible-but-generic fit lands 50-65; strong skill overlap 70-85; near-perfect 86+). "gaps" lists at most 2 concrete missing requirements. Output STRICT JSON: {"results":[{"id":"<listing id>","score":<0-100>,"why":"≤2 lines","gaps":["…"]}]}`,
       },
       { role: 'user', content: `Candidate profile:\n${profileJson}\n\nListings:\n${lines.join('\n\n')}` },
     ],
@@ -124,7 +124,7 @@ export async function scoreBatch(
 /**
  * Outcome learning (Phase 4, deliberately simple): companies the user
  * interviewed with get a small boost; companies that rejected them get
- * demoted — within a 60-day window, only for applications the AGENT
+ * demoted, within a 60-day window, only for applications the AGENT
  * submitted (the signal is about the user's actual experience with that
  * company's process, not their browsing).
  */
@@ -150,7 +150,7 @@ async function outcomeAdjustments(userId: string): Promise<Map<string, number>> 
     if (!delta) continue
     const company = (r.listing?.company ?? r.opportunity?.company ?? '').toLowerCase()
     if (!company) continue
-    // strongest signal wins (by magnitude — a -10 rejection must not be
+    // strongest signal wins (by magnitude, a -10 rejection must not be
     // flattened to 0 by a naive max)
     const prev = adjust.get(company) ?? 0
     if (Math.abs(delta) > Math.abs(prev)) adjust.set(company, delta)
@@ -160,7 +160,7 @@ async function outcomeAdjustments(userId: string): Promise<Map<string, number>> 
 
 /**
  * Daily cron helper: run shortlists for users whose results are stale
- * (>20h old or never run). Strictly bounded — MAX_DAILY_USERS accounts per
+ * (>20h old or never run). Strictly bounded, MAX_DAILY_USERS accounts per
  * hit, each with runShortlist's own caps, every failure isolated.
  */
 export async function runDailyShortlists(now: Date, maxUsers = 10): Promise<{ ran: string[]; failed: string[]; skippedStale: boolean }> {
@@ -226,7 +226,7 @@ export async function runShortlist(userId: string): Promise<ShortlistRunSummary>
   const stale = survivors.filter((l) => !l.descriptionText).slice(0, JD_HYDRATE_BUDGET + 12)
   const hydrated = await hydrateDescriptions(stale, JD_HYDRATE_BUDGET)
 
-  // hydrate() mutates only the stale slice — refresh from survivors
+  // hydrate() mutates only the stale slice, refresh from survivors
   const pool = survivors
     .map((l) => stale.find((s) => s.id === l.id) ?? l)
     .sort((a, b) => (b.descriptionText ? 1 : 0) - (a.descriptionText ? 1 : 0))
@@ -239,7 +239,7 @@ export async function runShortlist(userId: string): Promise<ShortlistRunSummary>
     results.push(...scored)
   }
 
-  // outcome learning — small, honest adjustments from the user's real history
+  // outcome learning, small, honest adjustments from the user's real history
   const adjustments = await outcomeAdjustments(userId)
   if (adjustments.size > 0) {
     for (const r of results) {
@@ -253,7 +253,7 @@ export async function runShortlist(userId: string): Promise<ShortlistRunSummary>
   }
 
   const now = new Date()
-  // persist scores (one update per scored listing — bounded by MAX_BATCHES)
+  // persist scores (one update per scored listing, bounded by MAX_BATCHES)
   await Promise.all(
     results.map((r) =>
       db.jobListing.update({
@@ -268,7 +268,7 @@ export async function runShortlist(userId: string): Promise<ShortlistRunSummary>
     )
   )
   // listings that fell out of the pool keep their last score; stale ones the
-  // user has moved past are simply not re-scored — nothing to reset.
+  // user has moved past are simply not re-scored, nothing to reset.
 
   const byId = new Map(pool.map((l) => [l.id, l]))
   const top: ShortlistCard['items'] = results
@@ -290,7 +290,7 @@ export async function runShortlist(userId: string): Promise<ShortlistRunSummary>
   if (top.length > 0) {
     await writeAgentMessage(
       userId,
-      `Shortlist done — I scored ${results.length} listings against your profile${hydrated ? ` (pulled ${hydrated} full job descriptions first)` : ''}. Here are your top ${top.length}:`,
+      `Shortlist done, I scored ${results.length} listings against your profile${hydrated ? ` (pulled ${hydrated} full job descriptions first)` : ''}. Here are your top ${top.length}:`,
       { kind: 'shortlist', items: top, scoredCount: results.length }
     )
   }

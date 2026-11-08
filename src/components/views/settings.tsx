@@ -1,9 +1,9 @@
 'use client'
 
-// Settings — a grouped quiet list (iOS-settings idiom). Five labeled groups
+// Settings, a grouped quiet list (iOS-settings idiom). Five labeled groups
 // so the page is scannable: Account / Preferences / Integrations / Apply
 // Agent / Data. ONE save model: every change persists instantly (on blur or
-// on tap) with a small inline "Saved" flash — there are no save buttons,
+// on tap) with a small inline "Saved" flash, there are no save buttons,
 // because three different save idioms on one page was the least intuitive
 // thing here. Rows are [label (+ one hint when it earns it) | control].
 
@@ -38,7 +38,7 @@ interface BillingStatus {
 }
 
 // Section micro-header + one divide-y card. The labels give the page a
-// scannable skeleton — six unlabeled identical cards forced users to read
+// scannable skeleton, six unlabeled identical cards forced users to read
 // every row to find anything.
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -127,7 +127,7 @@ export function SettingsView() {
           {me?.user && <AccountCard user={me.user} pro={billing?.pro === true} />}
           <PlanRow billing={billing} loading={billingLoading} />
           <Row label="Display name">
-            {/* Instant save: onBlur (and Enter → blur). No save button —
+            {/* Instant save: onBlur (and Enter → blur). No save button
                 the same model as every other row on this page. Keyed by the
                 loaded name so the field fills in once /api/settings
                 resolves; displayName() hides legacy "there" rows. */}
@@ -177,7 +177,7 @@ export function SettingsView() {
 
           {/* Read-only info: no control slot, so it never reads as a
               setting you can flip. */}
-          <Row label="Morning email" hint="Daily at 08:00 (Asia/Karachi) — only sent when something needs your attention." />
+          <Row label="Morning email" hint="Daily at 08:00 (Asia/Karachi), only sent when something needs your attention." />
         </Group>
 
         {/* ── Integrations ────────────────────────────────────────── */}
@@ -210,7 +210,7 @@ export function SettingsView() {
 
 function PlanRow({ billing, loading }: { billing?: BillingStatus | null; loading?: boolean }) {
   // Tri-state: while /api/billing/status is in flight (or failed) we must NOT
-  // render "Free" — a paying Pro user on a slow connection would see the wrong
+  // render "Free", a paying Pro user on a slow connection would see the wrong
   // plan and an upgrade CTA. Unknown plan → neutral "checking" state.
   const known = !loading && billing !== undefined
   const pro = billing?.pro === true
@@ -238,7 +238,7 @@ function PlanRow({ billing, loading }: { billing?: BillingStatus | null; loading
         !known
           ? 'Checking your plan…'
           : pro
-            ? <>Active{expiry ? ` · renews ${expiry}` : ''} — manage billing from your receipt email.</>
+            ? <>Active{expiry ? ` · renews ${expiry}` : ''}, manage billing from your receipt email.</>
             : 'Unlimited AI Copilot, summaries, cards & mind maps.'
       }
     >
@@ -393,7 +393,7 @@ function GoogleCard() {
         <>
           <Row
             label={status.email ?? 'Google account'}
-            hint="Connected · read-only — tokens refresh automatically."
+            hint="Connected · read-only, tokens refresh automatically."
           >
             <AlertDialog>
               <AlertDialogTrigger asChild>

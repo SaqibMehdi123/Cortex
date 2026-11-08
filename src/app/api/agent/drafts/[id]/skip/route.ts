@@ -6,7 +6,7 @@ import { db } from '@/lib/db'
 
 export const runtime = 'nodejs'
 
-// POST /api/agent/drafts/[id]/skip — drop this application. The draft stays
+// POST /api/agent/drafts/[id]/skip, drop this application. The draft stays
 // in history as 'skipped' (audit trail) and blocks nothing.
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -17,7 +17,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     const draft = await getDraft(user.id, id)
     if (!draft) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
     if (['submitted', 'submitted_manually'].includes(draft.status)) {
-      return NextResponse.json({ error: 'Already submitted — it cannot be skipped' }, { status: 409 })
+      return NextResponse.json({ error: 'Already submitted, it cannot be skipped' }, { status: 409 })
     }
 
     await db.applicationDraft.update({ where: { id: draft.id }, data: { status: 'skipped' } })

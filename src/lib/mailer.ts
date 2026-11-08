@@ -1,26 +1,26 @@
 // Outgoing email for verification / password-reset codes.
 //
-// Delivery channels, tried in this order — the first configured one sends,
+// Delivery channels, tried in this order, the first configured one sends,
 // and the next configured one is the automatic fallback if a send fails:
-//   1. Resend HTTPS API    — set RESEND_API_KEY (HTTP API → immune to the
+//   1. Resend HTTPS API  , set RESEND_API_KEY (HTTP API → immune to the
 //      SMTP port blocks that kill raw SMTP on serverless; without a verified
 //      domain Resend only delivers to the account's own email, which is
 //      exactly this app's self-notification use-case)
-//   2. SendGrid HTTPS API  — set SENDGRID_API_KEY (free tier: 100 emails/day
+//   2. SendGrid HTTPS API, set SENDGRID_API_KEY (free tier: 100 emails/day
 //      to ANY recipient; only the sender address must be verified in the
-//      SendGrid dashboard — no custom domain, and crucially NO IP allow-list,
+//      SendGrid dashboard, no custom domain, and crucially NO IP allow-list,
 //      which is exactly what killed Brevo on Vercel's rotating egress IPs)
-//   3. Raw SMTP           — set SMTP_HOST + SMTP_USER + SMTP_PASS
+//   3. Raw SMTP         , set SMTP_HOST + SMTP_USER + SMTP_PASS
 //      (⚠️ legacy fallback only: Vercel functions BLOCK outbound SMTP ports
-//      25/587, so raw SMTP usually cannot send from serverless at all —
+//      25/587, so raw SMTP usually cannot send from serverless at all
 //      keep an HTTP-API provider configured above it; /api/ops/health now
 //      live-probes the port so a blocked SMTP is visible instead of silent)
-//   4. Brevo HTTPS API    — set BREVO_API_KEY (legacy fallback only; Brevo's
+//   4. Brevo HTTPS API  , set BREVO_API_KEY (legacy fallback only; Brevo's
 //      Authorised-IPs feature intermittently blocks serverless egress, so
-//      don't rely on it — remove the BREVO_* env vars once a HTTP API works)
+//      don't rely on it, remove the BREVO_* env vars once a HTTP API works)
 //
 // If none is configured the email content is printed to the server log and
-// the caller receives { delivered: false, reason: 'not_configured' } — the
+// the caller receives { delivered: false, reason: 'not_configured' }, the
 // verification code is NEVER returned to the browser unless the operator
 // explicitly opts in with AUTH_DEV_CODE_FALLBACK=true (local development only).
 //
@@ -34,7 +34,7 @@
 //                             "Cortex <hello@scrutinies.dev>" (display name
 //                             defaults to "Cortex" when not set). ⚠️ This
 //                             changes the From for EVERY provider including
-//                             the SMTP fallback — to brand Resend mail as
+//                             the SMTP fallback, to brand Resend mail as
 //                             hello@scrutinies.dev set RESEND_FROM instead and
 //                             leave MAIL_FROM unset (see EMAIL-SETUP.md)
 //   RESEND_FROM               RFC form From used by the Resend sender only,
@@ -42,7 +42,7 @@
 //                             domain verified in Resend; defaults to
 //                             onboarding@resend.dev)
 //   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_SECURE ("true" for 465)
-//   BREVO_API_KEY             legacy — see above
+//   BREVO_API_KEY             legacy, see above
 //   BREVO_SENDER_EMAIL        legacy sender address (BREVO mode)
 //   AUTH_DEV_CODE_FALLBACK    "true" → API responses may include devCode
 //                             when delivery is impossible (DEV ONLY)
@@ -61,7 +61,7 @@ export interface SendCodeResult {
   reason?: MailReason
   /** the provider that sent (or the last one that was tried) */
   provider?: MailProviderId
-  /** underlying error text — surfaced by /api/ops/health's mail section */
+  /** underlying error text, surfaced by /api/ops/health's mail section */
   detail?: string
 }
 
@@ -105,7 +105,7 @@ export function mailFrom(): string {
 }
 
 /**
- * Reply-To on every outgoing message — support answers land in a real inbox
+ * Reply-To on every outgoing message, support answers land in a real inbox
  * (support@scrutinies.dev via name.com Email Forwarding). Override with
  * MAIL_REPLY_TO if support should point elsewhere; "reply" behaviour differs
  * per provider, so it is passed explicitly to each sender.
@@ -117,7 +117,7 @@ export function mailReplyTo(): string {
 /** Explicit operator opt-in to show codes in the UI (local dev only).
  *
  * Hard-disabled in production: the flag exists so a laptop without a mail
- * provider can still complete signups — but if it ever leaked into a Vercel
+ * provider can still complete signups, but if it ever leaked into a Vercel
  * env config, every failed delivery would hand the LIVE verification/reset
  * code back in the HTTP response, which is a password-reset bypass for any
  * account. Production never returns codes in responses, period.
@@ -132,7 +132,7 @@ export function devCodeAllowed(): boolean {
  * the security rule lives in a single spot:
  *   - emailSent / emailError always describe what actually happened
  *   - devCode is present ONLY when delivery failed AND the operator turned the
- *     dev fallback on — never by default, never in production configs
+ *     dev fallback on, never by default, never in production configs
  */
 export function emailResponseFields(result: SendCodeResult, code: string) {
   return {
@@ -153,15 +153,15 @@ function escapeHtml(s: string): string {
 
 const codeEmailHtml = (name: string, code: string, kind: 'verify' | 'reset'): string => {
   const heading = kind === 'verify' ? 'Verify your email' : 'Reset your password'
-  // The display name is user input from signup — escape it so a crafted name
+  // The display name is user input from signup, escape it so a crafted name
   // (e.g. "<a href=…>") cannot inject HTML into a mail sent from the app's
   // own verified sender (phishing-in-legitimate-email).
   const safeName = escapeHtml(name) || 'there'
   const intro =
     kind === 'verify'
-      ? `Hi ${safeName} — welcome to Cortex. Enter this code to verify your email address:`
-      : `Hi ${safeName} — enter this code to reset your Cortex password:`
-  // Responsive: same pattern as the morning briefing / receipt — inline base
+      ? `Hi ${safeName}, welcome to Cortex. Enter this code to verify your email address:`
+      : `Hi ${safeName}, enter this code to reset your Cortex password:`
+  // Responsive: same pattern as the morning briefing / receipt, inline base
   // styles, <style> block refines phones (smaller paddings, the 6-char code
   // with 0.35em tracking otherwise crowds a 320px viewport).
   return `<!doctype html>
@@ -186,7 +186,7 @@ const codeEmailHtml = (name: string, code: string, kind: 'verify' | 'reset'): st
 </body></html>`
 }
 
-/** Crude plain-text projection of the code email — improves deliverability. */
+/** Crude plain-text projection of the code email, improves deliverability. */
 function htmlToText(html: string): string {
   return html
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -221,7 +221,7 @@ function parseFrom(from: string): { name?: string; email: string } {
 async function sendViaResend(to: string, from: string, replyTo: string, subject: string, html: string): Promise<boolean> {
   const apiKey = (process.env.RESEND_API_KEY || '').trim()
   const base = process.env.RESEND_API_BASE || 'https://api.resend.com'
-  // Without a verified domain Resend requires its sandbox sender — which can
+  // Without a verified domain Resend requires its sandbox sender, which can
   // only deliver to the Resend account's own email address. That is exactly
   // this app's morning-briefing use-case (self-notifications), so defaulting
   // to onboarding@resend.dev is correct; RESEND_FROM upgrades it once a
@@ -247,9 +247,9 @@ async function sendViaResend(to: string, from: string, replyTo: string, subject:
   const detail = await res.text().catch(() => '')
   console.error(`Resend send failed (${res.status}):`, detail.slice(0, 400))
   if (res.status === 401 || res.status === 403)
-    console.error('Resend: API key rejected — check RESEND_API_KEY (resend.com → API Keys).')
+    console.error('Resend: API key rejected, check RESEND_API_KEY (resend.com → API Keys).')
   if (/domain|from/i.test(detail))
-    console.error('Resend: sender/recipient restriction — until you verify a domain, Resend delivers only to the account\'s own email from onboarding@resend.dev (set RESEND_FROM after verifying a domain).')
+    console.error('Resend: sender/recipient restriction, until you verify a domain, Resend delivers only to the account\'s own email from onboarding@resend.dev (set RESEND_FROM after verifying a domain).')
   return false
 }
 
@@ -275,14 +275,14 @@ async function sendViaSendGrid(to: string, from: string, replyTo: string, subjec
     }),
     signal: AbortSignal.timeout(15_000),
   })
-  // SendGrid accepts async with 202 Accepted — that's our success contract.
+  // SendGrid accepts async with 202 Accepted, that's our success contract.
   if (res.status === 202) return true
   const detail = await res.text().catch(() => '')
   console.error(`SendGrid send failed (${res.status}):`, detail.slice(0, 400))
   if (res.status === 401 || res.status === 403)
-    console.error('SendGrid: API key rejected — check SENDGRID_API_KEY (SendGrid → Settings → API Keys, needs "Mail Send" permission).')
+    console.error('SendGrid: API key rejected, check SENDGRID_API_KEY (SendGrid → Settings → API Keys, needs "Mail Send" permission).')
   if (/verified sender|sender identity|from address/i.test(detail))
-    console.error('SendGrid: the From address is not a verified Sender Identity — verify it under SendGrid → Settings → Sender Authentication → Verify a Single Sender (then set SENDGRID_SENDER_EMAIL / MAIL_FROM to it).')
+    console.error('SendGrid: the From address is not a verified Sender Identity, verify it under SendGrid → Settings → Sender Authentication → Verify a Single Sender (then set SENDGRID_SENDER_EMAIL / MAIL_FROM to it).')
   return false
 }
 
@@ -308,9 +308,9 @@ async function sendViaBrevo(to: string, from: string, replyTo: string, subject: 
   if (!res.ok) {
     const detail = await res.text().catch(() => '')
     console.error(`Brevo send failed (${res.status}):`, detail.slice(0, 400))
-    if (res.status === 401) console.error('Brevo: API key rejected — check BREVO_API_KEY (Brevo → SMTP & API → API keys).')
+    if (res.status === 401) console.error('Brevo: API key rejected, check BREVO_API_KEY (Brevo → SMTP & API → API keys).')
     if (res.status === 400 && detail.includes('invalid sender'))
-      console.error('Brevo: sender not confirmed — set MAIL_FROM / BREVO_SENDER_EMAIL to an address confirmed under “Senders, Domains & Dedicated IPs”.')
+      console.error('Brevo: sender not confirmed, set MAIL_FROM / BREVO_SENDER_EMAIL to an address confirmed under “Senders, Domains & Dedicated IPs”.')
     return false
   }
   return true
@@ -341,7 +341,7 @@ const senders: Record<MailProviderId, (to: string, from: string, replyTo: string
 }
 
 /**
- * Provider fallback loop shared by every outgoing mail — the first configured
+ * Provider fallback loop shared by every outgoing mail, the first configured
  * provider sends, and the next configured one takes over on failure. The
  * returned provider/detail fields make failures diagnosable from the outside
  * (ops health mail section) instead of only in server logs.
@@ -359,7 +359,7 @@ async function deliver(to: string, subject: string, html: string): Promise<SendC
     try {
       if (await senders[p](to, from, replyTo, subject, html)) return { delivered: true, provider: p }
       lastDetail = `${p} rejected the message (details in server logs)`
-      console.error(`Mail provider "${p}" rejected the message — trying the next configured provider`)
+      console.error(`Mail provider "${p}" rejected the message, trying the next configured provider`)
     } catch (e) {
       lastDetail = e instanceof Error ? e.message : String(e)
       console.error(`Mail provider "${p}" threw:`, e)
@@ -384,7 +384,7 @@ export async function sendCodeEmail(
 
 /**
  * Generic outgoing email (morning briefing, …) through the same provider
- * chain as the auth codes. No dev banner — callers decide how to log.
+ * chain as the auth codes. No dev banner, callers decide how to log.
  */
 export async function sendEmail(to: string, subject: string, html: string): Promise<SendCodeResult> {
   return deliver(to, subject, html)

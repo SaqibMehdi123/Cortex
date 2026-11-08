@@ -7,11 +7,11 @@ import { deleteByRef } from '@/lib/storage'
 
 export const runtime = 'nodejs'
 
-// DELETE /api/agent/data — one-click "delete my agent data" (Settings card).
+// DELETE /api/agent/data, one-click "delete my agent data" (Settings card).
 // Removes, for the signed-in account only: every CV file (storage + rows),
 // the candidate profile, every application draft (plus generated package
 // files) and the whole agent chat thread. The pipeline (Opportunities) and
-// tasks survive — only the agent's own working data is wiped.
+// tasks survive, only the agent's own working data is wiped.
 export async function DELETE() {
   try {
     const user = await getSessionUser()

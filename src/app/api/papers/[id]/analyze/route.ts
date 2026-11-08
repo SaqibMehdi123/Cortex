@@ -4,7 +4,7 @@ import { analyzePaper } from '@/lib/paper-analysis'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 import { guardUsage, isActivePro, limitMessage, usageFields } from '@/lib/entitlements'
 
-// POST /api/papers/[id]/analyze — on-demand AI breakdown of one of the user's papers
+// POST /api/papers/[id]/analyze, on-demand AI breakdown of one of the user's papers
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser()

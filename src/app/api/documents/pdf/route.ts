@@ -6,9 +6,9 @@ import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
 export const maxDuration = 120
 
-// POST /api/documents/pdf — multipart upload of a PDF.
+// POST /api/documents/pdf, multipart upload of a PDF.
 // The ORIGINAL file is kept byte-for-byte on disk (uploads/) so the Reader
-// can embed it in a native browser PDF viewer — no formatting loss, images
+// can embed it in a native browser PDF viewer, no formatting loss, images
 // intact. Text is additionally extracted (pdf-parse/pdf.js) to power
 // highlighting, AI summaries and doc Q&A.
 export async function POST(req: NextRequest) {
@@ -26,12 +26,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Only PDF files are supported right now' }, { status: 400 })
     }
     if (file.size > 100 * 1024 * 1024) {
-      return NextResponse.json({ error: 'PDF is larger than 100 MB — use the standard uploader, which streams files up to 200 MB' }, { status: 413 })
+      return NextResponse.json({ error: 'PDF is larger than 100 MB, use the standard uploader, which streams files up to 200 MB' }, { status: 413 })
     }
 
     const buffer = Buffer.from(await file.arrayBuffer())
 
-    // pdf-parse v2 is ESM-only and ships pdf.js — dynamic import keeps the
+    // pdf-parse v2 is ESM-only and ships pdf.js, dynamic import keeps the
     // Next.js bundler away from it (also declared in serverExternalPackages).
     const { PDFParse } = await import('pdf-parse')
     const parser = new PDFParse({ data: new Uint8Array(buffer) })
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
       .trim()
 
     if (cleaned.length < 40) {
-      // Still accept the PDF — the original renders fine in the viewer — but
+      // Still accept the PDF, the original renders fine in the viewer, but
       // warn that AI features will be limited without extractable text.
       const doc = await createDocument(user.id, buffer, name, {
         title: ((form.get('title') as string | null)?.trim() || name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim()).slice(0, 300),
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
         pageCount: 0,
       })
       return NextResponse.json(
-        { document: doc, pages: 0, chars: 0, warning: 'No extractable text (probably a scan) — the original PDF still opens in the viewer, but highlighting & AI Q&A need text.' },
+        { document: doc, pages: 0, chars: 0, warning: 'No extractable text (probably a scan), the original PDF still opens in the viewer, but highlighting & AI Q&A need text.' },
         { status: 201 }
       )
     }

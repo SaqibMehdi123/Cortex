@@ -8,7 +8,7 @@ import { draftContext, getDraft, postChecklist } from '@/lib/agent/draft-helpers
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
-// POST /api/agent/drafts/[id]/cover-letter — opt-in per job (decision #3).
+// POST /api/agent/drafts/[id]/cover-letter, opt-in per job (decision #3).
 // Generates a ≤350-word letter grounded strictly in CV text + JD.
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -30,7 +30,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
     const profile = await db.candidateProfile.findUnique({ where: { userId: user.id } })
     const resume = await db.resume.findFirst({ where: { id: draft.resumeId, userId: user.id } })
-    if (!profile || !resume) return NextResponse.json({ error: 'Profile or CV missing — re-upload your CV first' }, { status: 409 })
+    if (!profile || !resume) return NextResponse.json({ error: 'Profile or CV missing, re-upload your CV first' }, { status: 409 })
 
     const letter = await generateCoverLetter(draft.listing, profile, resume, user.name)
     const updated = await db.applicationDraft.update({
@@ -45,12 +45,12 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     const msg = await postChecklist(
       user.id,
       withRefs,
-      `Cover letter drafted (${countWords(letter)} words) for ${ctx.role} at ${ctx.company} — grounded only in your CV and the job description. It will be part of the package you approve.`
+      `Cover letter drafted (${countWords(letter)} words) for ${ctx.role} at ${ctx.company}, grounded only in your CV and the job description. It will be part of the package you approve.`
     )
 
     return NextResponse.json({ draft: withRefs, messages: [msg], coverLetter: letter })
   } catch (e) {
     console.error('POST /api/agent/drafts/[id]/cover-letter error', e)
-    return NextResponse.json({ error: 'Cover letter generation failed — try again' }, { status: 500 })
+    return NextResponse.json({ error: 'Cover letter generation failed, try again' }, { status: 500 })
   }
 }

@@ -16,7 +16,7 @@ export const maxDuration = 60
 //
 // Idempotent: if the document already has extractable text it returns without
 // re-parsing. A scan (no text layer) or a parse that gives up simply leaves
-// the document viewer-only — exactly like the inline path's best-effort
+// the document viewer-only, exactly like the inline path's best-effort
 // behaviour. Only the owner's own documents are reachable.
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -40,7 +40,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       )
     }
 
-    // Already extracted on import — nothing to do.
+    // Already extracted on import, nothing to do.
     if ((doc.content ?? '').length >= 40) {
       return NextResponse.json({ ok: true, skipped: true, chars: doc.content!.length })
     }
@@ -61,7 +61,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({
         ok: true,
         skipped: true,
-        warning: 'This PDF is very large — it opens in the viewer, but text extraction was skipped (no highlighting or AI Q&A for this one).',
+        warning: 'This PDF is very large, it opens in the viewer, but text extraction was skipped (no highlighting or AI Q&A for this one).',
       })
     }
 

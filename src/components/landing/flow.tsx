@@ -6,14 +6,14 @@ import { Reveal, SectionHeader } from './landing'
 import { spotlightHandlers, useTypewriterLoop } from './motion'
 import { cn } from '@/lib/utils'
 
-/* ── Workflow — scroll-driven timeline; the line fills as you scroll ──── */
+/* ── Workflow, scroll-driven timeline; the line fills as you scroll ──── */
 
 const STEPS = [
   {
     n: '01',
     icon: FaBolt,
     title: 'Capture',
-    desc: 'Clip it the second it appears. Quick capture and ⌘K from anywhere — no context switch, no friction.',
+    desc: 'Clip it the second it appears. Quick capture and ⌘K from anywhere, no context switch, no friction.',
   },
   {
     n: '02',
@@ -91,7 +91,7 @@ export function Workflow() {
               <em className="font-display italic text-[var(--chart-2)]">graveyard of notes.</em>
             </>
           }
-          lede="Most tools stop at storage. Cortex closes the loop from first thought to finished work — scroll and watch it run."
+          lede="Most tools stop at storage. Cortex closes the loop from first thought to finished work, scroll and watch it run."
         />
 
         <div ref={trackRef} className="relative mt-16 lg:mt-24" style={{ ['--flow' as string]: 0 }}>
@@ -123,7 +123,7 @@ export function Workflow() {
                     <span className="flow-node-core" />
                   </span>
 
-                  {/* step card — alternates sides of the spine */}
+                  {/* step card, alternates sides of the spine */}
                   <Reveal
                     className={cn(
                       'pl-16 lg:pl-0',
@@ -194,7 +194,7 @@ export function Workflow() {
   )
 }
 
-/* ── Copilot — live typewriter conversation ───────────────────────────── */
+/* ── Copilot, live typewriter conversation ───────────────────────────── */
 
 const PROMPTS = [
   'What did I read this month about attention efficiency?',
@@ -204,17 +204,17 @@ const PROMPTS = [
 
 const REPLIES: Record<string, string> = {
   [PROMPTS[0]]:
-    'Three papers and two articles. The through-line is sparse & linear attention. The clearest entry is “Efficient Attention at Scale” — want the two-minute version?',
+    'Three papers and two articles. The through-line is sparse & linear attention. The clearest entry is “Efficient Attention at Scale”, want the two-minute version?',
   [PROMPTS[1]]:
-    'Five papers this week. Two are follow-ups on the MoE scaling law you saved in August — I flagged both for Friday’s review.',
+    'Five papers this week. Two are follow-ups on the MoE scaling law you saved in August, I flagged both for Friday’s review.',
   [PROMPTS[2]]:
-    'Done — 4 cards queued for this evening, scheduled by SM-2 and linked back to the source note.',
+    'Done, 4 cards queued for this evening, scheduled by SM-2 and linked back to the source note.',
 }
 
 const POINTS = [
   {
     title: 'Grounded in your library',
-    desc: 'Answers come from your notes and papers, with links back to the source — not the open internet.',
+    desc: 'Answers come from your notes and papers, with links back to the source, not the open internet.',
   },
   {
     title: 'One dock, every view',
@@ -222,7 +222,7 @@ const POINTS = [
   },
   {
     title: 'From question to draft',
-    desc: 'Summaries, outlines, rewrites — dropped straight into your documents.',
+    desc: 'Summaries, outlines, rewrites, dropped straight into your documents.',
   },
 ]
 
@@ -246,7 +246,7 @@ export function CopilotSection() {
                 </em>
               </>
             }
-            lede="A dock that knows your library, plans and goals — answers come with your context, not from scratch."
+            lede="A dock that knows your library, plans and goals, answers come with your context, not from scratch."
           />
           <div className="mt-10 flex flex-col">
             {POINTS.map((p, i) => (

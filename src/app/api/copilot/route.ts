@@ -17,7 +17,7 @@ interface Cite {
   charStart?: number | null
 }
 
-// GET /api/copilot — the user's persisted copilot conversation
+// GET /api/copilot, the user's persisted copilot conversation
 export async function GET() {
   try {
     const user = await getSessionUser()
@@ -39,7 +39,7 @@ export async function GET() {
   }
 }
 
-// POST /api/copilot — "Ask my second brain": cross-module grounded answer with citations
+// POST /api/copilot, "Ask my second brain": cross-module grounded answer with citations
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()
@@ -49,12 +49,12 @@ export async function POST(req: NextRequest) {
     const message: string = body?.message?.trim()
     if (!message) return NextResponse.json({ error: 'Message is required' }, { status: 400 })
 
-    // Fail fast — before persisting anything — when AI cannot possibly answer.
+    // Fail fast, before persisting anything, when AI cannot possibly answer.
     // Without this, the user's message would be saved and then orphaned with
     // no reply when the provider call is doomed anyway.
     if (!aiConfigured()) {
       return NextResponse.json(
-        { error: 'AI is not configured on this deployment — set OPENAI_API_KEY (and OPENAI_BASE_URL for non-OpenAI providers), then redeploy' },
+        { error: 'AI is not configured on this deployment, set OPENAI_API_KEY (and OPENAI_BASE_URL for non-OpenAI providers), then redeploy' },
         { status: 503 }
       )
     }
@@ -124,7 +124,7 @@ export async function POST(req: NextRequest) {
 
     const citations: Cite[] = topChunks.map((c, i) => ({
       n: i + 1,
-      label: `${c.docTitle} — ${c.text.slice(0, 120)}…`,
+      label: `${c.docTitle}, ${c.text.slice(0, 120)}…`,
       documentId: c.docId,
       url: null,
       // proportional estimate (char offset → page); the reader refines it
@@ -136,7 +136,7 @@ export async function POST(req: NextRequest) {
     }))
 
     const contextParts = [
-      `Documents in library (title — status):\n${documents.slice(0, 15).map((d) => `- ${d.title} (${d.status}${d.summary ? `, summary: ${d.summary.slice(0, 100)}` : ''})`).join('\n')}`,
+      `Documents in library (title, status):\n${documents.slice(0, 15).map((d) => `- ${d.title} (${d.status}${d.summary ? `, summary: ${d.summary.slice(0, 100)}` : ''})`).join('\n')}`,
       notes.length ? `Recent notes:\n${notes.slice(0, 10).map((n) => `- ${n.title ?? '(untitled)'}: ${n.content.slice(0, 150)}`).join('\n')}` : null,
       goals.length
         ? `Active goals with milestones:\n${goals
@@ -149,11 +149,11 @@ export async function POST(req: NextRequest) {
       tasks.length ? `Open tasks (soonest due first):\n${tasks.slice(0, 10).map((t) => `- ${t.title}${t.dueDate ? ` (due ${t.dueDate.toISOString().slice(0, 10)})` : ''}${t.goal ? ` [goal: ${t.goal.title}]` : ''}`).join('\n')}` : null,
       plans.length ? `Active plans:\n${plans.slice(0, 8).map((p) => `- [${p.timeframe}] ${p.title}`).join('\n')}` : null,
       highlights.length ? `Recent highlights:\n${highlights.slice(0, 8).map((h) => `- "${h.text.slice(0, 140)}" (${h.document.title})`).join('\n')}` : null,
-      opportunities.length ? `Career pipeline:\n${opportunities.map((o) => `- ${o.company} — ${o.role} [${o.status}]${o.deadline ? `, deadline ${o.deadline.toISOString().slice(0, 10)}` : ''}`).join('\n')}` : null,
+      opportunities.length ? `Career pipeline:\n${opportunities.map((o) => `- ${o.company}, ${o.role} [${o.status}]${o.deadline ? `, deadline ${o.deadline.toISOString().slice(0, 10)}` : ''}`).join('\n')}` : null,
       news.length ? `Latest AI news headlines:\n${news.map((n) => `- ${n.title}`).join('\n')}` : null,
       `Flashcards due for review right now: ${flashcardsDue}`,
       topChunks.length
-        ? `Most relevant passages from the user's library for this question (numbered — cite them as [1], [2]… after sentences that use them):\n${topChunks.map((c, i) => `(${i + 1}) From "${c.docTitle}": ${c.text.slice(0, 900)}`).join('\n\n')}`
+        ? `Most relevant passages from the user's library for this question (numbered, cite them as [1], [2]… after sentences that use them):\n${topChunks.map((c, i) => `(${i + 1}) From "${c.docTitle}": ${c.text.slice(0, 900)}`).join('\n\n')}`
         : null,
     ]
 
@@ -211,7 +211,7 @@ export async function POST(req: NextRequest) {
     console.error('POST /api/copilot error', e)
     if (isAiUpstreamError(e)) {
       // The provider's own verdict (bad key, quota, wrong model, env not
-      // live) — pass it through so the operator can fix it without server
+      // live), pass it through so the operator can fix it without server
       // log access. This is the user's own key failing, not a secret leak.
       return NextResponse.json({ error: e.message }, { status: 502 })
     }
@@ -219,7 +219,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// DELETE /api/copilot — clear the user's copilot conversation
+// DELETE /api/copilot, clear the user's copilot conversation
 export async function DELETE() {
   try {
     const user = await getSessionUser()

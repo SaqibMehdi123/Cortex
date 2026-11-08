@@ -17,7 +17,7 @@ export function Toaster() {
     <ToastProvider>
       {toasts.map(function ({ id, title, description, action, ...props }) {
         return (
-          // toasts carrying an action (Undo, Retry) stay up 10s — the Radix
+          // toasts carrying an action (Undo, Retry) stay up 10s, the Radix
           // 5s default is gone before a user can even read the button
           <Toast key={id} duration={action ? 10000 : undefined} {...props}>
             <div className="grid gap-1">

@@ -1,5 +1,5 @@
-// Apply Agent — chat thread helpers. Agent conversations are plain
-// ChatMessage rows with thread 'agent' (single v1 thread — cards are
+// Apply Agent, chat thread helpers. Agent conversations are plain
+// ChatMessage rows with thread 'agent' (single v1 thread, cards are
 // self-contained, so per-draft threads are unnecessary; the thread column
 // format 'agent:draft:<id>' remains reserved for later).
 

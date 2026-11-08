@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 import { sendEmail, configuredProviders } from '@/lib/mailer'
 
-// POST /api/ops/test-email — one-click deliverability probe for the signed-in
+// POST /api/ops/test-email, one-click deliverability probe for the signed-in
 // operator. Sends a short "test" message to the caller's own address through
 // the SAME provider chain the 9 AM morning briefing uses, then reports the
 // concrete outcome (provider, delivered, underlying error text).
@@ -48,10 +48,10 @@ export async function POST() {
     user.email,
     'Cortex test email',
     `<div style="max-width:440px;margin:0 auto;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-      <p style="margin:0 0 8px;font-size:16px;font-weight:600;color:#18181b;">Cortex — mail test</p>
+      <p style="margin:0 0 8px;font-size:16px;font-weight:600;color:#18181b;">Cortex, mail test</p>
       <p style="margin:0;font-size:14px;line-height:1.6;color:#52525b;">
         If you can read this, outgoing mail works. This is the same chain the
-        9 AM morning briefing uses — sent ${new Date().toISOString()}.
+        9 AM morning briefing uses, sent ${new Date().toISOString()}.
       </p>
     </div>`
   )

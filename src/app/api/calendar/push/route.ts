@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { getAccessToken } from '@/lib/google'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// POST /api/calendar/push — create Google Calendar events for the signed-in
+// POST /api/calendar/push, create Google Calendar events for the signed-in
 // user's open tasks that have a due date. Skips tasks whose title already
 // matches an event in the next 60 days, so pressing the button twice never
 // duplicates.

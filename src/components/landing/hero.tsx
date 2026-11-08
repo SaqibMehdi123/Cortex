@@ -9,7 +9,7 @@ import { useTilt } from './motion'
 import type { IconType } from 'react-icons'
 import { cn } from '@/lib/utils'
 
-/* ── The app mock — dense, branded, and quietly alive ─────────────────── */
+/* ── The app mock, dense, branded, and quietly alive ─────────────────── */
 
 interface SideItem {
   icon: IconType
@@ -50,7 +50,7 @@ const FEED = [
   },
   {
     dot: 'var(--chart-3)',
-    title: 'ML Engineer — Zürich · visa sponsored',
+    title: 'ML Engineer, Zürich · visa sponsored',
     meta: '91% match',
     tag: 'job',
   },
@@ -198,7 +198,7 @@ function MockWindow() {
                 live
               </p>
               <p className="mt-0.5 text-[10.5px] leading-snug text-foreground/90">
-                2 new papers match your thesis — a 4-minute review is queued for 17:00.
+                2 new papers match your thesis. A 4-minute review is queued for 17:00.
               </p>
             </div>
           </div>
@@ -247,7 +247,7 @@ function MockWindow() {
             ))}
           </div>
 
-          {/* bottom row — focus ring + goal bar */}
+          {/* bottom row, focus ring + goal bar */}
           <div className="mt-2.5 grid grid-cols-2 gap-2.5">
             <div
               className="mock-rise rounded-lg border border-border bg-background/50 p-2.5"
@@ -346,7 +346,7 @@ export function LandingHero({ authed, firstName }: { authed: boolean; firstName:
             </a>
           </Reveal>
 
-          {/* headline — each line rises out of its own clipped mask */}
+          {/* headline, each line rises out of its own clipped mask */}
           <h1 className="mt-7 max-w-3xl text-[2.7rem] font-semibold leading-[1.02] tracking-[-0.035em] text-foreground sm:text-[4.2rem]">
             <span className="-mb-[0.12em] block overflow-hidden pb-[0.12em]">
               <span className="h1-line" style={{ animationDelay: '0.08s' }}>
@@ -366,7 +366,7 @@ export function LandingHero({ authed, firstName }: { authed: boolean; firstName:
                 <>Welcome back, {firstName}. Your radar kept working while you were away.</>
               ) : (
                 <>
-                  Cortex pulls your reading, notes, plans and goals into one fast workspace — and
+                  Cortex pulls your reading, notes, plans and goals into one fast workspace, and
                   keeps an AI radar running over 97+ sources, so nothing that matters slips past you.
                 </>
               )}
@@ -448,7 +448,7 @@ export function LandingHero({ authed, firstName }: { authed: boolean; firstName:
                 </span>
                 <div>
                   <p className="text-[11.5px] font-medium leading-tight text-foreground">
-                    Job match — Research Intern
+                    Job match, Research Intern
                   </p>
                   <p className="font-mono text-[9.5px] leading-tight text-muted-foreground">
                     tokyo · relocation help

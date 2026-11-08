@@ -7,7 +7,7 @@ import { INLINE_EXTRACT_MAX_BYTES, extractPdfText } from '@/lib/pdf-extract'
 
 export const maxDuration = 120
 
-// GET /api/documents?q=&status=&tag=&shelf= — the signed-in user's library.
+// GET /api/documents?q=&status=&tag=&shelf=, the signed-in user's library.
 // shelf=<id> returns only books on that shelf; shelf=none returns only
 // unshelved books (the loose pile behind the bookcase).
 export async function GET(req: NextRequest) {
@@ -54,10 +54,10 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/documents — create (manual, paste, or URL with server-side extraction).
+// POST /api/documents, create (manual, paste, or URL with server-side extraction).
 // A URL that serves a PDF (e.g. https://arxiv.org/pdf/1706.03762) is downloaded
 // and stored byte-for-byte so the Reader opens it in the embedded native PDF
-// viewer — original layout, figures and fonts intact. Text is additionally
+// viewer, original layout, figures and fonts intact. Text is additionally
 // extracted (pdf-parse) to power highlights, summaries and doc Q&A.
 export async function POST(req: NextRequest) {
   try {
@@ -88,10 +88,10 @@ export async function POST(req: NextRequest) {
             pages: document.pageCount ?? 0,
             extractPending,
             warning: extractPending
-              ? 'Large PDF — stored and openable now; text extraction runs in the background.'
+              ? 'Large PDF, stored and openable now; text extraction runs in the background.'
               : document.pageCount
                 ? undefined
-                : 'No extractable text (probably a scan) — the original PDF still opens in the viewer.',
+                : 'No extractable text (probably a scan), the original PDF still opens in the viewer.',
           },
           { status: 201 }
         )
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
     if (autoExtract && source && /^https?:\/\//.test(source) && !content) {
       try {
         // safeFetch: SSRF-guarded (private ranges blocked, every redirect
-        // hop re-validated) — the URL here is user-supplied.
+        // hop re-validated), the URL here is user-supplied.
         const res = await safeFetch(source, { timeoutMs: 12000 })
         const html = await res.text()
         const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)
@@ -149,7 +149,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ document }, { status: 201 })
   } catch (e) {
     console.error('POST /api/documents error', e)
-    // detail: the real reason, for the signed-in operator's toast — without
+    // detail: the real reason, for the signed-in operator's toast, without
     // it every failure reports the same generic line and stays undebuggable.
     const detail = e instanceof Error ? e.message.replace(/[\w-]{24,}/g, '[redacted]').slice(0, 220) : undefined
     return NextResponse.json({ error: 'Failed to create document', detail }, { status: 500 })
@@ -173,7 +173,7 @@ function pdfCandidateUrls(rawUrl: string): string[] {
 }
 
 // Download the bytes behind a URL if it serves a real PDF.
-// Detection: content-type, .pdf path, known /pdf/ patterns — then the %PDF-
+// Detection: content-type, .pdf path, known /pdf/ patterns, then the %PDF-
 // magic number is verified so HTML error pages never slip through.
 async function tryDownloadPdfFromUrl(rawUrl: string): Promise<{ buffer: Buffer; fileName: string } | null> {
   for (const candidate of pdfCandidateUrls(rawUrl)) {
@@ -242,7 +242,7 @@ async function fetchArxivTitle(arxivId: string): Promise<string | null> {
 
 // Store the original bytes + create the DB row (same pipeline as the
 // /api/documents/pdf upload route, so URL imports get the embedded viewer).
-// PDFs over INLINE_EXTRACT_MAX_BYTES skip inline parsing entirely — the
+// PDFs over INLINE_EXTRACT_MAX_BYTES skip inline parsing entirely, the
 // bytes are stored, the row records the file, and text extraction is left
 // to POST /api/documents/[id]/extract (the client fires it after import).
 async function createPdfDocument(
@@ -254,7 +254,7 @@ async function createPdfDocument(
   const deferExtract = buffer.length > INLINE_EXTRACT_MAX_BYTES
 
   // extractPdfText is the hardened, batched extractor shared with the upload
-  // pipeline: page-batched against a time budget, and it CANNOT throw — a
+  // pipeline: page-batched against a time budget, and it CANNOT throw, a
   // pathological or unparseable PDF degrades to "no text" (scan warning)
   // instead of killing the whole import with a 500. The previous inline
   // parser.getText() here had neither the budget nor the catch, so a slow/
@@ -281,7 +281,7 @@ async function createPdfDocument(
   if (arxivMatch?.[1]) fallbackTitle = `arXiv: ${arxivMatch[1]}`
 
   // arXiv PDFs usually carry no Title metadata and start with copyright
-  // boilerplate — get the real title from the arXiv Atom API instead.
+  // boilerplate, get the real title from the arXiv Atom API instead.
   let arxivTitle: string | null = null
   if (!opts.requestedTitle && !metaTitle && arxivMatch?.[1]) {
     arxivTitle = await fetchArxivTitle(arxivMatch[1])
@@ -307,7 +307,7 @@ async function createPdfDocument(
 
   // Store the original bytes in the active backend (R2 / Vercel Blob / disk)
   // and point filePath at the storage ref. Disk writes only happen in disk
-  // mode (local dev) — writing under process.cwd() on Vercel is impossible
+  // mode (local dev), writing under process.cwd() on Vercel is impossible
   // (read-only) and used to kill the whole import with a 500.
   const storageRef = await putBuffer(userId, document.id, buffer, fileName)
   await db.document.update({

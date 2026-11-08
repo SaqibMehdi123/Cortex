@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 import { refreshGoalStreak } from '../route'
 
-// PATCH /api/milestones/[id] — toggle done / edit
+// PATCH /api/milestones/[id], toggle done / edit
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser()

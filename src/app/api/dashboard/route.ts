@@ -6,9 +6,9 @@ import { reminderActiveOn } from '@/lib/reminder-span'
 import { displayName } from '@/lib/utils'
 import { docRetention } from '@/lib/checkpoints'
 
-// The signed-in user's local calendar day as UTC instants — `tzOffset` is
+// The signed-in user's local calendar day as UTC instants, `tzOffset` is
 // Date#getTimezoneOffset() minutes from the browser (negative east of UTC).
-// Without it a PKT user's 00:00–05:00 items land on the wrong server day,
+// Without it a PKT user's 00:00-05:00 items land on the wrong server day,
 // because the serverless runtime always runs on UTC.
 function userDayWindow(offsetMin: number, now: Date): { start: Date; end: Date } {
   const safeOffset = Number.isFinite(offsetMin) ? offsetMin : 0
@@ -20,7 +20,7 @@ function userDayWindow(offsetMin: number, now: Date): { start: Date; end: Date }
   return { start, end: new Date(start.getTime() + 86_400_000 - 1) }
 }
 
-// GET /api/dashboard?tzOffset= — everything the "Today" screen needs for the
+// GET /api/dashboard?tzOffset=, everything the "Today" screen needs for the
 // signed-in user, including the Copilot briefing. Every query is scoped to
 // the account; `tzOffset` keeps day windows on the USER's calendar.
 export async function GET(req: NextRequest) {
@@ -43,13 +43,13 @@ export async function GET(req: NextRequest) {
     // Learn the user's timezone from the browser (Date#getTimezoneOffset, as
     // sent on every dashboard visit) so the 9 AM cron can build day windows on
     // the USER's calendar instead of the server's UTC clock. Write only when
-    // it actually changed — this route runs constantly.
+    // it actually changed, this route runs constantly.
     const safeTz = Number.isFinite(tzOffset) ? tzOffset : null
     if (safeTz !== null && setting && setting.tzOffset !== safeTz) {
       try {
         await db.setting.update({ where: { userId: user.id }, data: { tzOffset: safeTz } })
       } catch {
-        // column not pushed yet — the next deploy heals it; dashboard continues
+        // column not pushed yet, the next deploy heals it; dashboard continues
       }
     }
 
@@ -96,7 +96,7 @@ export async function GET(req: NextRequest) {
     // hours (e.g. until 10:00 in UTC+5). Comparing the plan's picked day
     // against the user's LOCAL calendar day (via tzOffset) makes a day plan
     // show on its day only, while multi-day spans cover every day between
-    // start and deadline — same rule as the plans page.
+    // start and deadline, same rule as the plans page.
     const shiftedForLabel = new Date(now.getTime() - (Number.isFinite(tzOffset) ? tzOffset : 0) * 60_000)
     const localTodayLabel = `${shiftedForLabel.getUTCFullYear()}-${String(shiftedForLabel.getUTCMonth() + 1).padStart(2, '0')}-${String(shiftedForLabel.getUTCDate()).padStart(2, '0')}`
     const todayPlans = todayPlanRows
@@ -104,7 +104,7 @@ export async function GET(req: NextRequest) {
       .slice(0, 10)
 
     // reminders active on the user's current day. The table is created by the
-    // build-time schema push — until it exists (P2021) the dashboard must not
+    // build-time schema push, until it exists (P2021) the dashboard must not
     // break, so reminders just stay empty.
     let todayReminders: Awaited<ReturnType<typeof db.reminder.findMany>> = []
     try {
@@ -115,11 +115,11 @@ export async function GET(req: NextRequest) {
       })
       todayReminders = rows.filter((r) => reminderActiveOn(r, localTodayLabel)).slice(0, 5)
     } catch {
-      // table not migrated yet — reminders stay empty
+      // table not migrated yet, reminders stay empty
     }
 
     // Retention Engine: checkpoint due dates within the next 3 days, grouped
-    // per document. Wrapped like reminders — the table is created by the
+    // per document. Wrapped like reminders, the table is created by the
     // build-time schema push; until it exists memory just stays empty.
     let memoryRows: { dueAt: Date; documentId: string; document: { id: string; title: string } }[] = []
     try {
@@ -130,7 +130,7 @@ export async function GET(req: NextRequest) {
         select: { dueAt: true, documentId: true, document: { select: { id: true, title: true } } },
       })
     } catch {
-      // table not migrated yet — memory section stays empty
+      // table not migrated yet, memory section stays empty
     }
     const memoryGroups = new Map<string, { id: string; title: string; dueAts: Date[] }>()
     for (const r of memoryRows) {
@@ -195,7 +195,7 @@ export async function GET(req: NextRequest) {
       deadlines.push({
         id: o.id,
         kind: 'opportunity',
-        title: `${o.company} — ${o.role}`,
+        title: `${o.company}, ${o.role}`,
         subtitle: o.nextAction,
         date: dl.toISOString(),
         daysLeft: Math.ceil((dl.getTime() - now.getTime()) / dayMs),

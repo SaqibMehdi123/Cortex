@@ -1,9 +1,9 @@
-// Apply Agent — job description text hydration.
+// Apply Agent, job description text hydration.
 // Greenhouse and Lever expose public content endpoints per posting; both are
 // already our richest Discover sources. Listings from other boards keep
-// scoring on metadata (title/location) with lower confidence — that's honest
+// scoring on metadata (title/location) with lower confidence, that's honest
 // and cheap. SSRF-safe via safeFetch (these are user-scoped data but the URLs
-// originate from fetchers, not user input — still, policy holds).
+// originate from fetchers, not user input, still, policy holds).
 
 import { db } from '@/lib/db'
 import type { JobListing } from '@prisma/client'
@@ -73,14 +73,14 @@ export async function fetchJdText(listing: Pick<JobListing, 'url' | 'source' | '
       return text ? text.slice(0, MAX_DESC_CHARS) : null
     }
   } catch {
-    return null // board down / blocked — metadata scoring still applies
+    return null // board down / blocked, metadata scoring still applies
   }
   return null
 }
 
 /**
  * Hydrate descriptionText for the given listings (bounded). Only Greenhouse /
- * Lever content endpoints are used — everything else is left to metadata.
+ * Lever content endpoints are used, everything else is left to metadata.
  * Returns how many listings gained text.
  */
 export async function hydrateDescriptions(listings: JobListing[], budget = 10): Promise<number> {

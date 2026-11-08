@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { schedule, type Grade } from '@/lib/sm2'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// POST /api/checkpoints/review — grade one memory checkpoint with SM-2
+// POST /api/checkpoints/review, grade one memory checkpoint with SM-2
 // scheduling (the Retention Engine's review endpoint; mirrors
 // /api/flashcards/review).
 export async function POST(req: NextRequest) {

@@ -82,7 +82,7 @@ type FlatPlan = {
   }[]
 }
 
-// GET /api/plans — the signed-in user's nested plan tree with tasks
+// GET /api/plans, the signed-in user's nested plan tree with tasks
 export async function GET() {
   try {
     const user = await getSessionUser()
@@ -100,7 +100,7 @@ export async function GET() {
     })) as unknown as FlatPlan[]
 
     // saved templates live in this table too (timeframe='template' roots with
-    // descendants) — drop them and anything nested under them
+    // descendants), drop them and anything nested under them
     return NextResponse.json({ plans: buildTree(stripTemplateRows(plans)) })
   } catch (e) {
     console.error('GET /api/plans error', e)
@@ -108,7 +108,7 @@ export async function GET() {
   }
 }
 
-// POST /api/plans — create plan (optionally nested under a parent)
+// POST /api/plans, create plan (optionally nested under a parent)
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()

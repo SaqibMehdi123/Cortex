@@ -1,4 +1,4 @@
-// Storage abstraction for document PDFs — three interchangeable backends,
+// Storage abstraction for document PDFs, three interchangeable backends,
 // selected automatically from the environment (no config file, no restarts):
 //
 //   r2    Cloudflare R2 (S3 API). Active when all four R2_* vars are set.
@@ -7,7 +7,7 @@
 //         /api/documents/[id]/file route. The flaky vercel.com upload gateway
 //         and the 4.5 MB serverless request cap are both bypassed entirely.
 //   blob  Vercel Blob. Active when only BLOB_READ_WRITE_TOKEN is set
-//         (the original behaviour — direct client uploads via @vercel/blob).
+//         (the original behaviour, direct client uploads via @vercel/blob).
 //   disk  Local filesystem (uploads/). Local dev / VPS only, where the
 //         serverless request cap does not exist.
 //
@@ -85,7 +85,7 @@ let r3client: S3Client | null = null
 /**
  * Normalise whatever was pasted into R2_ACCOUNT_ID down to the bare 32-hex
  * account id. Production diagnosed ENOTFOUND because an invalid paste made
- * the endpoint hostname unresolvable — a Cloudflare Account ID is ALWAYS
+ * the endpoint hostname unresolvable, a Cloudflare Account ID is ALWAYS
  * exactly 32 hex chars, so any occurrence of a 32-hex run inside the pasted
  * value IS the id (works for full endpoint URLs, quoted values, `<id>`
  * placeholders, trailing labels/comments, BOM/zero-width paste artifacts…).
@@ -148,7 +148,7 @@ export function makeStorageKey(userId: string, fileName: string): string {
     fileName
       .normalize('NFKD')
       .replace(/[^\w.\- ]+/g, '')
-      .replace(/\.{2,}/g, '.') // collapse dot runs — keys must never contain '..'
+      .replace(/\.{2,}/g, '.') // collapse dot runs, keys must never contain '..'
       .replace(/\s+/g, '-')
       .replace(/-+/g, '-')
       .replace(/^\.+/, '') // no leading dots on the file segment
@@ -160,7 +160,7 @@ export function makeStorageKey(userId: string, fileName: string): string {
  * Ownership assertion for r2:// refs received from a CLIENT and then read
  * server-side (PDF import, CV parse, document download). parseStorageRef
  * validates a key's FORMAT, but format alone would let a caller name ANY
- * object in the bucket — including another user's `pdf/<their-uid>/…` file —
+ * object in the bucket, including another user's `pdf/<their-uid>/…` file
  * and have the server fetch, parse and echo its contents back. Every upload
  * path derives the key from the session user (makeStorageKey), so a genuine
  * ref always lives inside the caller's own prefix; anything else is refused
@@ -188,7 +188,7 @@ export async function presignR2Download(key: string, fileName?: string | null): 
   return getSignedUrl(r2(), cmd, { expiresIn: 300 })
 }
 
-/** HEAD one R2 object — existence + size, without downloading anything. */
+/** HEAD one R2 object, existence + size, without downloading anything. */
 export async function r2Head(key: string): Promise<{ exists: boolean; size: number | null }> {
   try {
     const res = await r2().send(new HeadObjectCommand({ Bucket: r2Bucket(), Key: key }))
@@ -224,12 +224,12 @@ export async function r2GetBuffer(key: string): Promise<Buffer | null> {
 
 /**
  * One-shot verification for the ops health check. Uses ListObjectsV2
- * (MaxKeys 1 — read-only, side-effect-free, works on empty buckets) instead
+ * (MaxKeys 1, read-only, side-effect-free, works on empty buckets) instead
  * of a HEAD probe, because HEAD returns 404 for BOTH "key missing" (healthy)
- * and "bucket missing" (broken) — which masked a mistyped R2_BUCKET as ok.
+ * and "bucket missing" (broken), which masked a mistyped R2_BUCKET as ok.
  *
  * Returns the S3 error code verbatim (codes are protocol constants, safe to
- * show; error MESSAGES are NOT — they can echo the access key id/signature).
+ * show; error MESSAGES are NOT, they can echo the access key id/signature).
  */
 export type R2ConnectionResult = {
   ok: boolean
@@ -237,7 +237,7 @@ export type R2ConnectionResult = {
   code: string
   /** Operator-facing hint naming the env var to fix. No secrets. */
   hint: string
-  /** Write probe result — read success alone does NOT prove PutObject works
+  /** Write probe result, read success alone does NOT prove PutObject works
    * (a read-only token lists fine and then kills every PDF import). */
   writeOk: boolean | null
   /** Shape of the pasted R2_ACCOUNT_ID (never its value). */
@@ -254,7 +254,7 @@ export async function r2ConnectionCheck(): Promise<R2ConnectionResult> {
   } catch (e) {
     return { ...interpretR2Error(e, shape, false), writeOk: null, accountId: shape }
   }
-  // Read works — now prove WRITE, the permission the PDF-import path needs
+  // Read works, now prove WRITE, the permission the PDF-import path needs
   // (browser uploads are presigned; server-side putBuffer is not).
   let writeOk = true
   let writeHint = ''
@@ -266,7 +266,7 @@ export async function r2ConnectionCheck(): Promise<R2ConnectionResult> {
   } catch (e) {
     writeOk = false
     const interpreted = interpretR2Error(e, shape, true)
-    writeHint = `write probe failed (${interpreted.code}) — ${interpreted.hint}`
+    writeHint = `write probe failed (${interpreted.code}), ${interpreted.hint}`
   }
   return {
     ok: writeOk,
@@ -277,7 +277,7 @@ export async function r2ConnectionCheck(): Promise<R2ConnectionResult> {
   }
 }
 
-/** Map one S3/SDK error to a public-safe { code, hint } (never the message —
+/** Map one S3/SDK error to a public-safe { code, hint } (never the message
  * SDK messages can echo credentials; codes are protocol constants). */
 function interpretR2Error(
   e: unknown,
@@ -299,7 +299,7 @@ function interpretR2Error(
       ok: false,
       code,
       hint:
-        'R2_SECRET_ACCESS_KEY is wrong — re-copy the "Secret Access Key" shown at token creation (NOT the long eyJ… "Token value"; the secret is only shown once)',
+        'R2_SECRET_ACCESS_KEY is wrong, re-copy the "Secret Access Key" shown at token creation (NOT the long eyJ… "Token value"; the secret is only shown once)',
     }
   }
   if (code === 'InvalidAccessKeyId') {
@@ -307,7 +307,7 @@ function interpretR2Error(
       ok: false,
       code,
       hint:
-        'R2_ACCESS_KEY_ID does not exist for this account — re-copy the S3-style "Access Key ID" from Manage R2 API Tokens. (Both the Account ID and the Access Key ID are 32-hex strings — make sure they are not swapped.)',
+        'R2_ACCESS_KEY_ID does not exist for this account, re-copy the S3-style "Access Key ID" from Manage R2 API Tokens. (Both the Account ID and the Access Key ID are 32-hex strings, make sure they are not swapped.)',
     }
   }
   if (code === 'AccessDenied' || status === 403) {
@@ -315,15 +315,15 @@ function interpretR2Error(
       ok: false,
       code,
       hint: wasWrite
-        ? 'token can read but is DENIED writes — re-create the R2 API token with "Object Read & Write" scoped to this bucket (a read-only token passes the list check and still breaks every PDF import)'
-        : 'token valid but denied on this bucket — the API token needs "Object Read & Write" scoped to (at least) this bucket',
+        ? 'token can read but is DENIED writes, re-create the R2 API token with "Object Read & Write" scoped to this bucket (a read-only token passes the list check and still breaks every PDF import)'
+        : 'token valid but denied on this bucket, the API token needs "Object Read & Write" scoped to (at least) this bucket',
     }
   }
   if (code === 'NoSuchBucket' || status === 404) {
     return {
       ok: false,
       code,
-      hint: 'R2_BUCKET does not match an existing bucket — check exact name and case (bucket ids and account ids are not bucket names)',
+      hint: 'R2_BUCKET does not match an existing bucket, check exact name and case (bucket ids and account ids are not bucket names)',
     }
   }
   if (
@@ -341,13 +341,13 @@ function interpretR2Error(
       ok: false,
       code,
       hint: !shape.hex32
-        ? 'R2_ACCOUNT_ID is not a 32-hex Account ID after normalising — open dash.cloudflare.com → R2 → Account details and paste the 32-character hex Account ID (not the endpoint URL, not a token)'
+        ? 'R2_ACCOUNT_ID is not a 32-hex Account ID after normalising, open dash.cloudflare.com → R2 → Account details and paste the 32-character hex Account ID (not the endpoint URL, not a token)'
         : shape.extracted
-          ? 'endpoint still unresolvable although a 32-hex id was found and extracted — the extracted id may be the Access Key ID by mistake, or the Account ID itself is wrong'
-          : 'endpoint unresolvable with a valid-format 32-hex id — verify the Account ID in dash.cloudflare.com → R2 → Account details matches, then redeploy',
+          ? 'endpoint still unresolvable although a 32-hex id was found and extracted, the extracted id may be the Access Key ID by mistake, or the Account ID itself is wrong'
+          : 'endpoint unresolvable with a valid-format 32-hex id, verify the Account ID in dash.cloudflare.com → R2 → Account details matches, then redeploy',
     }
   }
-  return { ok: false, code, hint: `unexpected S3 error — verify all four R2_* values (status ${status ?? 'n/a'})` }
+  return { ok: false, code, hint: `unexpected S3 error, verify all four R2_* values (status ${status ?? 'n/a'})` }
 }
 
 // ── Backend-agnostic helpers ─────────────────────────────────────────────
@@ -375,7 +375,7 @@ export async function putBuffer(
     const blob = await put(fileName, buffer, { access: 'public', addRandomSuffix: true, contentType })
     return blob.url
   }
-  // disk — legacy layout: uploads/<documentId>.pdf
+  // disk, legacy layout: uploads/<documentId>.pdf
   const { promises: fs } = await import('fs')
   const path = await import('path')
   const uploadDir = path.join(process.cwd(), 'uploads')
@@ -386,7 +386,7 @@ export async function putBuffer(
 }
 
 /**
- * Delete a stored file behind any storage reference. Failures never throw —
+ * Delete a stored file behind any storage reference. Failures never throw
  * a storage outage must not block a document delete (the DB row is the
  * source of truth; orphaned bytes are tolerable, stuck UI is not).
  */

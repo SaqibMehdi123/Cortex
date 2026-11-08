@@ -1,4 +1,4 @@
-// Apply Agent — CV text → structured CandidateProfile fields (1 LLM call).
+// Apply Agent, CV text → structured CandidateProfile fields (1 LLM call).
 // Grounding rule: the parser may ONLY extract what the CV says. It never
 // invents employers, dates or skills; fields it cannot find stay null.
 
@@ -6,7 +6,7 @@ import { aiChatCompletion } from '@/lib/ai'
 import { extractJson } from '@/lib/agent/json'
 import type { ParsedCV } from '@/lib/agent/types'
 
-const MAX_CV_CHARS = 24_000 // ~6k tokens of CV text — far more than any real CV
+const MAX_CV_CHARS = 24_000 // ~6k tokens of CV text, far more than any real CV
 
 export class CvParseError extends Error {
   constructor(message: string) {
@@ -19,7 +19,7 @@ export class CvParseError extends Error {
 export async function parseCvText(rawText: string): Promise<ParsedCV> {
   const text = rawText.replace(/\u0000/g, '').trim()
   if (text.length < 80) {
-    throw new CvParseError('Could not read enough text from this file — if it is a scan, export a text-based PDF and try again.')
+    throw new CvParseError('Could not read enough text from this file, if it is a scan, export a text-based PDF and try again.')
   }
   const clipped = text.length > MAX_CV_CHARS ? text.slice(0, MAX_CV_CHARS) : text
 
@@ -27,16 +27,16 @@ export async function parseCvText(rawText: string): Promise<ParsedCV> {
     messages: [
       {
         role: 'system',
-        content: `You are a precise CV/resume parser. Extract ONLY what the CV explicitly states — never invent or guess. Output STRICT JSON, no prose, matching this TypeScript type:
+        content: `You are a precise CV/resume parser. Extract ONLY what the CV explicitly states, never invent or guess. Output STRICT JSON, no prose, matching this TypeScript type:
 {
-  "headline": string | null,          // ≤12 words, e.g. "Final-year CS student — full-stack developer"
-  "summary": string | null,           // ≤2 sentences
-  "skills": string[],                 // concrete tools/languages/frameworks, max 24, most relevant first
-  "experience": [{ "company": string, "title": string, "start": string|null, "end": string|null, "current": boolean, "location": string|null, "bullets": string[] }],  // max 6 roles, bullets ≤3 each, verbatim-ish
+  "headline": string | null,         // ≤12 words, e.g. "Final-year CS student, full-stack developer"
+  "summary": string | null,          // ≤2 sentences
+  "skills": string[],                // concrete tools/languages/frameworks, max 24, most relevant first
+  "experience": [{ "company": string, "title": string, "start": string|null, "end": string|null, "current": boolean, "location": string|null, "bullets": string[] }], // max 6 roles, bullets ≤3 each, verbatim-ish
   "education": [{ "school": string, "degree": string|null, "field": string|null, "start": string|null, "end": string|null, "grade": string|null }],
   "links": { "linkedin": string|null, "github": string|null, "portfolio": string|null },
   "phone": string | null,
-  "location": string | null,          // current city/country
+  "location": string | null,         // current city/country
   "workAuth": string | null           // only if stated (citizenship / sponsorship note)
 }
 Dates: keep the CV's own format ("2024-06", "Jun 2024", "2024"). Use null for anything absent. Output the JSON object only.`,
@@ -50,7 +50,7 @@ Dates: keep the CV's own format ("2024-06", "Jun 2024", "2024"). Use null for an
   const raw = completion.choices[0]?.message?.content ?? ''
   const parsed = extractJson<ParsedCV>(raw)
   if (!parsed || typeof parsed !== 'object') {
-    throw new CvParseError('The parser returned an unreadable result — please try again.')
+    throw new CvParseError('The parser returned an unreadable result, please try again.')
   }
   return sanitizeParsedCv(parsed)
 }
@@ -62,7 +62,7 @@ export function sanitizeParsedCv(input: ParsedCV): ParsedCV {
     const t = v.trim()
     return t ? t.slice(0, max) : null
   }
-  // URL-shaped fields: only http(s) survives — the confirmation card renders
+  // URL-shaped fields: only http(s) survives, the confirmation card renders
   // these as anchors, so scheme allow-listing here is the XSS gate.
   const safeLink = (v: unknown): string | null => {
     const t = str(v, 300)
@@ -117,7 +117,7 @@ export function sanitizeParsedCv(input: ParsedCV): ParsedCV {
     education,
     links: {
       // CV links come out of an LLM reading user-supplied (possibly
-      // third-party) documents — keep only plain http(s) URLs so nothing
+      // third-party) documents, keep only plain http(s) URLs so nothing
       // javascript:-shaped ever reaches the confirmation card's anchors.
       linkedin: safeLink(input.links?.linkedin),
       github: safeLink(input.links?.github),

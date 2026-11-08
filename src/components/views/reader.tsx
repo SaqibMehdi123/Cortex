@@ -22,7 +22,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { useToast } from '@/hooks/use-toast'
 import { ToastAction } from '@/components/ui/toast'
-import { cn } from '@/lib/utils'
+import { cleanAiDashes, cn } from '@/lib/utils'
 import { splitCitationParts } from '@/lib/citations'
 import { previewLabels, type Grade } from '@/lib/sm2'
 import { docRetention, dueLabel } from '@/lib/checkpoints'
@@ -45,7 +45,7 @@ type PanelTab = 'summary' | 'highlights' | 'memory'
 // ─── Assistant answer with live citation chips ──────────────────────
 // [n] markers in the markdown become buttons that land the reader on the
 // cited page (PDF) or passage (text). The Sources list under the answer
-// shows each quoted passage with a page badge — every row is clickable too.
+// shows each quoted passage with a page badge, every row is clickable too.
 function CitedAnswer({
   content,
   citations,
@@ -57,13 +57,14 @@ function CitedAnswer({
 }) {
   const mdClass =
     'space-y-2 text-sm leading-relaxed [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_li]:ml-4 [&_li]:list-disc [&_ol]:ml-4 [&_ol]:list-decimal [&_p]:mb-2 [&_strong]:font-semibold [&_ul]:ml-4 [&_ul]:list-disc'
+  const text = cleanAiDashes(content) // legacy AI rows still carry dash characters
 
   if (!citations?.length) {
-    return <div className={mdClass}><ReactMarkdown>{content}</ReactMarkdown></div>
+    return <div className={mdClass}><ReactMarkdown>{text}</ReactMarkdown></div>
   }
 
   // split content around citation markers (single [2] or combined [1, 3])
-  const parts = splitCitationParts(content, citations)
+  const parts = splitCitationParts(text, citations)
 
   return (
     <div className={mdClass}>
@@ -93,7 +94,7 @@ function CitedAnswer({
           >
             <span className="mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[9px] font-bold text-primary">{c.n}</span>
             <span className="min-w-0 flex-1">
-              <span className="block break-words text-[11px] leading-snug text-muted-foreground transition-colors [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [overflow:hidden] group-hover:text-foreground">{c.label}</span>
+              <span className="block break-words text-[11px] leading-snug text-muted-foreground transition-colors [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [overflow:hidden] group-hover:text-foreground">{cleanAiDashes(c.label)}</span>
               {c.page ? (
                 <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-px text-[9px] font-semibold text-primary">
                   <FaFileLines className="h-2.5 w-2.5" /> Page {c.page}
@@ -108,9 +109,9 @@ function CitedAnswer({
   )
 }
 
-// ─── Reader — opens INSIDE the app shell as a section ────────────────
+// ─── Reader, opens INSIDE the app shell as a section ────────────────
 // PDFs render through a pdf.js canvas viewer (mobile browsers don't render
-// PDFs inside iframes — this works identically everywhere, original layout,
+// PDFs inside iframes, this works identically everywhere, original layout,
 // images and fonts preserved); text documents use the comfortable
 // reading column. The canvas owns the FULL width: AI chat lives ONLY in the
 // floating popup (every Copilot icon toggles it, FaWandMagicSparkles ⇄ cross), while
@@ -145,7 +146,7 @@ export function ReaderView() {
   const [flashcardBusy, setFlashcardBusy] = useState(false)
   const [manualProgress, setManualProgress] = useState(0)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  // Inline editing of the document's title + text — only for documents whose
+  // Inline editing of the document's title + text, only for documents whose
   // body is user-typed/pasted text (not uploaded PDFs, not URL imports).
   const [editing, setEditing] = useState(false)
   const [editTitle, setEditTitle] = useState('')
@@ -156,7 +157,7 @@ export function ReaderView() {
   // unsaved-work guard: title/body differ from the stored doc
   const editDirty = !!doc && (editBody !== (doc.content ?? '') || editTitle.trim() !== doc.title)
 
-  // shared by Cancel and the header Back button — first click warns, second exits
+  // shared by Cancel and the header Back button, first click warns, second exits
   function exitEditMode(force = false) {
     if (editDirty && !force && !editDiscardArmed) {
       setEditDiscardArmed(true)
@@ -191,12 +192,12 @@ export function ReaderView() {
   // popup, driven by the shared `readerChatOpen` store flag: with a book open
   // the app-level Copilot icons open THIS instead of the right dock, and the
   // fullscreen overlay carries its own toggle (app chrome is covered there).
-  // The popup reuses the rail's chat body — one conversation, every host.
+  // The popup reuses the rail's chat body, one conversation, every host.
   const [pdfFullscreen, setPdfFullscreen] = useState(false)
   const readerChatOpen = useUI((s) => s.readerChatOpen)
   // focus enters the AI popup when it opens (SR users hear "AI chat" instead
   // of silence) and returns to the toggle that opened it on close. It stays
-  // NON-modal on purpose — Tab may still leave into the PDF for selection.
+  // NON-modal on purpose, Tab may still leave into the PDF for selection.
   const aiChatRef = useRef<HTMLDivElement>(null)
   const aiChatReturnFocus = useRef<HTMLElement | null>(null)
   useEffect(() => {
@@ -209,7 +210,7 @@ export function ReaderView() {
     }
   }, [readerChatOpen])
   const setReaderChatOpen = useUI((s) => s.setReaderChatOpen)
-  // The floating vertical icon stack (app shell) hosts the mindmap entry —
+  // The floating vertical icon stack (app shell) hosts the mindmap entry
   // it flips this one-shot store flag; the mounted reader opens the dialog.
   const readerMindmapTrigger = useUI((s) => s.readerMindmapOpen)
   const setReaderMindmapOpen = useUI((s) => s.setReaderMindmapOpen)
@@ -223,7 +224,7 @@ export function ReaderView() {
   const isPdf = !!doc?.filePath
   // Editable = a text document the user created by pasting (no stored PDF
   // file, no URL source). Covers the Text import option and legacy manual
-  // entries (empty bodies — editing is also how they get their content).
+  // entries (empty bodies, editing is also how they get their content).
   const canEdit = !!doc && !isPdf && !doc.source && !editing
 
   // Load document + chat
@@ -292,7 +293,7 @@ export function ReaderView() {
     }
   }, [readerDocId, doc])
 
-  // Scroll-driven progress (text mode only — page-based PDF scroll is tracked by the pdf.js viewer)
+  // Scroll-driven progress (text mode only, page-based PDF scroll is tracked by the pdf.js viewer)
   const onScroll = useCallback(() => {
     if (mode !== 'text' || editing) return // the edit form is not a reading position
     const el = scrollRef.current
@@ -326,7 +327,7 @@ export function ReaderView() {
     if (!id) return
     const total = doc?.pageCount ?? 0
     const raw = total > 0 ? Math.round((page / total) * 100) : null
-    // progress only ever rises — re-reading an earlier page must not
+    // progress only ever rises, re-reading an earlier page must not
     // regress the saved progress (local state or the DB)
     const pct = raw === null ? null : Math.min(100, Math.max(doc?.progress ?? 0, raw))
     try { localStorage.setItem(readerPageKey(id), String(page)) } catch { /* ignore */ }
@@ -344,7 +345,7 @@ export function ReaderView() {
 
   // ── Citation jumps ────────────────────────────────────────────────
   // Jump the PDF viewer to a page. Covers both paths: a fresh mount (mode
-  // switch — the mount resume effect re-reads initialPdfPageRef) and the
+  // switch, the mount resume effect re-reads initialPdfPageRef) and the
   // already-mounted viewer (jump nonce scrolls in place).
   const applyPdfJump = useCallback(
     (page: number) => {
@@ -352,7 +353,7 @@ export function ReaderView() {
       jumpNonce.current += 1
       setPdfJump({ page, nonce: jumpNonce.current })
       setMode((m) => (m !== 'original' ? 'original' : m))
-      // A deliberate jump IS the new reading position — record it here. The
+      // A deliberate jump IS the new reading position, record it here. The
       // viewer suppresses onPageChange around its own resume/settle, so a
       // jump that lands via a fresh mount would otherwise never be saved
       // and a reload would fall back to the stale pre-jump page.
@@ -408,7 +409,7 @@ export function ReaderView() {
     async (c: Citation) => {
       if (!doc) return
       if (c.documentId && c.documentId !== doc.id) {
-        openReader(c.documentId) // cited a different document — open it
+        openReader(c.documentId) // cited a different document, open it
         return
       }
       if (isPdf) {
@@ -418,13 +419,19 @@ export function ReaderView() {
         setPanelOpen(false)
         const raw = (c.label ?? '').replace(/…$/, '').trim()
         if (raw.length >= 12 && viewerRef.current) {
-          // Copilot labels carry a "Title — passage" prefix — try the raw
-          // label first, then just the passage part
+          // Copilot labels carry a "Title, passage" prefix, try the raw
+          // label first, then just the passage part. Older labels used a
+          // dash separator, so fall back to that too.
           let found = await viewerRef.current.locate(raw, estimate ?? undefined).catch(() => null)
-          if (!found && raw.includes(' — ')) {
-            found = await viewerRef.current
-              .locate(raw.slice(raw.indexOf(' — ') + 3), estimate ?? undefined)
-              .catch(() => null)
+          if (!found) {
+            const comma = raw.indexOf(', ')
+            const dash = raw.indexOf('\u2014') // legacy "Title \u2014 passage" labels
+            const splitAt = comma > -1 ? comma + 2 : dash > -1 ? dash + 1 : -1
+            if (splitAt > -1 && splitAt < raw.length - 8) {
+              found = await viewerRef.current
+                .locate(raw.slice(splitAt).trimStart(), estimate ?? undefined)
+                .catch(() => null)
+            }
           }
           if (found && found !== estimate) applyPdfJump(found)
         }
@@ -438,7 +445,7 @@ export function ReaderView() {
     [doc, isPdf, openReader, applyPdfJump, estimateCitePage, scrollToTextOffset]
   )
 
-  // Copilot handed us a citation jump (open the book straight at page N) —
+  // Copilot handed us a citation jump (open the book straight at page N)
   // consume it once the document is loaded. The viewer's jump effect replays
   // once `pdf` is ready, so this works even while the file is still loading.
   useEffect(() => {
@@ -449,14 +456,14 @@ export function ReaderView() {
 
   // ── Minimal AI popup (reader mode) ─────────────────────────────
   // The viewer reports fullscreen transitions. The popup itself is store-
-  // driven and survives the normal ↔ fullscreen swap — same conversation,
+  // driven and survives the normal ↔ fullscreen swap, same conversation,
   // only the anchor point changes.
   const handlePdfFullscreen = useCallback((fs: boolean) => {
     setPdfFullscreen(fs)
   }, [])
 
   // Esc while fullscreen: first press minimizes the AI popup (consumed), a
-  // second press actually leaves fullscreen — handled by the viewer's guard
+  // second press actually leaves fullscreen, handled by the viewer's guard
   const fsEscapeGuard = useCallback(() => {
     if (!useUI.getState().readerChatOpen) return false
     useUI.getState().setReaderChatOpen(false)
@@ -569,7 +576,7 @@ export function ReaderView() {
               try {
                 await api.patch(`/api/documents/${doc.id}`, { content: v })
                 setDoc({ ...doc, content: v })
-                toast({ title: 'Text saved — highlighting & AI are ready' })
+                toast({ title: 'Text saved, highlighting & AI are ready' })
               } catch {
                 toast({ title: 'Could not save the pasted text', variant: 'destructive' })
               } finally {
@@ -587,7 +594,7 @@ export function ReaderView() {
     }
 
     const paragraphs = doc.content.split(/\n{1,}/)
-    // char offset of every rendered paragraph — lets a citation click scroll
+    // char offset of every rendered paragraph, lets a citation click scroll
     // the text column to the exact cited passage
     const starts: number[] = []
     let cursor = 0
@@ -693,7 +700,7 @@ export function ReaderView() {
     setFlashcardBusy(true)
     try {
       await api.post('/api/flashcards', { generate: true, highlightId: target })
-      toast({ title: 'Flashcard created — see Flashcards' })
+      toast({ title: 'Flashcard created, see Flashcards' })
     } catch {
       toast({ title: 'Flashcard generation failed', variant: 'destructive' })
     } finally {
@@ -708,7 +715,7 @@ export function ReaderView() {
       if (mindmapChoice === '__new') {
         const res = await api.post<{ existing?: boolean }>('/api/mindmaps/generate', { documentId: doc.id })
         if (res.existing) {
-          // server refused to duplicate — this document already has its mindmap
+          // server refused to duplicate, this document already has its mindmap
           toast({ title: 'Mindmap already exists' })
         } else {
           toast({ title: 'Mindmap generated', description: 'Open Mindmaps to explore it.' })
@@ -837,7 +844,7 @@ export function ReaderView() {
       setMem(r.checkpoints)
       setMemLoaded(true)
       setMemReviewing(false)
-      toast({ title: `${r.checkpoints.length} memory checkpoints ready — first refresh tomorrow` })
+      toast({ title: `${r.checkpoints.length} memory checkpoints ready, first refresh tomorrow` })
     } catch (e) {
       toast({ title: e instanceof Error ? e.message : 'Could not build checkpoints', variant: 'destructive' })
     } finally {
@@ -868,7 +875,7 @@ export function ReaderView() {
         <div className="space-y-3">
           {messages.length === 0 && (
             <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">Ask anything — answers cite the document.</p>
+              <p className="text-sm text-muted-foreground">Ask anything, answers cite the document.</p>
               {['Summarize the key argument', 'What methodology was used?', 'Explain the hardest concept simply'].map((s) => (
                 <button key={s} onClick={() => sendAI(s)} className="block w-full rounded-lg border bg-card px-3 py-2 text-left text-xs transition-colors hover:bg-muted">
                   {s}
@@ -919,7 +926,7 @@ export function ReaderView() {
   )
 
   // ── Document panel content (Summary + Highlights) ──
-  // Opened on demand from the header button — one sheet for every
+  // Opened on demand from the header button, one sheet for every
   // breakpoint. Chat is deliberately NOT here: it lives only in the popup.
   const panelBody = (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -948,9 +955,9 @@ export function ReaderView() {
                 </Button>
               </div>
               {doc?.summary ? (
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{doc.summary}</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{cleanAiDashes(doc.summary)}</p>
               ) : (
-                <p className="mt-2 text-sm text-muted-foreground">{doc?.content ? 'No summary yet — generate one from the extracted text.' : 'This document has no extracted text, so it cannot be summarized.'}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{doc?.content ? 'No summary yet, generate one from the extracted text.' : 'This document has no extracted text, so it cannot be summarized.'}</p>
               )}
               {takeaways.length > 0 && (
                 <ul className="mt-3 space-y-1.5">
@@ -974,7 +981,7 @@ export function ReaderView() {
                 />
                 <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{manualProgress}%</span>
               </div>
-              <p className="text-xs text-muted-foreground">{isPdf ? 'Tracks automatically from the page you are on — or set it here.' : 'Also advances automatically while you scroll.'}</p>
+              <p className="text-xs text-muted-foreground">{isPdf ? 'Tracks automatically from the page you are on, or set it here.' : 'Also advances automatically while you scroll.'}</p>
             </section>
 
             <section className="space-y-2 border-t pt-4">
@@ -998,10 +1005,10 @@ export function ReaderView() {
               <p className="text-sm text-muted-foreground">
                 {isPdf && mode === 'original' ? (
                   <>
-                    Switch to <button onClick={() => setMode('text')} className="font-semibold underline underline-offset-2">Text mode</button>, select any passage and pick a color — highlights show up here.
+                    Switch to <button onClick={() => setMode('text')} className="font-semibold underline underline-offset-2">Text mode</button>, select any passage and pick a color, highlights show up here.
                   </>
                 ) : (
-                  'Select any passage in the text and pick a color — highlights show up here.'
+                  'Select any passage in the text and pick a color, highlights show up here.'
                 )}
               </p>
             ) : (
@@ -1017,7 +1024,7 @@ export function ReaderView() {
                     <p className="min-w-0 flex-1 text-xs leading-relaxed text-foreground/90 line-clamp-4">{h.text}</p>
                     <button
                       onClick={async () => {
-                        // optimistic removal + Undo toast — highlights are small,
+                        // optimistic removal + Undo toast, highlights are small,
                         // an undo beats a confirm dialog here
                         const snapshot = doc!
                         setDoc({ ...doc!, highlights: doc!.highlights.filter((x) => x.id !== h.id) })
@@ -1074,7 +1081,7 @@ export function ReaderView() {
           </div>
         </TabsContent>
 
-        {/* Memory — the Retention Engine: the document itself comes back to
+        {/* Memory, the Retention Engine: the document itself comes back to
             you on an SM-2 schedule, one question at a time */}
         <TabsContent value="memory" className="mt-0 min-h-0 flex-1 overflow-y-auto scroll-thin data-[state=inactive]:hidden">
           <div className="space-y-3 px-4 py-4">
@@ -1085,7 +1092,7 @@ export function ReaderView() {
             ) : !mem || mem.length === 0 ? (
               <div className="space-y-3">
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  Memory checkpoints make this document come back to you on a schedule: Cortex picks the 3–5 passages that carry the argument and writes one question for each. On the due day you get a 90-second refresh — one passage, one question — instead of re-reading the whole thing.
+                  Memory checkpoints make this document come back to you on a schedule: Cortex picks the 3-5 passages that carry the argument and writes one question for each. On the due day you get a 90-second refresh (one passage, one question) instead of re-reading the whole thing.
                 </p>
                 <Button size="sm" className="h-8 gap-1.5 text-xs" disabled={memBusy || (!doc?.content && (doc?.highlights.length ?? 0) === 0)} onClick={generateCheckpoints}>
                   {memBusy ? <FaSpinner className="h-3.5 w-3.5 animate-spin" /> : <FaBrain className="h-3.5 w-3.5" />}
@@ -1160,10 +1167,10 @@ export function ReaderView() {
                 </div>
                 {dueCheckpoints.length > 0 ? (
                   <Button size="sm" className="h-8 w-full gap-1.5 text-xs" onClick={() => { setMemReviewing(true); setMemRevealed(false) }}>
-                    <FaBrain className="h-3.5 w-3.5" /> Refresh memory — {dueCheckpoints.length} due
+                    <FaBrain className="h-3.5 w-3.5" /> Refresh memory, {dueCheckpoints.length} due
                   </Button>
                 ) : (
-                  <p className="text-xs text-muted-foreground">Nothing due right now{nextMemDue ? ` — next refresh ${dueLabel(nextMemDue)}` : ''}.</p>
+                  <p className="text-xs text-muted-foreground">Nothing due right now{nextMemDue ? `, next refresh ${dueLabel(nextMemDue)}` : ''}.</p>
                 )}
                 {mem.map((c) => {
                   const overdue = new Date(c.dueAt).getTime() <= Date.now()
@@ -1194,7 +1201,7 @@ export function ReaderView() {
 
       {/* ── Reader header ── */}
       <header className="flex flex-wrap items-center gap-2 border-b pb-2.5">
-        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={closeReaderGuarded} aria-label={editing && editDirty ? 'Unsaved changes — click again to go back' : 'Back to library'} title={editing && editDirty ? 'Unsaved changes — click again to leave' : 'Back to library'}>
+        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={closeReaderGuarded} aria-label={editing && editDirty ? 'Unsaved changes, click again to go back' : 'Back to library'} title={editing && editDirty ? 'Unsaved changes, click again to leave' : 'Back to library'}>
           <FaArrowLeft className={cn('h-4.5 w-4.5', editing && editDirty && editDiscardArmed && 'text-danger')} />
         </Button>
         <div className="min-w-0 flex-1">
@@ -1257,11 +1264,11 @@ export function ReaderView() {
 
       {/* ── Canvas ── */}
       <div className="flex min-h-0 flex-1 gap-0 pt-3">
-        {/* The reading canvas owns the FULL width — the old side rail (with
+        {/* The reading canvas owns the FULL width, the old side rail (with
             its always-visible mini chat) is gone; AI chat lives only in the
             floating popup. The canvas still stretches 48px lower (into main's
             bottom padding) so it uses the space the floating Quick capture /
-            Copilot buttons would otherwise occupy — those buttons only float
+            Copilot buttons would otherwise occupy, those buttons only float
             over the canvas corner, so the extra height stays overlap-free. */}
         <div className="flex min-w-0 flex-1 flex-col lg:-mb-12">
           {loading ? (
@@ -1271,10 +1278,10 @@ export function ReaderView() {
               ))}
             </div>
           ) : isPdf && mode === 'original' ? (
-            /* Embedded pdf.js viewer — canvas rendering works on every browser
+            /* Embedded pdf.js viewer, canvas rendering works on every browser
                (mobile ones don't render PDFs in iframes). On phones the card
                stretches 56px into main's bottom padding (down to just above the
-               tab bar) so the canvas fills the screen — the floating stack only
+               tab bar) so the canvas fills the screen, the floating stack only
                overlays its corner, same trade the desktop layout already makes. */
             <div className="-mb-14 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-muted/40 shadow-soft lg:mb-0">
               <div className="flex items-center gap-2 border-b bg-background/95 px-3 py-2">
@@ -1287,7 +1294,7 @@ export function ReaderView() {
                   <FaDownload className="h-3 w-3" /> Save
                 </a>
               </div>
-              {/* pdf.js canvas pages — zoom, page nav, lazy render; resumes at the last page read;
+              {/* pdf.js canvas pages, zoom, page nav, lazy render; resumes at the last page read;
                   citation clicks jump here via the imperative handle */}
               <PdfCanvasViewer
                 ref={viewerRef}
@@ -1304,7 +1311,7 @@ export function ReaderView() {
             <div ref={scrollRef} onScroll={onScroll} className="scroll-thin min-h-0 flex-1 overflow-y-auto pr-1">
               <div className="mx-auto max-w-[680px] px-1 py-4 sm:px-2">
                 {editing ? (
-                  /* Edit form — replaces the reading column until saved/cancelled */
+                  /* Edit form, replaces the reading column until saved/cancelled */
                   <div className="space-y-3">
                     <Input
                       value={editTitle}
@@ -1345,7 +1352,7 @@ export function ReaderView() {
                     <div ref={contentRef} className="reading-prose">
                       {doc && renderContent()}
                     </div>
-                    {/* End cap — centered, quietly decorated (the old left-aligned
+                    {/* End cap, centered, quietly decorated (the old left-aligned
                         "end of document" line is gone) */}
                     <div className="mt-8 flex flex-col items-center gap-3 text-muted-foreground">
                       <span className="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.22em]">
@@ -1405,7 +1412,7 @@ export function ReaderView() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Document panel sheet — summary + highlights on demand (all
+      {/* Document panel sheet, summary + highlights on demand (all
           breakpoints). Chat is NOT here: only the AI popup shows chat. */}
       <Sheet open={panelOpen} onOpenChange={setPanelOpen}>
         <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-[400px]">
@@ -1418,8 +1425,8 @@ export function ReaderView() {
 
       {/* ── Minimal AI chat popup (book open) ──
           Opens ONLY from a Copilot icon click: the app-level Copilot icons
-          (mobile + desktop) toggle `readerChatOpen` while a book is open —
-          Sparkles opens the popup, the cross minimizes it — so the right-side
+          (mobile + desktop) toggle `readerChatOpen` while a book is open
+          Sparkles opens the popup, the cross minimizes it, so the right-side
           dock / full-screen sheet never fights the reader. One conversation
           everywhere (shared chatBody) and citation chips jump the pages
           behind it. The wrapper is pointer-events-none so the PDF underneath
@@ -1463,7 +1470,7 @@ export function ReaderView() {
         document.body
       )}
 
-      {/* Fullscreen Copilot toggle — the app-level icons are covered by the
+      {/* Fullscreen Copilot toggle, the app-level icons are covered by the
           immersive overlay, so fullscreen carries its own (same FaWandMagicSparkles
           icon): click opens the popup, the cross minimizes it */}
       {pdfFullscreen && doc && createPortal(

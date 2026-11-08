@@ -9,7 +9,7 @@ import type {
 } from "@/components/ui/toast"
 
 // 3 (not 1): toasts are the app's only feedback channel, and Undo actions
-// ride on them — a single-slot queue meant any follow-up toast (a save
+// ride on them, a single-slot queue meant any follow-up toast (a save
 // confirmation, a sync notice) instantly erased an Undo the user was
 // about to click.
 const TOAST_LIMIT = 3

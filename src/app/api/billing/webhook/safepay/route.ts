@@ -3,33 +3,33 @@ import crypto from 'node:crypto'
 import { db } from '@/lib/db'
 import { sendReceiptEmail } from '@/lib/receipt'
 
-// POST /api/billing/webhook/safepay — Safepay → Cortex (Pakistan payments).
+// POST /api/billing/webhook/safepay, Safepay → Cortex (Pakistan payments).
 //
 // Setup (once, in the Safepay dashboard → Developers → Webhooks):
 //   URL    : https://cortex.scrutinies.dev/api/billing/webhook/safepay
-//   Secret : SAFEPAY_WEBHOOK_SECRET (Vercel env) — the webhook's signing key
+//   Secret : SAFEPAY_WEBHOOK_SECRET (Vercel env), the webhook's signing key
 //
 // Safepay signs its webhook payloads with an HMAC over a concatenation of the
 // payload fields (t + tracker). The exact canonical string is documented in
-// YOUR dashboard's developer section and has changed between API revisions —
+// YOUR dashboard's developer section and has changed between API revisions
 // verify it once there (or capture one sandbox webhook and compare) before
 // switching SAFEPAY_MODE to live. Until then the verification below uses the
 // documented `hash = HMAC-SHA256(secret, `${t}.${tracker}`)` shape; a mismatch
-// is logged loudly but DOES NOT upgrade anyone — fail-closed.
+// is logged loudly but DOES NOT upgrade anyone, fail-closed.
 //
 // Success path: mark the Payment row paid and extend the user's plan from
-// the current expiry — by 31 days for monthly trackers, 365 days for annual
+// the current expiry, by 31 days for monthly trackers, 365 days for annual
 // ones (the checkout embeds a "-y-" marker in the tracker for annual:
 // cortex-<id>-y-<ts>). Safepay local payments are typically one-off
 // purchases rather than auto-renewing subscriptions; re-subscription happens
 // when the buyer returns to /pricing.
 //
-// Replay hardening: the HMAC covers only (t, tracker) — every OTHER field
-// (status, amount, email) rides unsigned — and Safepay offers no per-webhook
+// Replay hardening: the HMAC covers only (t, tracker), every OTHER field
+// (status, amount, email) rides unsigned, and Safepay offers no per-webhook
 // idempotency key. Two compensating controls close the gap:
-//   1. freshness — a webhook whose t is > 5 min old is rejected, so a
+//   1. freshness, a webhook whose t is > 5 min old is rejected, so a
 //      captured payload cannot be replayed later;
-//   2. idempotency — a tracker whose Payment row is already 'paid' is never
+//   2. idempotency, a tracker whose Payment row is already 'paid' is never
 //      processed again, so even a within-window replay cannot stack extra
 //      Pro days on top of the first delivery.
 
@@ -50,7 +50,7 @@ interface SafepayWebhook {
 function verifySafepaySignature(payload: SafepayWebhook): boolean {
   const secret = (process.env.SAFEPAY_WEBHOOK_SECRET || '').trim()
   if (!secret) {
-    console.error('safepay webhook: SAFEPAY_WEBHOOK_SECRET is not set — refusing to process')
+    console.error('safepay webhook: SAFEPAY_WEBHOOK_SECRET is not set, refusing to process')
     return false
   }
   if (!payload.t || !payload.tracker || !payload.hash) return false
@@ -69,17 +69,17 @@ export async function POST(req: NextRequest) {
   }
 
   if (!verifySafepaySignature(payload)) {
-    console.error('safepay webhook: signature verification failed — payload ignored', { tracker: payload.tracker ?? null })
+    console.error('safepay webhook: signature verification failed, payload ignored', { tracker: payload.tracker ?? null })
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
   // Freshness window: t is Safepay's unix-seconds timestamp of the event. The
   // signed region is only (t, tracker), so anything older than 5 minutes is
-  // refused — a replayed (t, tracker, hash) triple from an observed webhook
+  // refused, a replayed (t, tracker, hash) triple from an observed webhook
   // stops working after the window closes.
   const ts = Number(payload.t)
   if (!Number.isFinite(ts) || Math.abs(Date.now() / 1000 - ts) > 300) {
-    console.error('safepay webhook: stale or invalid timestamp — payload ignored', { tracker: payload.tracker ?? null })
+    console.error('safepay webhook: stale or invalid timestamp, payload ignored', { tracker: payload.tracker ?? null })
     return NextResponse.json({ error: 'Stale webhook' }, { status: 400 })
   }
 
@@ -148,7 +148,7 @@ export async function POST(req: NextRequest) {
     })
 
     // Branded receipt to the buyer (fire after the plan is committed; a mail
-    // failure must never fail the webhook — it is logged inside the helper).
+    // failure must never fail the webhook, it is logged inside the helper).
     if (user?.email) {
       await sendReceiptEmail({
         to: user.email,

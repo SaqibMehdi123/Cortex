@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/notes — the signed-in user's quick-capture notes
+// GET /api/notes, the signed-in user's quick-capture notes
 export async function GET() {
   try {
     const user = await getSessionUser()

@@ -36,7 +36,7 @@ export default function Home() {
   // open). Manual rehydration keeps the SSR markup identical to the first
   // client render, so it runs in an effect after hydration.
   useEffect(() => {
-    // zustand's rehydrate() returns a thenable without .catch/.finally —
+    // zustand's rehydrate() returns a thenable without .catch/.finally
     // route it through a real promise first
     Promise.resolve()
       .then(() => useUI.persist.rehydrate())
@@ -44,7 +44,7 @@ export default function Home() {
       .finally(() => {
         // Shareable deep links: /app?view=career&tab=discover (or
         // ?view=library&tab=notes, ?view=news&tab=papers) land the user
-        // straight on the referenced section — and STAY in the URL now, so
+        // straight on the referenced section, and STAY in the URL now, so
         // Back/Forward work and the link can be re-sent.
         const p = new URLSearchParams(window.location.search)
         const deepView = p.get('view')
@@ -81,7 +81,7 @@ export default function Home() {
     const target = `${window.location.pathname}${qs ? `?${qs}` : ''}`
     const wasFirst = firstUrlSync.current
     firstUrlSync.current = false
-    // nothing to do (e.g. a deep link already in the URL) — but the flag still
+    // nothing to do (e.g. a deep link already in the URL), but the flag still
     // consumed, so the NEXT real change pushes instead of replacing
     if (`${window.location.pathname}${window.location.search}` === target) return
     if (wasFirst) window.history.replaceState({}, '', target)
@@ -110,29 +110,29 @@ export default function Home() {
   }, [])
 
   // Landing back from a payment provider's hosted checkout (success_url is
-  // set at checkout time). Without this the query param was simply ignored —
+  // set at checkout time). Without this the query param was simply ignored
   // the buyer landed on their last-viewed section with no confirmation at
   // all, and a cached plan status kept saying "Free" until a full reload.
   useEffect(() => {
     const billing = new URLSearchParams(window.location.search).get('billing')
     if (!billing) return
-    // the param has served its purpose — keep the URL clean on refresh
+    // the param has served its purpose, keep the URL clean on refresh
     window.history.replaceState({}, '', window.location.pathname)
     if (billing === 'success') {
       // the webhook flips the plan server-side; drop the cached "Free" so
       // Settings → Plan reflects the purchase on the very next look
       clearApiCache('/api/billing/status')
       toast({
-        title: 'Payment received — welcome to Pro',
+        title: 'Payment received, welcome to Pro',
         description: 'Your plan is being activated right now. Open Settings → Plan in a moment to confirm.',
       })
     } else if (billing === 'test') {
       toast({
-        title: 'Test checkout complete — no payment was taken',
+        title: 'Test checkout complete, no payment was taken',
         description: 'BILLING_TEST_MODE is still enabled on this deployment. Remove it in Vercel and redeploy to take real payments.',
       })
     } else if (billing === 'canceled') {
-      toast({ title: 'Checkout canceled', description: 'You were not charged — no plan changes were made.' })
+      toast({ title: 'Checkout canceled', description: 'You were not charged, no plan changes were made.' })
     }
   }, [toast])
 
@@ -147,7 +147,7 @@ export default function Home() {
         {readerDocId ? (
           <ReaderView />
         ) : !hydrated ? (
-          // one quiet frame while the persisted view restores — avoids
+          // one quiet frame while the persisted view restores, avoids
           // flashing the dashboard when the user was somewhere else
           <div className="flex min-h-[50vh] items-center justify-center">
             <span className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" aria-label="Loading" />

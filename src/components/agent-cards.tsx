@@ -3,7 +3,7 @@
 // Apply Agent structured cards rendered inside the chat dock. Every card is
 // interactive: the confirmation card saves corrections + confirms, the prefs
 // card PATCHes preferences straight from chips, the checklist drives the
-// draft state machine. Cards are self-contained — the server only persists
+// draft state machine. Cards are self-contained, the server only persists
 // state, the client drives the actions.
 
 import { useState } from 'react'
@@ -122,14 +122,14 @@ export function ProfileConfirmationCardView({
                 {card.experience.map((e, i) => (
                   <p key={i} className="text-xs leading-snug">
                     <span className="font-medium">{e.title}</span> · {e.company}
-                    {e.span && <span className="text-muted-foreground"> — {e.span}</span>}
+                    {e.span && <span className="text-muted-foreground">, {e.span}</span>}
                   </p>
                 ))}
               </div>
             )}
             {card.education.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                {card.education.map((e) => `${e.degree} — ${e.school}`).join(' · ')}
+                {card.education.map((e) => `${e.degree}, ${e.school}`).join(' · ')}
               </p>
             )}
             {(card.location || card.workAuth) && (
@@ -148,7 +148,7 @@ export function ProfileConfirmationCardView({
                 {Object.entries(card.links ?? {})
                   .filter(([, v]) => Boolean(v))
                   .map(([k, v]) => {
-                    // CV-parsed links pass through the LLM — render only
+                    // CV-parsed links pass through the LLM, render only
                     // plain http(s) URLs as anchors (a crafted CV could
                     // otherwise drop a javascript: link into the thread).
                     const href = safeExternalUrl(v)
@@ -212,7 +212,7 @@ export function PrefsPromptCardView({
     <div className="rounded-xl border bg-card p-3">
       <p className="text-sm font-semibold">Quick preferences</p>
       <p className="mt-0.5 text-[11px] text-muted-foreground">
-        Tap what fits — salary can be typed as a message (e.g. &ldquo;80k PKR&rdquo;), everything is editable later in Settings.
+        Tap what fits. Salary can be typed as a message (e.g. &ldquo;80k PKR&rdquo;); everything is editable later in Settings.
       </p>
       <div className="mt-2.5 space-y-2.5">
         {card.fields.map((f) => (
@@ -377,12 +377,12 @@ export function ChecklistCardView({
   return (
     <div className="rounded-xl border bg-card p-3">
       <p className="text-sm font-semibold">
-        Application checklist — {card.role} @ {card.company}
+        Application checklist, {card.role} @ {card.company}
       </p>
       {card.answered.length > 0 && (
         <details className="mt-2">
           <summary className="cursor-pointer text-[11px] font-medium text-muted-foreground">
-            {card.answered.length} answers ready from your profile — review
+            {card.answered.length} answers ready from your profile, review
           </summary>
           <div className="mt-1.5 space-y-1.5">
             {card.answered.map((a, i) => (
@@ -412,7 +412,7 @@ export function ChecklistCardView({
         </div>
       ) : (
         <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-success">
-          <FaCheck className="h-3.5 w-3.5" /> Everything answered — ready for approval
+          <FaCheck className="h-3.5 w-3.5" /> Everything answered, ready for approval
         </p>
       )}
       <label className="mt-3 flex items-center gap-2 text-xs">
@@ -435,7 +435,7 @@ export function ChecklistCardView({
           <>
             <Button size="sm" onClick={() => approve('manual')} disabled={busy !== null} className="sheen">
               {busy === 'approve' ? <FaSpinner className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FaCheck className="mr-1.5 h-3.5 w-3.5" />}
-              Approve — hand me the package
+              Approve and hand me the package
             </Button>
             {card.atsSupported && (
               <Button size="sm" variant="outline" onClick={() => approve('ats')} disabled={busy !== null}>
@@ -482,11 +482,11 @@ export function ApprovalCardView({ card, onDone }: { card: ApprovalCard; onDone?
   return (
     <div className="rounded-xl border bg-card p-3">
       <p className="text-sm font-semibold">
-        {phase === 'done' ? 'Submitted' : phase === 'handed_over' ? 'Package handed over' : 'Approve application'} — {card.role} @ {card.company}
+        {phase === 'done' ? 'Submitted' : phase === 'handed_over' ? 'Package handed over' : 'Approve application'}, {card.role} @ {card.company}
       </p>
       <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
         {card.answersCount} form answers · CV: {card.resumeLabel}
-        {card.coverLetter ? ' · cover letter attached' : ''} · I never invent answers — every line traces to your profile or what you typed.
+        {card.coverLetter ? ' · cover letter attached' : ''} · I never invent answers, every line traces to your profile or what you typed.
       </p>
 
       {phase === 'approval' && (
@@ -528,7 +528,7 @@ export function ApprovalCardView({ card, onDone }: { card: ApprovalCard; onDone?
 
       {phase === 'done' && (
         <p className="mt-2.5 border-t pt-2.5 text-xs text-success">
-          Pipeline updated to Applied — a follow-up task is set for next week.
+          Pipeline updated to Applied, a follow-up task is set for next week.
         </p>
       )}
     </div>

@@ -7,7 +7,7 @@
 //   2. What's the best match I haven't reacted to?               → career hero
 //   3. How much have I actually read this week?                  → reading ring
 //
-// Views stamp their visit on mount (markViewVisited) — the badge clears
+// Views stamp their visit on mount (markViewVisited), the badge clears
 // itself the moment you show up. The shared useApi cache means the sidebar,
 // the view heroes and the ring all read the SAME fetch; a window event
 // ('cortex:fresh') makes every mounted listener revalidate after a stamp.
@@ -59,7 +59,7 @@ export function useFresh() {
   return data ?? null
 }
 
-/** Stamp "the user is looking at this view right now" — the badge clears. */
+/** Stamp "the user is looking at this view right now", the badge clears. */
 export async function markViewVisited(view: 'news' | 'career') {
   try {
     await api.post(FRESH_URL, { view })
@@ -72,7 +72,7 @@ export async function markViewVisited(view: 'news' | 'career') {
 export async function logContentOpen(kind: 'news' | 'paper' | 'scholarship' | 'listing', refId?: string) {
   try {
     await api.post(FRESH_URL, { kind, refId })
-  } catch { /* same — ring undercount beats error toasts */ }
+  } catch { /* same, ring undercount beats error toasts */ }
   clearApiCache(FRESH_URL)
   emitFresh()
 }

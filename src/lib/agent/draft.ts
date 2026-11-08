@@ -1,7 +1,7 @@
-// Apply Agent — draft preparation: cover letter generation (grounded in CV +
+// Apply Agent, draft preparation: cover letter generation (grounded in CV +
 // JD only) and the Tier-A application package (markdown bundle: CV reference,
 // answers sheet, profile links). The package is rendered on demand by the
-// download route — nothing is stored, so there is no stale-package failure
+// download route, nothing is stored, so there is no stale-package failure
 // mode; ApplicationDraft.packageRef stays reserved for later phases.
 
 import { aiChatCompletion } from '@/lib/ai'
@@ -28,18 +28,18 @@ export async function generateCoverLetter(
     messages: [
       {
         role: 'system',
-        content: `You write honest, specific cover letters. Rules: at most ${COVER_MAX_WORDS} words; grounded ONLY in the CV text and job description given — never invent experience, metrics or employers; concrete and plain (no "I am thrilled", no clichés); markdown-free plain text; sign off with the candidate's name. Address "Dear Hiring Team".`,
+        content: `You write honest, specific cover letters. Rules: at most ${COVER_MAX_WORDS} words; grounded ONLY in the CV text and job description given, never invent experience, metrics or employers; concrete and plain (no "I am thrilled", no clichés); markdown-free plain text; sign off with the candidate's name. Address "Dear Hiring Team".`,
       },
       {
         role: 'user',
-        content: `Candidate: ${userName}${profile.headline ? ` — ${profile.headline}` : ''}${skills ? ` (key skills: ${skills})` : ''}
+        content: `Candidate: ${userName}${profile.headline ? `, ${profile.headline}` : ''}${skills ? ` (key skills: ${skills})` : ''}
 
 CV text:
-${cvText || '(CV text unavailable — rely on the profile summary only)'}
+${cvText || '(CV text unavailable, rely on the profile summary only)'}
 
 Job: ${listing.role} @ ${listing.company} (${listing.location ?? 'location n/a'})
 Job description:
-${(listing.descriptionText ?? '').slice(0, 4_000) || '(JD not available — keep the letter about the candidate)'}
+${(listing.descriptionText ?? '').slice(0, 4_000) || '(JD not available, keep the letter about the candidate)'}
 
 Write the cover letter now.`,
       },
@@ -72,7 +72,7 @@ export function packageMarkdown(
     .map(([k, v]) => `- ${k}: ${v}`)
     .join('\n')
 
-  return `# Application package — ${listing.role} @ ${listing.company}
+  return `# Application package, ${listing.role} @ ${listing.company}
 
 Prepared by the Cortex Apply Agent on ${new Date().toISOString().slice(0, 10)}.
 Submit at: ${listing.url}
@@ -87,7 +87,7 @@ ${draft.coverLetter ? `\n## Cover letter\n\n${draft.coverLetter}\n` : ''}
 ${linkLines || '(none on file)'}
 
 ---
-Everything above is what the agent knows about you. Nothing was invented —
+Everything above is what the agent knows about you. Nothing was invented
 answers marked "profile" come from your parsed CV, "user" from what you typed.
 `
 }

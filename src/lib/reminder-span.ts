@@ -3,7 +3,7 @@
 // A reminder is anchored to ONE calendar day (startDate, stored UTC-midnight
 // like plan dates) and repeats on a cadence (once / daily / weekly / monthly
 // / yearly). Each occurrence stays visible for `showDays` consecutive days
-// starting on the occurrence day itself — "rent on the 1st of every month,
+// starting on the occurrence day itself, "rent on the 1st of every month,
 // visible 3 days" = monthly, day-1 anchor, showDays 3.
 //
 // A reminder is ACTIVE on a calendar day when some occurrence O satisfies
@@ -13,7 +13,7 @@
 // October). `daily` is special-cased: every day from the anchor onward is an
 // occurrence, so it shows every day regardless of showDays.
 //
-// All arithmetic uses UTC calendar labels (YYYY-MM-DD) on purpose — the same
+// All arithmetic uses UTC calendar labels (YYYY-MM-DD) on purpose, the same
 // convention as plan-span: the UI saves bare dates, the server stores them as
 // UTC midnight, and label math is immune to timezone drift.
 
@@ -89,8 +89,8 @@ export function isOccurrenceDay(anchor: string, recurrence: string, day: string)
 }
 
 /**
- * The occurrence this day belongs to — the latest occurrence O with
- * O ≤ day < O + showDays — or null when the day falls outside every window.
+ * The occurrence this day belongs to, the latest occurrence O with
+ * O ≤ day < O + showDays, or null when the day falls outside every window.
  */
 export function activeOccurrence(r: ReminderInput, day: string): string | null {
   const anchor = dayLabel(r.startDate)

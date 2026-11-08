@@ -50,7 +50,7 @@ function ForgotPasswordForm() {
       .catch(() => {})
   }, [])
 
-  // Step 1 — request a reset code.
+  // Step 1, request a reset code.
   async function requestReset(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
@@ -73,7 +73,7 @@ function ForgotPasswordForm() {
     }
   }
 
-  // Step 2 — code + new password.
+  // Step 2, code + new password.
   async function doReset(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
@@ -145,7 +145,7 @@ function ForgotPasswordForm() {
                 </div>
                 {mailIssue === 'not_configured' && (
                   <div className="rounded-lg bg-amber-500/10 px-3 py-2.5 text-xs leading-relaxed text-amber-600 dark:text-amber-400">
-                    <span className="font-semibold">Heads up — email isn't set up on this server yet.</span> The reset
+                    <span className="font-semibold">Heads up, email isn't set up on this server yet.</span> The reset
                     code can't be delivered until a mail provider is configured (see{' '}
                     <span className="font-mono">EMAIL-SETUP.md</span> on the server). For local testing the code is
                     printed in the server log.
@@ -214,7 +214,7 @@ function ForgotPasswordForm() {
                 {mailIssue === 'not_configured' && (
                   <div className="rounded-lg bg-amber-500/10 px-3 py-2.5 text-xs leading-relaxed text-amber-600 dark:text-amber-400">
                     <span className="font-semibold">Email isn't set up on this server yet.</span> No code can arrive
-                    until a mail provider is added — put <span className="font-mono">RESEND_API_KEY</span> or SMTP
+                    until a mail provider is added, put <span className="font-mono">RESEND_API_KEY</span> or SMTP
                     credentials in the server's <span className="font-mono">.env</span> (see{' '}
                     <span className="font-mono">EMAIL-SETUP.md</span>) and then send a new code. For local testing the
                     code is printed in the server log.
@@ -223,12 +223,12 @@ function ForgotPasswordForm() {
                 {mailIssue === 'send_failed' && (
                   <div className="flex items-start gap-2 rounded-lg bg-danger/10 px-3 py-2.5 text-xs leading-relaxed text-danger">
                     <FaTriangleExclamation className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    <span>The email couldn't be sent — the mail provider rejected it. Check the server's mail settings and try again.</span>
+                    <span>The email couldn't be sent, the mail provider rejected it. Check the server's mail settings and try again.</span>
                   </div>
                 )}
                 {devCode && (
                   <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
-                    Dev fallback (AUTH_DEV_CODE_FALLBACK=true) — your code:{' '}
+                    Dev fallback (AUTH_DEV_CODE_FALLBACK=true), your code:{' '}
                     <span className="font-mono font-bold tracking-widest">{devCode}</span>
                   </p>
                 )}

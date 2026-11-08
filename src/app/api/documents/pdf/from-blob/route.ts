@@ -13,7 +13,7 @@ const MAX_BYTES = 200 * 1024 * 1024
 // @/lib/pdf-extract.
 
 const PENDING_WARNING =
-  'This is a large book — it was stored and opens in the viewer right away. Text extraction for highlights & AI continues in the background.'
+  'This is a large book, it was stored and opens in the viewer right away. Text extraction for highlights & AI continues in the background.'
 
 // POST /api/documents/pdf/from-blob
 // Second half of the direct-to-storage upload flow: the browser has already
@@ -23,14 +23,14 @@ const PENDING_WARNING =
 // through the auth-checked [id]/file route.
 //
 // The client sends one of:
-//   { blobUrl }    — a Vercel Blob URL (*.public.blob.vercel-storage.com)
-//   { storageRef } — an r2://<key> reference issued by upload-url (R2 mode)
-// A stray absolute URL in storageRef is rejected — object keys are never
+//   { blobUrl }  , a Vercel Blob URL (*.public.blob.vercel-storage.com)
+//   { storageRef }, an r2://<key> reference issued by upload-url (R2 mode)
+// A stray absolute URL in storageRef is rejected, object keys are never
 // fetched as URLs (SSRF-safe by construction).
 //
 // Sized for large books: nothing above 30 MB is ever fully downloaded here.
 // Small/medium PDFs are extracted inline (unchanged behaviour); big ones are
-// recorded instantly — magic bytes verified via a 2 KB Range request — and
+// recorded instantly, magic bytes verified via a 2 KB Range request, and
 // their text extraction is picked up by the dedicated /extract route.
 export async function POST(req: NextRequest) {
   try {
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     }
     const parsedRef = parseStorageRef(rawRef)
 
-    // Ownership check — a client-supplied r2:// ref may only name an object
+    // Ownership check, a client-supplied r2:// ref may only name an object
     // inside the caller's own prefix (every upload path keys files as
     // pdf/<uid>/…). Without this, a caller who learns another user's key
     // could import the victim's PDF and read its extracted text here.
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Storage reference does not belong to this account' }, { status: 403 })
     }
 
-    // Existence + size, per backend — without downloading the file.
+    // Existence + size, per backend, without downloading the file.
     let size: number | null = null
     if (parsedRef.kind === 'blob') {
       const meta = await head(parsedRef.url).catch(() => null)
@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
 
     if (size === null || size > MAX_BYTES) {
       return NextResponse.json(
-        { error: `PDF is larger than ${MAX_BYTES / (1024 * 1024)} MB — that is the current limit` },
+        { error: `PDF is larger than ${MAX_BYTES / (1024 * 1024)} MB, that is the current limit` },
         { status: 413 }
       )
     }
@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
 
     // ── Large books: record now, extract later (never buffer the bytes) ──
     if (size > INLINE_EXTRACT_MAX_BYTES) {
-      // 2 KB probe for the %PDF- magic number — per backend.
+      // 2 KB probe for the %PDF- magic number, per backend.
       let head1k = ''
       if (parsedRef.kind === 'blob') {
         const headRes = await fetch(parsedRef.url, { headers: { Range: 'bytes=0-2047' } }).catch(() => null)
@@ -148,7 +148,7 @@ export async function POST(req: NextRequest) {
     }
 
     // ── Best-effort text extraction (powers highlights & doc Q&A) ───────
-    // Batched page-by-page with a deadline — large books keep whatever was
+    // Batched page-by-page with a deadline, large books keep whatever was
     // extracted in time (partial: true) instead of the whole import dying.
     const { text, pages, totalPages, metaTitle, warning, partial } = await extractPdfText(
       new Uint8Array(buf),

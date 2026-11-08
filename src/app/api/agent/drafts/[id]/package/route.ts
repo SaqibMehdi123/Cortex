@@ -6,9 +6,9 @@ import { db } from '@/lib/db'
 
 export const runtime = 'nodejs'
 
-// GET /api/agent/drafts/[id]/package — the Tier-A application bundle as a
+// GET /api/agent/drafts/[id]/package, the Tier-A application bundle as a
 // markdown download (CV reference + answers sheet + cover letter). Rendered
-// on demand from current data — nothing stored, nothing stale.
+// on demand from current data, nothing stored, nothing stale.
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser()

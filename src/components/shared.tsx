@@ -11,7 +11,7 @@ import { motion, useMotionValue, animate } from 'framer-motion'
 import { toast } from '@/hooks/use-toast'
 import type { Task } from '@/lib/types'
 
-// ─── Goal color palette (cool-neutral register for the mono skin — keys
+// ─── Goal color palette (cool-neutral register for the mono skin, keys
 //     stay DB-compatible, only the hex values moved) ────────────────────
 export const GOAL_COLORS: Record<string, string> = {
   indigo: '#6E6F76', // graphite
@@ -34,7 +34,7 @@ export function colorHex(color?: string | null) {
 // meters. These primitives encode that so every view stays consistent.
 
 // Stat card: quiet label → large Geist Mono value → mono delta line.
-// tone: 'up' (green) | 'down' (red) | 'flat' (muted) — used sparingly,
+// tone: 'up' (green) | 'down' (red) | 'flat' (muted), used sparingly,
 // color only ever carries status, never decoration.
 export function StatCard({
   label,
@@ -73,7 +73,7 @@ export function StatRow({ children, cols = 4 }: { children: ReactNode; cols?: 3 
 }
 
 // Flat panel: one bordered card, header row, children are hairline rows.
-// This replaces grids of chunky cards — the Vercel list register.
+// This replaces grids of chunky cards, the Vercel list register.
 export function Panel({
   title,
   count,
@@ -99,7 +99,7 @@ export function Panel({
   )
 }
 
-// Hairline row inside a Panel — every row after the first gets a top border.
+// Hairline row inside a Panel, every row after the first gets a top border.
 export function PanelRow({ children, className, first }: { children: ReactNode; className?: string; first?: boolean }) {
   return (
     <div className={cn('flex items-center gap-3 px-4 py-3 text-sm', !first && 'border-t', className)}>
@@ -108,7 +108,7 @@ export function PanelRow({ children, className, first }: { children: ReactNode; 
   )
 }
 
-// Horizontal meter — the B progress bar: thin track in border color,
+// Horizontal meter, the B progress bar: thin track in border color,
 // near-black fill. `value` 0..100. Mono pct is rendered by the caller.
 export function Meter({ value, className }: { value: number; className?: string }) {
   const pct = Math.min(100, Math.max(0, value))
@@ -252,7 +252,7 @@ export function PageHeader({
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 className="text-2xl font-semibold leading-tight tracking-[-0.02em] sm:text-[1.7rem]">{title}</h1>
-        {/* filler subtitles only earn their space on wide screens — on a
+        {/* filler subtitles only earn their space on wide screens, on a
             phone every line of gray text pushes content down */}
         {description && <p className="mt-0.5 hidden text-sm text-muted-foreground sm:block">{description}</p>}
       </div>
@@ -275,7 +275,7 @@ export function SkeletonCard({ className }: { className?: string }) {
 // ─── Mobile filter disclosure ──────────────────────────────────────
 // The resting page shows ONE control line on a phone: search grows to
 // fill, every remaining control collapses behind a "Filters" toggle
-// whose badge counts active filters (progressive disclosure — fewer
+// whose badge counts active filters (progressive disclosure, fewer
 // visible controls, nothing removed; a filtered view is never silent
 // because the count + tinted toggle keep the state legible). Desktop
 // (≥sm) keeps the full inline row it always had.
@@ -328,7 +328,7 @@ export function FilterBar({
         <button
           type="button"
           aria-expanded={open}
-          aria-label={activeCount > 0 ? `Filters — ${activeCount} active` : 'Filters'}
+          aria-label={activeCount > 0 ? `Filters, ${activeCount} active` : 'Filters'}
           onClick={() => onOpenChange(!open)}
           className={cn(
             'flex h-8 shrink-0 items-center gap-1.5 rounded-[10px] px-2.5 text-xs font-medium transition-colors',
@@ -384,10 +384,10 @@ export function SwipeTaskRow({
 
   return (
     <div className="relative overflow-hidden rounded-lg">
-      {/* action backgrounds — only visible while the row is swiped aside.
+      {/* action backgrounds, only visible while the row is swiped aside.
           The content layer below MUST stay opaque (border bg-card), or these
           bleed through at rest as a permanent amber/green split behind every
-          task (regression shipped once — user flagged it with a screenshot). */}
+          task (regression shipped once, user flagged it with a screenshot). */}
       <div className="absolute inset-y-0 right-0 flex w-1/2 items-center justify-end bg-success/15 pr-4 text-success">
         <FaCheck className="h-5 w-5" />
       </div>
@@ -450,7 +450,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 // Three primitives so every list page filters the same way: Segmented
 // (the primary dimension, as a joined pill group), ToggleChip (on/off
 // filters), GhostSelect (borderless dropdown). All h-8 / text-xs /
-// rounded-[10px] — one register, no loud fills, so the content below
+// rounded-[10px], one register, no loud fills, so the content below
 // stays the loudest thing on the page.
 
 export function Segmented({

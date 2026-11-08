@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/shelves — the signed-in user's shelves in bookcase order,
+// GET /api/shelves, the signed-in user's shelves in bookcase order,
 // each with its book count for the strip badges.
 export async function GET() {
   try {
@@ -22,7 +22,7 @@ export async function GET() {
   }
 }
 
-// POST /api/shelves — create a shelf. Position appends to the right end of
+// POST /api/shelves, create a shelf. Position appends to the right end of
 // the bookcase so existing shelves never shift around.
 export async function POST(req: NextRequest) {
   try {

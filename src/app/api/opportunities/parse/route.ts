@@ -6,13 +6,13 @@ import { guardUsage, isActivePro, limitMessage, usageFields } from '@/lib/entitl
 // Long AI generations must not hit the default serverless timeout (Vercel Hobby caps at 60 s).
 export const maxDuration = 60
 
-// POST /api/opportunities/parse — paste raw email, AI extracts + classifies
+// POST /api/opportunities/parse, paste raw email, AI extracts + classifies
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()
     if (!user) return unauthorized()
 
-    // Metered like every other AI action (one agent action per parse) — this
+    // Metered like every other AI action (one agent action per parse), this
     // route used to be the one LLM call a free user could loop for free.
     const verdict = await guardUsage(user.id, 'agent', isActivePro(user))
     if (!verdict.allowed) {
@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ result })
   } catch (e) {
     console.error('POST /api/opportunities/parse error', e)
-    if (isAiUpstreamError(e)) return NextResponse.json({ error: `${e.message} — fill the form manually instead.` }, { status: 502 })
+    if (isAiUpstreamError(e)) return NextResponse.json({ error: `${e.message}, fill the form manually instead.` }, { status: 502 })
     return NextResponse.json({ error: 'AI extraction failed. Fill the form manually instead.' }, { status: 500 })
   }
 }

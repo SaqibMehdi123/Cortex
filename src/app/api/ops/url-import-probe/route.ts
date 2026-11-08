@@ -4,17 +4,17 @@ import { putBuffer, deleteByRef, storageMode } from '@/lib/storage'
 import { loadPdfParse } from '@/lib/pdf-extract'
 import { clientIp, rateLimit } from '@/lib/rate-limit'
 
-// GET /api/ops/url-import-probe — end-to-end check of the exact pipeline the
+// GET /api/ops/url-import-probe, end-to-end check of the exact pipeline the
 // Library "Import from URL" runs, executed in the LIVE runtime (Vercel
 // function, real network, real R2). Answers "which step fails in production?"
 // without needing dashboard access or an authenticated session.
 //
 // Public by design (middleware allow-list), mirroring /api/ops/health:
 //  - the target URL is FIXED (the arXiv paper from the operator's failure
-//    report) — there is NO user input, so there is no SSRF / abuse surface
+//    report), there is NO user input, so there is no SSRF / abuse surface
 //    beyond one self-inflicted fetch of a public paper;
 //  - the response carries booleans, timings, byte counts and capped error
-//    MESSAGES only — never keys, tokens or user data;
+//    MESSAGES only, never keys, tokens or user data;
 //  - in-memory rate limit: one probe per 60 s (extra calls get a "busy"
 //    answer instead of re-running the pipeline).
 //
@@ -48,14 +48,14 @@ export async function GET(req: Request) {
   const rl = await rateLimit(`url-probe:${clientIp(req.headers)}`, { limit: 5, windowMs: 60_000 })
   if (!rl.allowed) {
     return NextResponse.json(
-      { ok: false, busy: true, retryInMs: rl.retryAfter * 1000, note: 'probe ran recently — try again in a minute' },
+      { ok: false, busy: true, retryInMs: rl.retryAfter * 1000, note: 'probe ran recently, try again in a minute' },
       { status: 429, headers: noStore },
     )
   }
   const now = Date.now()
   if (now - lastRunAt < RATE_LIMIT_MS) {
     return NextResponse.json(
-      { ok: false, busy: true, retryInMs: RATE_LIMIT_MS - (now - lastRunAt), note: 'probe ran recently — try again in a minute' },
+      { ok: false, busy: true, retryInMs: RATE_LIMIT_MS - (now - lastRunAt), note: 'probe ran recently, try again in a minute' },
       { status: 429, headers: noStore },
     )
   }

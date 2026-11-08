@@ -5,18 +5,18 @@
 // Architecture modelled on TickTick's Pomo timer, with one deliberate
 // deviation requested by the user: finishing a work block NEVER auto-runs
 // a break. The engine parks at the boundary and the UI offers the choice
-// — short break or long break — exactly once, right when a pomodoro
+//, short break or long break, exactly once, right when a pomodoro
 // finishes (breakChoicePending). The options are never standing UI.
 //   • Countdown is anchored to a wall-clock deadline (`endAt`), NOT to a
-//     1-second decrement — so the timer stays accurate when the tab is
+//     1-second decrement, so the timer stays accurate when the tab is
 //     throttled or the user reloads the page. State survives refresh via
 //     zustand persist (localStorage).
 //   • A single 1s interval only RE-DERIVES the display from `endAt`; it is
 //     never the source of truth.
 //   • Configurable durations: focus, short break, long break, rounds before
 //     the long break, auto-start of the next focus block. A session can
-//     also be armed with a one-off duration (startWithDuration) — e.g. a
-//     40-minute block on one task — without touching the saved settings
+//     also be armed with a one-off duration (startWithDuration), e.g. a
+//     40-minute block on one task, without touching the saved settings
 //     (blockMin carries the ACTUAL length for exact logging).
 //   • Completed work blocks are logged to POST /api/focus (rolls into the
 //     linked task's focusMinutes and Analytics). Skipped blocks advance
@@ -42,7 +42,7 @@ export type PomodoroSettings = {
   longMin: number
   /** completed focus blocks before a long break */
   roundsBeforeLong: number
-  /** legacy field kept for stored settings — breaks are now always chosen at the boundary */
+  /** legacy field kept for stored settings, breaks are now always chosen at the boundary */
   autoStartBreaks: boolean
   /** automatically run the next focus block after a break ends */
   autoStartWork: boolean
@@ -73,7 +73,7 @@ export function sanitizeSettings(raw: Partial<PomodoroSettings> | undefined | nu
 
 type PomodoroState = {
   phase: PomodoroPhase
-  /** display countdown, seconds — re-derived from endAt, never accumulated */
+  /** display countdown, seconds, re-derived from endAt, never accumulated */
   secondsLeft: number
   running: boolean
   /** wall-clock deadline (epoch ms) of the current phase; null when paused */
@@ -89,12 +89,12 @@ type PomodoroState = {
   focusSeconds: number
   taskLink: PomodoroTaskLink | null
   settings: PomodoroSettings
-  /** endAt of the last work boundary already logged — cross-tab/cross-tick dedup */
+  /** endAt of the last work boundary already logged, cross-tab/cross-tick dedup */
   handledEndAt: number | null
-  /** actual length (minutes) of the CURRENT work block — a session may be
+  /** actual length (minutes) of the CURRENT work block, a session may be
    * armed with a one-off duration; used for exact logging at the boundary */
   blockMin: number
-  /** a work block just finished — the UI must offer short/long break NOW */
+  /** a work block just finished, the UI must offer short/long break NOW */
   breakChoicePending: boolean
   // actions
   open: () => void
@@ -109,7 +109,7 @@ type PomodoroState = {
   toggle: () => void
   skip: () => void
   stop: () => void
-  /** legacy alias for updateSettings({ workMin }) — pre-settings callers */
+  /** legacy alias for updateSettings({ workMin }), pre-settings callers */
   setWorkMin: (m: number) => void
   updateSettings: (patch: Partial<PomodoroSettings>) => void
   /** re-derive display state from the wall clock; `now` injectable for tests */
@@ -138,7 +138,7 @@ async function logFocus(minutes: number, link: PomodoroTaskLink | null) {
       }),
     })
   } catch {
-    // offline / logged-out — the pomodoro itself keeps running; the session
+    // offline / logged-out, the pomodoro itself keeps running; the session
     // simply isn't recorded. No toast from the engine: UI layers decide.
   }
 }
@@ -163,7 +163,7 @@ function chime() {
       osc.stop(t0 + offset + 0.45)
     }
   } catch {
-    // autoplay policies / unsupported — silence is fine
+    // autoplay policies / unsupported, silence is fine
   }
 }
 
@@ -184,7 +184,7 @@ export const usePomodoro = create<PomodoroState>()(
       const settings = () => get().settings
 
       // a work block (or break) ran to its endAt. Log the work block once
-      // (deduped by its endAt) and PARK — a finished pomodoro presents the
+      // (deduped by its endAt) and PARK, a finished pomodoro presents the
       // short/long break choice (breakChoicePending); it never auto-runs a
       // break. After a BREAK, the next focus block auto-runs per the
       // autoStartWork setting; if it would already be over at `now` (long
@@ -204,7 +204,7 @@ export const usePomodoro = create<PomodoroState>()(
             phase: 'work',
             handledEndAt: boundary,
             phaseElapsed: 0,
-            // deltas already counted the partial phase — replace it with the
+            // deltas already counted the partial phase, replace it with the
             // full block (at its ACTUAL armed length) so focusSeconds ends up
             // at exactly N × blockMin
             focusSeconds: s.focusSeconds - s.phaseElapsed + s.blockMin * 60,
@@ -215,7 +215,7 @@ export const usePomodoro = create<PomodoroState>()(
             breakChoicePending: true,
             blockMin: cfg.workMin,
           })
-          notify(`Pomodoro ${nextCompleted} done — take a break?`)
+          notify(`Pomodoro ${nextCompleted} done, take a break?`)
         } else {
           const cfg = settings()
           const nextLen = phaseSeconds('work', cfg)
@@ -238,7 +238,7 @@ export const usePomodoro = create<PomodoroState>()(
 
       // move on WITHOUT logging (user skipped the running phase). A skipped
       // work block still parks at the break choice; a skipped break parks at
-      // the start of the next focus block — nothing ever auto-runs from a
+      // the start of the next focus block, nothing ever auto-runs from a
       // manual skip.
       const advanceWithoutLog = () => {
         const s = get()
@@ -292,7 +292,7 @@ export const usePomodoro = create<PomodoroState>()(
 
         start: (link, now) => {
           const s = get()
-          // active (running or mid-block) — only switch the linked task
+          // active (running or mid-block), only switch the linked task
           // (TickTick parity). Parked at a boundary / idle → a fresh session.
           const active = s.running || s.endAt !== null || s.phaseElapsed > 0
           if (active) {
@@ -319,7 +319,7 @@ export const usePomodoro = create<PomodoroState>()(
 
         startWithDuration: (link, minutes, now) => {
           const s = get()
-          // active (running or mid-block) — only switch the linked task;
+          // active (running or mid-block), only switch the linked task;
           // parked at a finished pomodoro / idle → a fresh session with the
           // requested duration
           const active = s.running || s.endAt !== null || s.phaseElapsed > 0
@@ -389,7 +389,7 @@ export const usePomodoro = create<PomodoroState>()(
 
         skip: () => {
           const s = get()
-          // at a finished-pomodoro boundary "skip" means "no break" — park
+          // at a finished-pomodoro boundary "skip" means "no break", park
           // ready for the next focus block (never increments the round twice)
           if (s.breakChoicePending) {
             const cfg = settings()
@@ -438,12 +438,12 @@ export const usePomodoro = create<PomodoroState>()(
         updateSettings: (patch) => {
           const s = get()
           const next = sanitizeSettings({ ...s.settings, ...patch })
-          // only while idle at the start of a work phase — never mid-countdown
+          // only while idle at the start of a work phase, never mid-countdown
           const idle = s.phase === 'work' && s.phaseElapsed === 0 && s.completed === 0 && !s.running && s.endAt === null
           if (idle) {
             set({ settings: next, secondsLeft: next.workMin * 60, pausedRemaining: next.workMin * 60 })
           } else {
-            // applies to the NEXT phases — the running countdown is anchored
+            // applies to the NEXT phases, the running countdown is anchored
             // to its endAt and is never modified
             set({ settings: next })
           }
@@ -454,7 +454,7 @@ export const usePomodoro = create<PomodoroState>()(
           const s = get()
           if (s.running && s.endAt !== null) {
             if (t >= s.endAt) {
-              // the phase ended (tab throttled/closed) — complete exactly ONE
+              // the phase ended (tab throttled/closed), complete exactly ONE
               // boundary; if the next phase would already be over too,
               // completeBoundary parks it instead of chaining logs
               completeBoundary(t)
@@ -468,7 +468,7 @@ export const usePomodoro = create<PomodoroState>()(
               ...(s.phase === 'work' && delta > 0 ? { focusSeconds: s.focusSeconds + delta } : {}),
             })
           } else if (s.secondsLeft !== s.pausedRemaining) {
-            // paused — keep the display in sync with the parked remainder
+            // paused, keep the display in sync with the parked remainder
             set({ secondsLeft: s.pausedRemaining })
           }
         },
@@ -488,7 +488,7 @@ export const usePomodoro = create<PomodoroState>()(
         const old = (persisted ?? {}) as Partial<PomodoroState> & { workMin?: number }
         const settings = sanitizeSettings(version < 1 ? { workMin: old.workMin } : old.settings)
         const len = phaseSeconds('work', settings)
-        // old v0 sessions counted seconds in-memory only — they can't survive,
+        // old v0 sessions counted seconds in-memory only, they can't survive,
         // so any carried-over running state is parked at the start of work
         return {
           ...old,
@@ -504,7 +504,7 @@ export const usePomodoro = create<PomodoroState>()(
       },
       onRehydrateStorage: () => (state) => {
         // a running timer restored from storage may have finished while the
-        // page was closed — catch it up on the first frame
+        // page was closed, catch it up on the first frame
         if (state?.running && state.endAt) {
           queueMicrotask(() => usePomodoro.getState().tick())
         }

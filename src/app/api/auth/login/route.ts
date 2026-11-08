@@ -3,17 +3,17 @@ import { db } from '@/lib/db'
 import { createSessionToken, verifyPassword, dummyPasswordHash, SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from '@/lib/auth'
 import { clientIp, rateLimit } from '@/lib/rate-limit'
 
-// POST /api/auth/login — verify credentials and start a session.
+// POST /api/auth/login, verify credentials and start a session.
 // Accounts that never finished email verification get 403 with a distinct
 // code so the login page can offer "send a new code" instead of a dead end.
 export async function POST(req: NextRequest) {
   try {
     // Two-layer spray guard, both counters durable across serverless instances:
-    //   1. IP-level ceiling (100 / 5 min) — closes credential stuffing, where
+    //   1. IP-level ceiling (100 / 5 min), closes credential stuffing, where
     //      one host tries ONE password against thousands of emails and never
     //      trips any per-(IP, email) bucket. High enough that a shared NAT of
     //      real humans (office / campus morning rush) does not false-positive.
-    //   2. (IP, email) bucket (10 / 5 min) — the classic password-spray guard.
+    //   2. (IP, email) bucket (10 / 5 min), the classic password-spray guard.
     const body = await req.json()
     const email = String(body.email ?? '').trim().toLowerCase()
     const password = String(body.password ?? '')
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
 
     // Timing-equalized credential check: an unknown account still pays the
     // full PBKDF2 cost (via a dummy hash) so the 401 response time is flat
-    // whether or not the email exists — account existence cannot be read
+    // whether or not the email exists, account existence cannot be read
     // from a stopwatch. The message is identical for both cases.
     let valid = false
     if (user) {
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
 
     if (!user.emailVerified) {
       return NextResponse.json(
-        { error: 'Verify your email first — we can send you a fresh code.', code: 'email_not_verified' },
+        { error: 'Verify your email first, we can send you a fresh code.', code: 'email_not_verified' },
         { status: 403 }
       )
     }

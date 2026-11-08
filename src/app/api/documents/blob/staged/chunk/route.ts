@@ -18,14 +18,14 @@ export const maxDuration = 60
 // POST /api/documents/blob/staged/chunk?uploadId=…&index=…&total=…
 //
 // Step 2 of 3 of the large-file upload flow: one raw ≤4 MB chunk of the file
-// as the request body (this is why chunks exist at all — Vercel caps function
+// as the request body (this is why chunks exist at all, Vercel caps function
 // request bodies at 4.5 MB). The chunk is parked in the same Blob store under
 // staging/<userId>/<uploadId>/<index>; nothing is assembled here. The client
-// may retry a chunk freely (allowOverwrite) and may send chunks in parallel —
+// may retry a chunk freely (allowOverwrite) and may send chunks in parallel
 // the final order is restored from the zero-padded index in the pathname.
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-// A session cannot declare more chunks than the largest allowed PDF needs —
+// A session cannot declare more chunks than the largest allowed PDF needs
 // without this, `total=10000` would authorize parking ~42 GB under one id.
 const MAX_TOTAL_CHUNKS = Math.ceil(STAGED_TOTAL_MAX_BYTES / STAGED_CHUNK_MAX_BYTES) + 1
 
@@ -73,20 +73,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No chunk data' }, { status: 400 })
     }
 
-    // Per-user cumulative staging budget — blocks the begin×N / flood-chunks
+    // Per-user cumulative staging budget, blocks the begin×N / flood-chunks
     // storage-cost DoS (each session is separately bounded by the chunk-count
     // cap; this bounds all of an account's sessions together).
     const stagedSoFar = await userStagedBytes(user.id).catch(() => 0)
     if (stagedSoFar + received > USER_STAGING_CAP_BYTES) {
       return NextResponse.json(
-        { error: 'Too much staged upload data — finish or cancel an upload first' },
+        { error: 'Too much staged upload data, finish or cancel an upload first' },
         { status: 429 }
       )
     }
 
     const blob = await put(stagedPathname(user.id, uploadId, index), Buffer.concat(chunks), {
       access: 'public',
-      addRandomSuffix: false, // deterministic path — the index IS the ordering
+      addRandomSuffix: false, // deterministic path, the index IS the ordering
       allowOverwrite: true, // client retries must succeed idempotently
       contentType: 'application/octet-stream',
     })

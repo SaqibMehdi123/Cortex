@@ -8,7 +8,7 @@ import { guardUsage, isActivePro, limitMessage, usageFields } from '@/lib/entitl
 // Long AI generations must not hit the default serverless timeout (Vercel Hobby caps at 60 s).
 export const maxDuration = 60
 
-// GET /api/chat?documentId= — conversation for one of the user's documents
+// GET /api/chat?documentId=, conversation for one of the user's documents
 export async function GET(req: NextRequest) {
   try {
     const user = await getSessionUser()
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/chat — ask AI about one of the user's documents, with cited answers
+// POST /api/chat, ask AI about one of the user's documents, with cited answers
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
       ? await db.highlight.findMany({ where: { userId: user.id, documentId: document.id }, orderBy: { createdAt: 'desc' }, take: 20 })
       : []
 
-    // Split content into paragraphs for citation targeting — each paragraph
+    // Split content into paragraphs for citation targeting, each paragraph
     // keeps its char offset in the original content so a citation can be
     // traced back to an approximate PDF page (offset/length × pageCount) and
     // an exact text position (charStart) for in-reader jumps.
@@ -155,7 +155,7 @@ export async function POST(req: NextRequest) {
     const reply = completion.choices[0]?.message?.content ?? 'Sorry, I could not generate an answer. Please try again.'
 
     // Build citation list from hints actually referenced. `page` is a
-    // proportional estimate (char offset → page) — good enough to jump near,
+    // proportional estimate (char offset → page), good enough to jump near,
     // and the reader refines it against the real PDF text layer on click.
     const used = usedCitationNumbers(reply)
     const contentLen = document?.content?.length ?? 0
@@ -201,7 +201,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// DELETE /api/chat?documentId= — clear one of the user's conversations
+// DELETE /api/chat?documentId=, clear one of the user's conversations
 export async function DELETE(req: NextRequest) {
   try {
     const user = await getSessionUser()

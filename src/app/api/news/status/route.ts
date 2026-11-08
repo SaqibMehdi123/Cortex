@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/news/status — lightweight signal the client uses to decide whether a
+// GET /api/news/status, lightweight signal the client uses to decide whether a
 // background auto-fetch is needed (empty feed or data older than the staleness
 // window). Kept separate from GET /api/news so the list endpoint stays purely a
 // filtered read.

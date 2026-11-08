@@ -5,7 +5,7 @@ import { SITE_URL } from '@/lib/site'
 
 /**
  * Shared shell for the public legal pages (/privacy, /terms, /refund).
- * Server-rendered, zero client JS — fully crawlable, fast, and consistent
+ * Server-rendered, zero client JS, fully crawlable, fast, and consistent
  * with the landing's quiet editorial identity (hairlines, mono labels,
  * generous whitespace). Each page cross-links its siblings so the trio is
  * always one click away, and the footer carries the same links for crawlers.
@@ -123,7 +123,7 @@ export function LegalSection({
   )
 }
 
-/** Quiet bulleted list used inside sections — left aligned, never justified. */
+/** Quiet bulleted list used inside sections, left aligned, never justified. */
 export function LegalList({ items }: { items: React.ReactNode[] }) {
   return (
     <ul className="flex flex-col gap-2 text-left">

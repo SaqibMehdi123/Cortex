@@ -1,5 +1,5 @@
 /**
- * Landing-page FAQ — single source of truth shared by the visible FAQ
+ * Landing-page FAQ, single source of truth shared by the visible FAQ
  * section (components/landing/closing.tsx) and the FAQPage JSON-LD emitted
  * on the landing route, so Google's rich results always match what users see.
  */
@@ -11,7 +11,7 @@ export interface FaqItem {
 export const FAQS: FaqItem[] = [
   {
     q: 'Is Cortex free?',
-    a: 'Yes — the whole workspace is free, forever, with no time limit: library, plans, goals, news, career, mindmaps, flashcards and analytics. Pro only lifts the things that cost real money to run — heavy AI usage and a bigger PDF library.',
+    a: 'Yes, the whole workspace is free, forever, with no time limit: library, plans, goals, news, career, mindmaps, flashcards and analytics. Pro only lifts the things that cost real money to run: heavy AI usage and a bigger PDF library.',
   },
   {
     q: 'How does the Radar stay current?',
@@ -23,11 +23,11 @@ export const FAQS: FaqItem[] = [
   },
   {
     q: 'Does it work on mobile?',
-    a: 'Cortex is responsive with a dedicated mobile tab bar, and reading, reviews and capture all work offline — everything syncs when you reconnect.',
+    a: 'Cortex is responsive with a dedicated mobile tab bar, and reading, reviews and capture all work offline; everything syncs when you reconnect.',
   },
   {
     q: 'Can I get a refund?',
-    a: 'Yes — there is a 14-day guarantee on your first purchase. Email support@scrutinies.dev within 14 days of upgrading and you get your money back, no questions asked.',
+    a: 'Yes, there is a 14-day guarantee on your first purchase. Email support@scrutinies.dev within 14 days of upgrading and you get your money back, no questions asked.',
   },
   {
     q: 'How do I cancel?',

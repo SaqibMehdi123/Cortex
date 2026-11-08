@@ -8,7 +8,7 @@ import { defaultResumeFor, getDraft, postChecklist } from '@/lib/agent/draft-hel
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
-// GET /api/agent/drafts — the user's drafts (newest first)
+// GET /api/agent/drafts, the user's drafts (newest first)
 export async function GET() {
   try {
     const user = await getSessionUser()
@@ -30,7 +30,7 @@ export async function GET() {
   }
 }
 
-// POST /api/agent/drafts — start an application draft for a listing.
+// POST /api/agent/drafts, start an application draft for a listing.
 // Body: { listingId, opportunityId? }
 export async function POST(req: NextRequest) {
   try {
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
     const profile = await db.candidateProfile.findUnique({ where: { userId: user.id } })
     const resume = await defaultResumeFor(user.id, profile)
     if (!resume || !profile) {
-      return NextResponse.json({ error: 'Upload your CV first — the agent builds applications from it.' }, { status: 409 })
+      return NextResponse.json({ error: 'Upload your CV first, the agent builds applications from it.' }, { status: 409 })
     }
 
     // one open draft per listing
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
 
     const missingNote =
       intake.missing.length === 0
-        ? 'I have everything I need from your profile — the draft is ready for review.'
+        ? 'I have everything I need from your profile, the draft is ready for review.'
         : `I answered ${intake.answered.length + intake.reusable.length} of the form questions from your profile${intake.reusable.length ? ` (${intake.reusable.length} remembered from earlier applications)` : ''}. Still needed:`
     const msg = await postChecklist(
       user.id,

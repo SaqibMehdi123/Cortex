@@ -56,14 +56,14 @@ function profileDigest(p: {
   const skills = Array.isArray(p.skills) ? (p.skills as string[]).slice(0, 12).join(', ') : ''
   const prefs = (p.prefs ?? {}) as { roleFamilies?: string[]; remote?: string; types?: string[] }
   return [
-    `Headline: ${p.headline ?? '—'}`,
-    `Skills: ${skills || '—'}`,
-    `Location: ${p.location ?? '—'} · Work auth: ${p.workAuth ?? '—'} · Salary target: ${p.salaryTarget ?? 'not set'}`,
+    `Headline: ${p.headline ?? 'not set'}`,
+    `Skills: ${skills || 'not set'}`,
+    `Location: ${p.location ?? 'not set'} · Work auth: ${p.workAuth ?? 'not set'} · Salary target: ${p.salaryTarget ?? 'not set'}`,
     `Preferences: roles=${prefs.roleFamilies?.join('/') || 'any'}, remote=${prefs.remote || 'any'}, types=${prefs.types?.join('/') || 'any'}`,
   ].join('\n')
 }
 
-// GET /api/agent/chat — agent thread + capability status for the dock
+// GET /api/agent/chat, agent thread + capability status for the dock
 export async function GET() {
   try {
     const user = await getSessionUser()
@@ -88,7 +88,7 @@ export async function GET() {
   }
 }
 
-// POST /api/agent/chat — one agent turn (deterministic handlers first, LLM fallback)
+// POST /api/agent/chat, one agent turn (deterministic handlers first, LLM fallback)
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
 
     if (!aiConfigured()) {
       return NextResponse.json(
-        { error: 'AI is not configured on this deployment — set OPENAI_API_KEY (and OPENAI_BASE_URL for non-OpenAI providers), then redeploy' },
+        { error: 'AI is not configured on this deployment, set OPENAI_API_KEY (and OPENAI_BASE_URL for non-OpenAI providers), then redeploy' },
         { status: 503 }
       )
     }
@@ -123,7 +123,7 @@ export async function POST(req: NextRequest) {
           orderBy: { createdAt: 'desc' },
         })
         const messages = summary.scored === 0
-          ? [userMsg, await writeAgentMessage(user.id, 'Nothing on your board scored above the bar right now — either no fresh listings match your preferences, or the board needs a refresh on the Discover tab. Check back after the next fetch.')]
+          ? [userMsg, await writeAgentMessage(user.id, 'Nothing on your board scored above the bar right now, either no fresh listings match your preferences, or the board needs a refresh on the Discover tab. Check back after the next fetch.')]
           : [userMsg, cardMsg].filter(Boolean)
         return NextResponse.json({
           userMessage: userMsg,
@@ -132,13 +132,13 @@ export async function POST(req: NextRequest) {
         })
       } catch (err) {
         console.error('agent shortlist trigger failed', err)
-        const assistantMsg = await writeAgentMessage(user.id, 'The shortlist run failed — try again in a moment, or use the Discover tab refresh first.')
+        const assistantMsg = await writeAgentMessage(user.id, 'The shortlist run failed, try again in a moment, or use the Discover tab refresh first.')
         return NextResponse.json({ userMessage: userMsg, assistantMessage: assistantMsg, usage: await peekUsage(user.id, 'agent', isActivePro(user)) })
       }
     }
 
     // ── Deterministic intake: profile confirmation ───────────────────────
-    // "Looks right" on the confirmation card lands here — no LLM call needed;
+    // "Looks right" on the confirmation card lands here, no LLM call needed;
     // we save the ack and immediately hand over the preference prompt chips.
     const looksRight = /^(looks? (right|good)|all (right|good|correct)|correct|yes(,? (it'?s|that'?s)? ?(correct|right))?|✓+|confirmed?)\b/i
     if (looksRight.test(message) && profile) {
@@ -146,7 +146,7 @@ export async function POST(req: NextRequest) {
       if (latestConfirmation) {
         const assistantMsg = await writeAgentMessage(
           user.id,
-          'Profile saved. Two quick preferences and I can shortlist with far better accuracy — tap what fits (or skip):',
+          'Profile saved. Two quick preferences and I can shortlist with far better accuracy, tap what fits (or skip):',
           PREFS_PROMPT
         )
         return NextResponse.json({ userMessage: userMsg, assistantMessage: assistantMsg, usage: await peekUsage(user.id, 'agent', isActivePro(user)) })
@@ -155,7 +155,7 @@ export async function POST(req: NextRequest) {
 
     // ── Deterministic intake: preference chips & free-text answers ────────
     // The prefs card's chips PATCH the profile directly from the UI; free-text
-    // salary replies land here. Cheap regex — no NLU pretense.
+    // salary replies land here. Cheap regex, no NLU pretense.
     const pendingPrefs = await latestCard(user.id, 'prefs_prompt')
     const salaryMatch = message.match(/(\d{2,6})(?:[.,]\d+)?\s*(k|lac|lakh)?\s*(pkr|rs|rupees)?/i)
     if (pendingPrefs && salaryMatch && /\b(salary|expect|ctc|pay|pkr|rs)\b|^\s*\d/i.test(message)) {
@@ -166,7 +166,7 @@ export async function POST(req: NextRequest) {
         create: { userId: user.id, salaryTarget: value },
         update: { salaryTarget: value },
       })
-      const assistantMsg = await writeAgentMessage(user.id, `Noted — salary expectation saved as ${value}. You can change it anytime in Settings → Apply Agent. Want me to shortlist jobs against your profile now? Just say "shortlist".`)
+      const assistantMsg = await writeAgentMessage(user.id, `Noted, salary expectation saved as ${value}. You can change it anytime in Settings → Apply Agent. Want me to shortlist jobs against your profile now? Just say "shortlist".`)
       return NextResponse.json({ userMessage: userMsg, assistantMessage: assistantMsg, usage: await peekUsage(user.id, 'agent', isActivePro(user)) })
     }
 
@@ -191,7 +191,7 @@ Capabilities you can mention (exact triggers the UI handles):
       temperature: 0.4,
       max_tokens: 400,
     })
-    const reply = completion.choices[0]?.message?.content ?? 'Sorry — I hit an error. Please try again.'
+    const reply = completion.choices[0]?.message?.content ?? 'Sorry, I hit an error. Please try again.'
     const assistantMsg = await writeAgentMessage(user.id, reply)
 
     return NextResponse.json({ userMessage: userMsg, assistantMessage: assistantMsg, usage: await peekUsage(user.id, 'agent', isActivePro(user)) })
@@ -204,7 +204,7 @@ Capabilities you can mention (exact triggers the UI handles):
   }
 }
 
-// DELETE /api/agent/chat — clear the agent conversation
+// DELETE /api/agent/chat, clear the agent conversation
 export async function DELETE() {
   try {
     const user = await getSessionUser()

@@ -7,7 +7,7 @@ import { guardUsage, isActivePro, limitMessage, usageFields } from '@/lib/entitl
 // Long AI generations must not hit the default serverless timeout (Vercel Hobby caps at 60 s).
 export const maxDuration = 60
 
-// GET /api/flashcards?mode=due|all — the signed-in user's cards
+// GET /api/flashcards?mode=due|all, the signed-in user's cards
 export async function GET(req: NextRequest) {
   try {
     const user = await getSessionUser()
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/flashcards — create manually, or {generate:true, highlightId} to AI-generate Q/A from a highlight
+// POST /api/flashcards, create manually, or {generate:true, highlightId} to AI-generate Q/A from a highlight
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()
@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
       if (!document) return NextResponse.json({ error: 'Document not found' }, { status: 400 })
       safeDocumentId = document.id
     }
-    // same ownership rule for highlight links — a foreign highlightId would
+    // same ownership rule for highlight links, a foreign highlightId would
     // pin a card to another user's highlight (data-integrity leak)
     let safeHighlightId: string | null = null
     if (highlightId) {

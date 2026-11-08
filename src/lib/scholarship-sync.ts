@@ -1,16 +1,16 @@
 // Shared scholarship/exchange-programme feed pipeline.
 //
 // Two consumers:
-//   • POST /api/scholarships/fetch  — per-user on-demand sync (hybrid
+//   • POST /api/scholarships/fetch, per-user on-demand sync (hybrid
 //     auto-sync contract, sync-guarded, inserts into ONE user's list)
-//   • GET  /api/cron/feeds          — the daily feed pull that fans fresh
+//   • GET  /api/cron/feeds        , the daily feed pull that fans fresh
 //     rows out to EVERY verified account, so the Career tab and the Exchanges
 //     filter are stocked even for users who have not opened the app in days
 //
 // The feed fetch + classification is intentionally shared: one code path, one
 // place to add sources or tune classifiers. "Exchange programmes" (cultural
 // exchanges, summits, MUNs, hackathons) ride the same Scholarship model with
-// kind='exchange' — see classifyScholarshipKind in scholarship-feeds.
+// kind='exchange', see classifyScholarshipKind in scholarship-feeds.
 
 import Parser from 'rss-parser'
 import {
@@ -23,7 +23,7 @@ import {
 } from '@/lib/scholarship-feeds'
 
 export const MAX_PER_SOURCE = 20
-export const MAX_AGE_DAYS = 365 // scholarship cycles run for months — deadlines are often 1-2 years out
+export const MAX_AGE_DAYS = 365 // scholarship cycles run for months, deadlines are often 1-2 years out
 
 const parser = new Parser({
   timeout: 15000,
@@ -70,7 +70,7 @@ function stripHtml(html: string): string {
 /**
  * Pull every curated feed once and return classified, globally-deduped rows
  * (by URL) plus a per-source health report. Never throws for a single dead
- * feed — failures degrade to ok:false in perSource, like the original route.
+ * feed, failures degrade to ok:false in perSource, like the original route.
  */
 export async function fetchAllScholarshipRows(): Promise<{
   rows: ScholarshipRow[]
@@ -113,7 +113,7 @@ export async function fetchAllScholarshipRows(): Promise<{
     count: results[i].status === 'fulfilled' ? results[i].value.length : 0,
   }))
 
-  // in-batch dedupe by URL — first source that surfaced a URL wins
+  // in-batch dedupe by URL, first source that surfaced a URL wins
   const byUrl = new Map<string, ScholarshipRow>()
   for (const r of results) {
     if (r.status !== 'fulfilled') continue

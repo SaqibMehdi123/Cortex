@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'node:crypto'
 import { db } from '@/lib/db'
 
-// POST /api/billing/webhook/lemonsqueezy — Lemon Squeezy → Cortex.
+// POST /api/billing/webhook/lemonsqueezy, Lemon Squeezy → Cortex.
 //
 // Setup (once, in the LS dashboard → Settings → Webhooks):
 //   Callback URL : https://cortex.scrutinies.dev/api/billing/webhook/lemonsqueezy
 //   Signing secret: generate one (openssl rand -hex 32) and put the SAME value
-//                   in LEMONSQUEEZY_WEBHOOK_SECRET (Vercel) — requests whose
+//                   in LEMONSQUEEZY_WEBHOOK_SECRET (Vercel), requests whose
 //                   X-Signature does not HMAC-match are rejected with 401.
 //   Events       : order created, subscription created / payment success /
 //                  payment failed / cancelled / expired
@@ -30,7 +30,7 @@ const PRO_FALLBACK_DAYS = 31
 function verifySignature(raw: string, signature: string | null): boolean {
   const secret = (process.env.LEMONSQUEEZY_WEBHOOK_SECRET || '').trim()
   if (!secret) {
-    console.error('lemonsqueezy webhook: LEMONSQUEEZY_WEBHOOK_SECRET is not set — refusing to process (webhooks are forgeable without it)')
+    console.error('lemonsqueezy webhook: LEMONSQUEEZY_WEBHOOK_SECRET is not set, refusing to process (webhooks are forgeable without it)')
     return false
   }
   if (!signature) return false
@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, handled: 'no_user' }, { status: 200 })
     }
 
-    // Record the payment attempt (paid + failed) — idempotent by invoice id.
+    // Record the payment attempt (paid + failed), idempotent by invoice id.
     if (providerInvoiceId) {
       await db.payment.upsert({
         where: { provider_providerInvoiceId: { provider: 'lemonsqueezy', providerInvoiceId } },

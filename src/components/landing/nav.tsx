@@ -17,7 +17,7 @@ const LINKS: { href: string; label: string }[] = [
   { href: '#faq', label: 'FAQ' },
 ]
 
-// No-op store for the hydration check — server snapshot false, client true.
+// No-op store for the hydration check, server snapshot false, client true.
 const subscribeNever = () => () => {}
 
 function ThemeToggle() {

@@ -8,7 +8,7 @@ export const runtime = 'nodejs'
 // JD hydration + several scoring batches can take a while.
 export const maxDuration = 60
 
-// POST /api/agent/shortlist — score the Discover board against the profile,
+// POST /api/agent/shortlist, score the Discover board against the profile,
 // persist match badges, post the Top-5 card into the agent thread.
 export async function POST() {
   try {
@@ -17,7 +17,7 @@ export async function POST() {
 
     const profile = await db.candidateProfile.findUnique({ where: { userId: user.id } })
     if (!profile) {
-      return NextResponse.json({ error: 'Upload your CV first — the agent shortlists against your profile.' }, { status: 409 })
+      return NextResponse.json({ error: 'Upload your CV first, the agent shortlists against your profile.' }, { status: 409 })
     }
 
     const verdict = await guardUsage(user.id, 'agent', isActivePro(user))

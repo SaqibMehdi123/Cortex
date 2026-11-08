@@ -4,17 +4,17 @@
 //
 // Mounted once in app/page.tsx. Owns the single 1-second interval that
 // RE-DERIVES the display from the engine's wall-clock deadline (the interval
-// is never the source of truth — the timer survives reloads and throttled
+// is never the source of truth, the timer survives reloads and throttled
 // tabs). Renders:
-//   • a session-setup popup — clicking a task's pomodoro lands HERE first:
+//   • a session-setup popup, clicking a task's pomodoro lands HERE first:
 //     pick the session length (presets or custom) and press Start; nothing
 //     is hardcoded and nothing auto-starts
 //   • the full pomodoro dialog (ring, round dots, durations panel). Break
 //     options appear ONLY at the moment a pomodoro finishes (short / long
-//     choice) — they are never standing UI
+//     choice), they are never standing UI
 //   • a floating pill with inline play/pause so the countdown stays visible
 //     on every section
-//   • an optional Document Picture-in-Picture mini timer — a tiny ALWAYS-ON-
+//   • an optional Document Picture-in-Picture mini timer, a tiny ALWAYS-ON-
 //     TOP window that keeps the countdown visible while the student works in
 //     OTHER apps/sites (no more tab-hopping back to Cortex to check the
 //     clock). Chrome/Edge/Opera only; the button hides elsewhere (the live
@@ -35,7 +35,7 @@ import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 
 // ─── Document Picture-in-Picture plumbing ────────────────────────────
-// The API is not in TypeScript's lib.dom yet — declare the surface we use.
+// The API is not in TypeScript's lib.dom yet, declare the surface we use.
 interface DocumentPictureInPicture {
   window: Window | null
   requestWindow(options?: { width?: number; height?: number }): Promise<Window>
@@ -59,7 +59,7 @@ export function requestPomodoroPiP() {
   pipRequestHandler?.()
 }
 
-// Clone the app's stylesheets into the PiP document — Tailwind classes and
+// Clone the app's stylesheets into the PiP document, Tailwind classes and
 // theme variables then work inside the portal exactly as on the main page.
 function copyStylesTo(w: Window) {
   for (const sheet of [...document.styleSheets]) {
@@ -69,7 +69,7 @@ function copyStylesTo(w: Window) {
       style.textContent = css
       w.document.head.appendChild(style)
     } catch {
-      // cross-origin sheet without CORS — clone the <link> instead
+      // cross-origin sheet without CORS, clone the <link> instead
       if (sheet.href) {
         const link = w.document.createElement('link')
         link.rel = 'stylesheet'
@@ -101,7 +101,7 @@ export function FocusTimer() {
       }
       const w = await dpip.requestWindow({ width: 264, height: 168 })
       copyStylesTo(w)
-      w.document.title = 'Cortex — Focus timer'
+      w.document.title = 'Cortex, Focus timer'
       w.document.body.style.margin = '0'
       w.document.body.className = 'bg-background text-foreground'
       w.addEventListener('pagehide', () => setPipWin(null))
@@ -109,7 +109,7 @@ export function FocusTimer() {
       // the dialog hands the timer off to the floating window
       usePomodoro.getState().close()
     } catch {
-      // request can be rejected (gesture/permission) — silently stay in-app
+      // request can be rejected (gesture/permission), silently stay in-app
     }
   }, [])
   useEffect(() => {
@@ -134,7 +134,7 @@ export function FocusTimer() {
   const [armed, setArmed] = useState<{ link: PomodoroTaskLink | null } | null>(null)
   const [armedMin, setArmedMin] = useState<number>(25)
 
-  // single 1-second driver — re-derives the display from the engine's endAt
+  // single 1-second driver, re-derives the display from the engine's endAt
   useEffect(() => {
     const t = setInterval(() => usePomodoro.getState().tick(), 1000)
     // immediate catch-up when the tab becomes visible again (interval was throttled)
@@ -145,7 +145,7 @@ export function FocusTimer() {
 
   // legacy channel: dashboard / task rows request focus on a task.
   // Subscribed (not polled in an effect body): a request OPENS the session
-  // setup popup — the pomodoro never starts until the user picks the length
+  // setup popup, the pomodoro never starts until the user picks the length
   // and presses Start.
   useEffect(() => {
     return useUI.subscribe((state, prev) => {
@@ -162,8 +162,8 @@ export function FocusTimer() {
   const prev = useRef({ completed, phase })
   useEffect(() => {
     const p = prev.current
-    if (completed > p.completed) toast({ title: `Pomodoro ${completed} done — take a break`, description: taskLink ? `Logged against “${taskLink.title}”.` : 'Session logged.' })
-    else if (p.phase !== 'work' && phase === 'work' && running) toast({ title: 'Break over — back to focus' })
+    if (completed > p.completed) toast({ title: `Pomodoro ${completed} done, take a break`, description: taskLink ? `Logged against “${taskLink.title}”.` : 'Session logged.' })
+    else if (p.phase !== 'work' && phase === 'work' && running) toast({ title: 'Break over, back to focus' })
     prev.current = { completed, phase }
   }, [completed, phase, running, taskLink, toast])
 
@@ -200,7 +200,7 @@ export function FocusTimer() {
       <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) usePomodoro.getState().close() }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            {/* pr-8 reserves the ✕ zone — the absolute close button sits at
+            {/* pr-8 reserves the ✕ zone, the absolute close button sits at
                 top-4 right-4, and a long task title used to run under it. */}
             <DialogTitle className="flex items-center gap-2 pr-8">
               <FaStopwatch className="h-4 w-4 text-primary" /> Pomodoro
@@ -221,14 +221,14 @@ export function FocusTimer() {
           </DialogHeader>
 
           <div className="flex flex-col items-center gap-4 py-1">
-            {/* break choice — appears ONLY the moment a pomodoro finishes */}
+            {/* break choice, appears ONLY the moment a pomodoro finishes */}
             {breakChoicePending ? (
               <div className="w-full space-y-2.5 rounded-xl border bg-muted/30 p-3.5">
                 <p className="text-center text-sm font-medium">
-                  Pomodoro {completed} done — take a break?
+                  Pomodoro {completed} done, take a break?
                 </p>
                 <p className="text-center text-[11px] text-muted-foreground">
-                  {longDue ? `That's ${settings.roundsBeforeLong} in a row — the long break is due.` : `Long break comes after ${settings.roundsBeforeLong} pomodoros.`}
+                  {longDue ? `That's ${settings.roundsBeforeLong} in a row, the long break is due.` : `Long break comes after ${settings.roundsBeforeLong} pomodoros.`}
                 </p>
                 <div className="flex justify-center gap-2">
                   <Button
@@ -248,7 +248,7 @@ export function FocusTimer() {
                 </div>
                 <div className="flex justify-center">
                   <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" onClick={() => usePomodoro.getState().skip()}>
-                    Skip break — next pomodoro
+                    Skip break, next pomodoro
                   </Button>
                 </div>
               </div>
@@ -281,7 +281,7 @@ export function FocusTimer() {
                   </div>
                 </div>
 
-                {/* round dots — one group per long-break cycle */}
+                {/* round dots, one group per long-break cycle */}
                 <div className="flex items-center gap-1.5" aria-label={`${doneInCycle} of ${settings.roundsBeforeLong} work blocks in this cycle`}>
                   {Array.from({ length: settings.roundsBeforeLong }).map((_, i) => (
                     <span
@@ -315,7 +315,7 @@ export function FocusTimer() {
                       size="icon"
                       onClick={() => void openPiP()}
                       aria-label="Pop out the timer"
-                      title="Pop out — the timer stays on top while you work in other apps or sites"
+                      title="Pop out, the timer stays on top while you work in other apps or sites"
                     >
                       <FaWindowRestore className="h-4 w-4" />
                     </Button>
@@ -323,7 +323,7 @@ export function FocusTimer() {
                   <Button
                     variant="outline"
                     onClick={() => {
-                      // mid-phase End discards the running pomodoro — warn once
+                      // mid-phase End discards the running pomodoro, warn once
                       if (running && secondsLeft > 30 && !endArmed) {
                         setEndArmed(true)
                         setTimeout(() => setEndArmed(false), 4000)
@@ -334,7 +334,7 @@ export function FocusTimer() {
                     }}
                     className={cn(endArmed && 'border-danger/50 bg-danger/10 text-danger')}
                     aria-label={endArmed ? 'Click again to end and discard this session' : 'End session'}
-                    title={endArmed ? 'Click again — this phase’s progress will be discarded' : 'End session'}
+                    title={endArmed ? 'Click again, this phase’s progress will be discarded' : 'End session'}
                   >
                     <FaXmark className="h-4 w-4" /> {endArmed ? 'Sure?' : 'End'}
                   </Button>
@@ -415,9 +415,9 @@ export function FocusTimer() {
 
       {/* floating pill moved into the app-shell action stacks (see
           <PomodoroPill /> below) so it can never sit on top of the
-          quick-capture “+” — it is the top item of the same column */}
+          quick-capture “+”, it is the top item of the same column */}
 
-      {/* ── Document PiP mini timer — renders into the always-on-top
+      {/* ── Document PiP mini timer, renders into the always-on-top
           window while it is open; the store's 1s tick drives it like the
           dialog. Closing the Cortex tab closes the PiP window with it. ── */}
       {pipWin && createPortal(<PipMiniTimer />, pipWin.document.body)}
@@ -536,7 +536,7 @@ export function PomodoroPill() {
           <button
             onClick={() => usePomodoro.getState().open()}
             className="flex items-center gap-2"
-            aria-label={`Pomodoro ${mmss(secondsLeft)} — open timer`}
+            aria-label={`Pomodoro ${mmss(secondsLeft)}, open timer`}
           >
             <span className={cn('h-2 w-2 shrink-0 rounded-full', isWork ? 'bg-primary' : 'bg-success', !running && 'animate-pulse')} />
             <span className="text-sm font-semibold tabular-nums">{mmss(secondsLeft)}</span>
@@ -556,7 +556,7 @@ export function PomodoroPill() {
               onClick={() => requestPomodoroPiP()}
               className="hidden h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:flex"
               aria-label="Pop out the timer"
-              title="Pop out — stays on top while you work elsewhere"
+              title="Pop out, stays on top while you work elsewhere"
             >
               <FaWindowRestore className="h-3 w-3" />
             </button>
@@ -617,10 +617,10 @@ function DurationsPanel({ idle }: { idle: boolean }) {
             <DurationField label="Long break every" value={settings.roundsBeforeLong} min={2} max={8} suffix="rounds" onCommit={(v) => usePomodoro.getState().updateSettings({ roundsBeforeLong: v })} />
           </div>
           {!idle && (
-            <p className="text-[10px] text-muted-foreground">Changes apply from the next phase — the running countdown isn&apos;t disturbed.</p>
+            <p className="text-[10px] text-muted-foreground">Changes apply from the next phase, the running countdown isn&apos;t disturbed.</p>
           )}
 
-          {/* rules — breaks are always chosen when a pomodoro finishes;
+          {/* rules, breaks are always chosen when a pomodoro finishes;
               only the auto-start of the NEXT focus block is configurable */}
           <div className="space-y-2 rounded-xl border bg-muted/30 p-3">
             <div className="flex items-center justify-between gap-3">
@@ -650,7 +650,7 @@ function DurationField({ label, value, onCommit, min = 1, max = 180, suffix }: {
   suffix?: string
 }) {
   const [raw, setRaw] = useState(String(value))
-  // keep the field in sync when settings change elsewhere (presets) —
+  // keep the field in sync when settings change elsewhere (presets)
   // adjusting derived state during render (React's documented pattern)
   const [lastValue, setLastValue] = useState(value)
   if (value !== lastValue) {

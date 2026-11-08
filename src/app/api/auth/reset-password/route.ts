@@ -7,7 +7,7 @@ import {
 } from '@/lib/auth'
 import { clientIp, rateLimit } from '@/lib/rate-limit'
 
-// POST /api/auth/reset-password { email, code, newPassword } — step 2 of the
+// POST /api/auth/reset-password { email, code, newPassword }, step 2 of the
 // reset flow. Validates the 6-digit code, swaps the password, burns every
 // pending reset code and BUMPS tokenVersion so every outstanding session
 // cookie for the account is invalidated server-side (a stolen session cannot
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
       // Mask account existence, same contract as forgot-password (which
       // always answers sent:true): an unknown address gets the identical
       // 401 "no active code" response as a known one without a pending code.
-      return NextResponse.json({ error: 'No active code — request a new one.' }, { status: 401 })
+      return NextResponse.json({ error: 'No active code, request a new one.' }, { status: 401 })
     }
 
     const record = await db.verificationCode.findFirst({
@@ -53,19 +53,19 @@ export async function POST(req: NextRequest) {
 
     const fail = (msg: string, status = 401) => NextResponse.json({ error: msg }, { status })
 
-    if (!record) return fail('No active code — request a new one.')
-    if (record.expiresAt < new Date()) return fail('That code has expired — request a new one.')
+    if (!record) return fail('No active code, request a new one.')
+    if (record.expiresAt < new Date()) return fail('That code has expired, request a new one.')
 
-    // Atomic attempt budget — see verify-email for the full rationale.
+    // Atomic attempt budget, see verify-email for the full rationale.
     const bumped = await db.verificationCode.updateMany({
       where: { id: record.id, attempts: { lt: CODE_MAX_ATTEMPTS } },
       data: { attempts: { increment: 1 } },
     })
-    if (bumped.count === 0) return fail('Too many wrong attempts — request a new code.')
+    if (bumped.count === 0) return fail('Too many wrong attempts, request a new code.')
 
     if (record.codeHash !== (await hashCode(code))) {
       const left = CODE_MAX_ATTEMPTS - (record.attempts + 1)
-      return fail(left > 0 ? `Wrong code — ${left} attempt${left === 1 ? '' : 's'} left.` : 'Too many wrong attempts — request a new code.')
+      return fail(left > 0 ? `Wrong code, ${left} attempt${left === 1 ? '' : 's'} left.` : 'Too many wrong attempts, request a new code.')
     }
 
     await db.$transaction([

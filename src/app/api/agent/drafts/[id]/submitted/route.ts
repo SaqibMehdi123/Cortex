@@ -7,7 +7,7 @@ import { closeOutSubmission } from '@/lib/agent/closeout'
 
 export const runtime = 'nodejs'
 
-// POST /api/agent/drafts/[id]/submitted — the user confirms they submitted the
+// POST /api/agent/drafts/[id]/submitted, the user confirms they submitted the
 // application on the board themselves (Tier A close-out). Same pipeline
 // effects as a direct ATS submit: Opportunity → applied + follow-up task.
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -22,7 +22,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: 'This draft was already submitted' }, { status: 409 })
     }
     if (!['approved', 'ready', 'failed'].includes(draft.status)) {
-      return NextResponse.json({ error: `Confirm submission from an approved draft — this one is ${draft.status}` }, { status: 409 })
+      return NextResponse.json({ error: `Confirm submission from an approved draft, this one is ${draft.status}` }, { status: 409 })
     }
 
     const ctx = draftContext(draft)
@@ -33,7 +33,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       draft,
       ctx.company,
       ctx.role,
-      `Submitted via Cortex Apply Agent (Tier A manual) — ${answers} form answers, CV: ${draft.resumeId}`,
+      `Submitted via Cortex Apply Agent (Tier A manual), ${answers} form answers, CV: ${draft.resumeId}`,
       ctx.url
     )
 
@@ -47,7 +47,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
     const msg = await writeAgentMessage(
       user.id,
-      `Marked as submitted — ${ctx.role} at ${ctx.company} moved to **Applied** on your pipeline, and I set a follow-up task for next week. I'll watch for interview or rejection updates from your Gmail imports. Good luck!`,
+      `Marked as submitted, ${ctx.role} at ${ctx.company} moved to **Applied** on your pipeline, and I set a follow-up task for next week. I'll watch for interview or rejection updates from your Gmail imports. Good luck!`,
       { kind: 'package', draftId: draft.id, company: ctx.company, role: ctx.role, status: 'submitted_manually', packageUrl: null, applyUrl: ctx.url, message: 'Application submitted by you on the company board.' }
     )
 

@@ -12,7 +12,7 @@ export const maxDuration = 60
 // BACKUP upload path for when the browser → Vercel Blob gateway direct
 // upload fails (the @vercel/blob client PUTs files to vercel.com/api/blob,
 // which is subject to network/WAF interference that the serverless→gateway
-// path is not). The browser sends the raw PDF as the request body — this is
+// path is not). The browser sends the raw PDF as the request body, this is
 // only possible within Vercel's 4.5 MB function request cap, so the client
 // only uses this route for small files and as a fallback.
 //

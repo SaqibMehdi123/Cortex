@@ -30,7 +30,7 @@ const literata = Literata({
   style: ["normal", "italic"],
 });
 
-// Editorial display serif — page titles, wordmark, key numbers
+// Editorial display serif, page titles, wordmark, key numbers
 const newsreader = Newsreader({
   variable: "--font-newsreader",
   subsets: ["latin"],
@@ -41,8 +41,8 @@ const newsreader = Newsreader({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} — Your AI Second Brain for Reading, Notes & Goals`,
-    template: `%s — ${SITE_NAME}`,
+    default: `${SITE_NAME}, Your AI Second Brain for Reading, Notes & Goals`,
+    template: `%s, ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
   keywords: SITE_KEYWORDS,
@@ -57,13 +57,13 @@ export const metadata: Metadata = {
     type: "website",
     url: "/",
     siteName: SITE_NAME,
-    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    title: `${SITE_NAME}, ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    title: `${SITE_NAME}, ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
   },
   robots: {

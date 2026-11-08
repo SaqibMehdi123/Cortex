@@ -9,7 +9,7 @@ import {
 import { sendCodeEmail, emailResponseFields } from '@/lib/mailer'
 import { clientIp, rateLimit } from '@/lib/rate-limit'
 
-// POST /api/auth/register — create an account, then require email verification.
+// POST /api/auth/register, create an account, then require email verification.
 // The account starts unverified and NO session is issued: the client moves to
 // the /verify step, where the 6-digit code unlocks the first session.
 // Every account gets its own private workspace: a fresh Settings row is
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     if (existing) {
       if (!existing.emailVerified) {
         // Leftover unverified account (e.g. signup abandoned mid-verification).
-        // Refresh its code so the person isn't stuck — without leaking data.
+        // Refresh its code so the person isn't stuck, without leaking data.
         const code = generateVerificationCode()
         await db.verificationCode.updateMany({
           where: { userId: existing.id, purpose: 'email_verify', usedAt: null },
@@ -64,12 +64,12 @@ export async function POST(req: NextRequest) {
             needsVerification: true,
             email,
             ...emailResponseFields(result, code),
-            resendHint: 'An account with this email already exists but was never verified — we sent a fresh code.',
+            resendHint: 'An account with this email already exists but was never verified, we sent a fresh code.',
           },
           { status: 200 }
         )
       }
-      return NextResponse.json({ error: 'An account with this email already exists — try signing in.' }, { status: 409 })
+      return NextResponse.json({ error: 'An account with this email already exists, try signing in.' }, { status: 409 })
     }
 
     const user = await db.user.create({

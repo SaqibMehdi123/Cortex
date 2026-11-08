@@ -3,23 +3,23 @@ import { db } from '@/lib/db'
 import { authorizeCron } from '@/lib/morning-briefing'
 import { fetchAllScholarshipRows } from '@/lib/scholarship-sync'
 
-// GET /api/cron/feeds — the DAILY feed sync for scholarships & exchange
+// GET /api/cron/feeds, the DAILY feed sync for scholarships & exchange
 // programmes, run for every verified account.
 //
 // Called by the Vercel cron defined in vercel.json ("30 3 * * *" = 08:30
 // Asia/Karachi, 30 minutes BEFORE the 09:00 morning briefing) so the Career
-// tab — including the Exchanges filter — is freshly stocked even for users
+// tab, including the Exchanges filter, is freshly stocked even for users
 // who have not opened Cortex in days. Safe to curl by hand:
 //
 //   curl "https://cortex.scrutinies.dev/api/cron/feeds?key=$CRON_SECRET"
 //   curl "…&dryRun=1"   ← pull + classify only, write nothing
 //
-// Auth: identical contract to /api/cron/morning — CRON_SECRET (Vercel injects
+// Auth: identical contract to /api/cron/morning, CRON_SECRET (Vercel injects
 // "Authorization: Bearer $CRON_SECRET" when the env var is set). Production
-// FAILS CLOSED without it — the scheduler header is not an identity proof.
+// FAILS CLOSED without it, the scheduler header is not an identity proof.
 // In dev, unauthenticated calls are allowed for local testing.
 //
-// Architecture: the four RSS feeds are parsed ONCE (not per user — one pull,
+// Architecture: the four RSS feeds are parsed ONCE (not per user, one pull,
 // N accounts), classified (level / kind / funding / country) and globally
 // deduped by URL. Each verified account then receives the rows it does not
 // already have (per-user dedupe by (userId, url) via skipDuplicates), and
@@ -28,13 +28,13 @@ import { fetchAllScholarshipRows } from '@/lib/scholarship-sync'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-// Fan-out safety cap — raise as the user base grows (each user costs one
+// Fan-out safety cap, raise as the user base grows (each user costs one
 // cheap createMany; rows themselves are parsed once regardless).
 const MAX_USERS_PER_RUN = 500
 // Parallelism for the per-user insert waves.
 const CHUNK = 25
 // Only stamp users whose auto-sync cooldown window we are not already inside
-// of — avoids racing a manual sync that started seconds ago.
+// of, avoids racing a manual sync that started seconds ago.
 const STAMP_GUARD_MS = 60 * 60_000
 
 export async function GET(req: NextRequest) {
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized', reason: auth.reason }, { status: auth.status })
   }
   if (auth.reason === 'dev') {
-    console.warn('cron/feeds: CRON_SECRET is not set and this is a dev runtime — cron endpoints are open. Set CRON_SECRET in production.')
+    console.warn('cron/feeds: CRON_SECRET is not set and this is a dev runtime, cron endpoints are open. Set CRON_SECRET in production.')
   }
 
   const dryRun = searchParams.get('dryRun') === '1'
@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
       take: MAX_USERS_PER_RUN,
     })
 
-    // 3) Fan out — per-user createMany with skipDuplicates honours the
+    // 3) Fan out, per-user createMany with skipDuplicates honours the
     //    (userId, url) unique constraint, so each account keeps its own
     //    saved/dedupe state untouched.
     let inserted = 0

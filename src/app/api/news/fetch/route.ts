@@ -11,7 +11,7 @@ export const maxDuration = 120
 
 // Auto-refresh guardrails: one fetch per user at a time, and auto (non-forced)
 // calls are rate-limited so a stuck interval or multiple tabs can't hammer the
-// RSS feeds or burn AI summary tokens. Manual clicks always send force:true —
+// RSS feeds or burn AI summary tokens. Manual clicks always send force:true
 // and even those are capped per hour below, so a scripted caller cannot turn
 // this endpoint into an RSS/AI-cost amplifier.
 const AUTO_COOLDOWN_MS = 5 * 60_000
@@ -38,10 +38,10 @@ interface RawItem {
 const MAX_PER_SOURCE = 12
 const MAX_AGE_DAYS = 90
 
-// POST /api/news/fetch — pull REAL stories from curated RSS feeds + the user's
+// POST /api/news/fetch, pull REAL stories from curated RSS feeds + the user's
 // custom sources. Every account gets its own feed copy so read/saved state and
 // dedupe stay personal.
-// Body (optional): { force?: boolean } — manual button sends force:true to skip
+// Body (optional): { force?: boolean }, manual button sends force:true to skip
 // the auto-refresh cooldown; automatic refreshes omit it.
 export async function POST(req: NextRequest) {
   let userId: string | null = null
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     const rl = await rateLimit(`news-fetch:${user.id}`, { limit: 6, windowMs: 60 * 60_000 })
     if (!rl.allowed) {
       return NextResponse.json(
-        { error: `Too many fetches — try again in ${Math.ceil(rl.retryAfter / 60)} min.` },
+        { error: `Too many fetches, try again in ${Math.ceil(rl.retryAfter / 60)} min.` },
         { status: 429, headers: { 'Retry-After': String(rl.retryAfter) } }
       )
     }
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
       ...customSources.map((s) => ({ name: s.name, url: s.url, homepage: s.url, category: s.type })),
     ]
 
-    // Fetch all feeds in parallel — one failure must not break the rest.
+    // Fetch all feeds in parallel, one failure must not break the rest.
     // Every URL (curated OR user-added) goes through safeFetch, which enforces
     // the SSRF policy per hop; rss-parser only ever sees an already-fetched
     // XML string (its own parseURL would bypass every private-network check).

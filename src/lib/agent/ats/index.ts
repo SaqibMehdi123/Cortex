@@ -1,7 +1,7 @@
-// Apply Agent — Tier B ATS direct submission (opt-in, experimental).
+// Apply Agent, Tier B ATS direct submission (opt-in, experimental).
 //
 // Greenhouse: public boards API exposes the application form questions
-// (?questions=true) and accepts a standard multipart POST per job — resume
+// (?questions=true) and accepts a standard multipart POST per job, resume
 // file + question_<id> fields. Verified against the public docs.
 //
 // Lever: the public posting JSON has no stable form-question schema, so v1
@@ -43,7 +43,7 @@ export interface AtsSubmissionPayload {
 export interface AtsSubmissionResult {
   ok: boolean
   status: number
-  /** what we actually sent — the audit snapshot body */
+  /** what we actually sent, the audit snapshot body */
   sent: Record<string, string>
   files: string[]
   responseExcerpt: string
@@ -69,7 +69,7 @@ export function detectAts(listing: Pick<JobListing, 'url' | 'source'>): AtsKind 
   return null
 }
 
-/** Greenhouse form schema (Lever returns [] — standard fields only in v1). */
+/** Greenhouse form schema (Lever returns [], standard fields only in v1). */
 export async function fetchAtsQuestions(kind: AtsKind, listing: Pick<JobListing, 'url' | 'externalId'>): Promise<AtsQuestion[]> {
   if (kind !== 'greenhouse') return []
   const board = boardTokenFromUrl(listing.url, 'greenhouse')
@@ -78,7 +78,7 @@ export async function fetchAtsQuestions(kind: AtsKind, listing: Pick<JobListing,
     const base = greenhouseApiBaseForTest()
     const url = `${base}/v1/boards/${encodeURIComponent(board)}/jobs/${encodeURIComponent(listing.externalId)}?questions=true`
     // When the API base is overridden (deterministic tests against a local
-    // mock), plain fetch — safeFetch would rightly refuse loopback targets.
+    // mock), plain fetch, safeFetch would rightly refuse loopback targets.
     const res = process.env.ATS_API_BASE_GREENHOUSE
       ? await fetch(url, { signal: AbortSignal.timeout(10_000) })
       : await safeFetch(url, { timeoutMs: 10_000 })
@@ -178,7 +178,7 @@ async function submitGreenhouse(board: string, jobId: string, payload: AtsSubmis
   return { ok: res.ok, status: res.status, sent, files, responseExcerpt: text, missingRequired: missingRequired.length ? missingRequired : undefined }
 }
 
-/** Lever multipart submission — standard fields only (v1). */
+/** Lever multipart submission, standard fields only (v1). */
 async function submitLever(company: string, jobId: string, payload: AtsSubmissionPayload): Promise<AtsSubmissionResult> {
   const base = (process.env.ATS_SUBMIT_BASE_LEVER || `https://jobs.lever.co`).replace(/\/+$/, '')
   const { first, last } = splitName(payload.userName)
@@ -245,7 +245,7 @@ export async function submitAtsApplication(
   return submitLever(board, listing.externalId, payload)
 }
 
-/** Daily Tier-B cap — submissions (successful or attempted) count. Env override for tests. */
+/** Daily Tier-B cap, submissions (successful or attempted) count. Env override for tests. */
 export const ATS_DAILY_CAP = Number(process.env.ATS_DAILY_CAP || 5)
 
 export async function atsSubmissionsToday(userId: string, now = new Date()): Promise<number> {

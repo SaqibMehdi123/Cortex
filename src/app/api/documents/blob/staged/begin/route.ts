@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     }
     if (size > STAGED_TOTAL_MAX_BYTES) {
       return NextResponse.json(
-        { error: `PDF is larger than ${STAGED_TOTAL_MAX_BYTES / (1024 * 1024)} MB — that is the current limit` },
+        { error: `PDF is larger than ${STAGED_TOTAL_MAX_BYTES / (1024 * 1024)} MB, that is the current limit` },
         { status: 413 }
       )
     }
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
     // Best-effort housekeeping; a failed sweep never blocks a new upload.
     await sweepAbandonedStaging()
 
-    // The id is returned to the client and echoed on every chunk — it must be
+    // The id is returned to the client and echoed on every chunk, it must be
     // unguessable, because whoever knows it can contribute chunks.
     const uploadId = crypto.randomUUID()
     if (!UUID_RE.test(uploadId)) {

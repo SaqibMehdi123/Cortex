@@ -3,9 +3,9 @@ import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 import { copyPlanSubtree, templateSubtreeIds } from '@/lib/plan-template'
 
-// POST /api/plans/[id]/template — save one of the user's plans (with its
+// POST /api/plans/[id]/template, save one of the user's plans (with its
 // whole subtree) as a reusable template. Stored as a date-stripped copy
-// inside the Plan table under a timeframe='template' root — no migration.
+// inside the Plan table under a timeframe='template' root, no migration.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser()

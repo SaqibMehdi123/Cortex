@@ -9,7 +9,7 @@ import { api } from '@/lib/client'
 import { spotlightHandlers } from '@/components/landing/motion'
 import { cn } from '@/lib/utils'
 
-// The two-plan grid — dressed in the same card DNA as the landing bento
+// The two-plan grid, dressed in the same card DNA as the landing bento
 // (tool-card hover lift + cursor spotlight + accent icon tile + mono tag),
 // driven by the --tool-accent variable. Pro carries a Monthly / Annual
 // switch; the choice travels to /api/billing/checkout so the provider
@@ -21,28 +21,28 @@ import { cn } from '@/lib/utils'
 
 type Interval = 'monthly' | 'annual'
 
-// Card copy is deliberately terse — this page sells, it doesn't document.
+// Card copy is deliberately terse, this page sells, it doesn't document.
 // The full feature matrix lives on the landing page and in the FAQ.
 const FREE_FEATURES: string[] = [
   'Unlimited tasks, plans & Pomodoro',
   'Goals, reminders & streaks',
   'Unlimited library & notes',
   'News, jobs & scholarships',
-  'AI Copilot — 15 msgs/day',
-  'AI summaries — 5 per month',
+  'AI Copilot, 15 msgs/day',
+  'AI summaries, 5 per month',
 ]
 
 const PRO_FEATURES: string[] = [
   'Everything in Free, unlimited',
   'Unlimited Copilot, summaries & mind maps',
-  'PDF library — 500 docs / 2 GB',
+  'PDF library, 500 docs / 2 GB',
   'Instant job-alert emails',
   'Priority support from a real human',
 ]
 
 function FeatureList({ items, accent }: { items: string[]; accent: string }) {
   // flex-1 lets the list absorb the card's leftover height, which pins the
-  // CTA below it to the card's bottom edge — so both buttons sit on the same
+  // CTA below it to the card's bottom edge, so both buttons sit on the same
   // baseline even though the Free list is longer than Pro's.
   return (
     <ul className="mt-6 flex flex-1 flex-col gap-2.5">
@@ -66,7 +66,7 @@ function FeatureList({ items, accent }: { items: string[]; accent: string }) {
   )
 }
 
-/** Card shell shared by both plans — the landing bento's exact hover DNA. */
+/** Card shell shared by both plans, the landing bento's exact hover DNA. */
 function CardShell({
   accent,
   highlight,
@@ -99,7 +99,7 @@ export function PricingCards() {
   const [error, setError] = useState<string | null>(null)
   const statusRef = useRef<HTMLParagraphElement>(null)
 
-  // Notices and errors render below the card grid — on a phone they can sit
+  // Notices and errors render below the card grid, on a phone they can sit
   // below the fold, which made failures look like the button "did nothing".
   // Scroll them into view the moment they appear.
   function revealStatus() {
@@ -117,11 +117,11 @@ export function PricingCards() {
       })
       if (res.test) {
         // BILLING_TEST_MODE is still enabled on this deployment. Never fake a
-        // purchase: no redirect, no success vibes — an operator-actionable
+        // purchase: no redirect, no success vibes, an operator-actionable
         // warning. (A stale test-mode flag in prod used to bounce buyers back
         // to the app with a sample receipt, looking exactly like checkout.)
         setError(
-          'Test mode is ON — no real checkout was opened and nothing was charged. Remove BILLING_TEST_MODE in Vercel → Settings → Environment Variables, then redeploy to enable live payments.'
+          'Test mode is ON. No real checkout was opened and nothing was charged. Remove BILLING_TEST_MODE in Vercel → Settings → Environment Variables, then redeploy to enable live payments.'
         )
         setBusy(false)
         revealStatus()
@@ -132,18 +132,18 @@ export function PricingCards() {
       const status = (err as { status?: number }).status
       const message = err instanceof Error ? err.message : 'Could not start checkout.'
       if (status === 401) {
-        // Logged out — Pro checkout starts after an account exists. Carry the
+        // Logged out, Pro checkout starts after an account exists. Carry the
         // intent so signup → verify lands back here, ready to check out.
         router.push('/signup?next=%2Fpricing')
         return
       }
       if (status === 501 && message.includes('annual_not_available')) {
-        // Annual isn't live on the active provider yet — flip the toggle to
+        // Annual isn't live on the active provider yet, flip the toggle to
         // Monthly so the very next click checks out instead of failing twice.
         setCycle('monthly')
-        setNotice('Annual billing is launching soon — switched you to Monthly, which is ready right now.')
+        setNotice('Annual billing is launching soon. Switched you to Monthly, which is ready right now.')
       } else if (status === 501 || message.includes('billing_not_configured')) {
-        setNotice('Payments are launching soon — you are on the Free plan and nothing is charged.')
+        setNotice('Payments are launching soon. You are on the Free plan and nothing is charged.')
       } else {
         setError(message)
       }
@@ -155,7 +155,7 @@ export function PricingCards() {
   return (
     <div className="mt-12">
       <div className="grid gap-5 lg:grid-cols-2">
-        {/* Free — quiet card, muted accent */}
+        {/* Free, quiet card, muted accent */}
         <CardShell accent="var(--muted-foreground)">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3.5">
@@ -173,7 +173,7 @@ export function PricingCards() {
             $0
             <span className="ml-1.5 text-[14px] font-normal text-muted-foreground">/ month</span>
           </p>
-          <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">no card required — ever</p>
+          <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">no card required, ever</p>
 
           <FeatureList items={FREE_FEATURES} accent="var(--muted-foreground)" />
 
@@ -184,7 +184,7 @@ export function PricingCards() {
           </div>
         </CardShell>
 
-        {/* Pro — accent card, billing-interval switch */}
+        {/* Pro, accent card, billing-interval switch */}
         <CardShell accent="var(--chart-3)" highlight>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3.5">
@@ -198,7 +198,7 @@ export function PricingCards() {
             </span>
           </div>
 
-          {/* Monthly / Annual switch — the choice is charged accordingly */}
+          {/* Monthly / Annual switch, the choice is charged accordingly */}
           <div
             role="group"
             aria-label="Billing interval"
@@ -240,8 +240,8 @@ export function PricingCards() {
               {busy
                 ? 'Opening checkout…'
                 : cycle === 'annual'
-                  ? 'Upgrade to Pro — annual'
-                  : 'Upgrade to Pro — monthly'}
+                  ? 'Upgrade to Pro, annual'
+                  : 'Upgrade to Pro, monthly'}
             </Button>
           </div>
         </CardShell>

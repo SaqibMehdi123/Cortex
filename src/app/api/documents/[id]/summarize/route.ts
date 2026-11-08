@@ -7,7 +7,7 @@ import { guardUsage, isActivePro, limitMessage, usageFields } from '@/lib/entitl
 // Long AI generations must not hit the default serverless timeout (Vercel Hobby caps at 60 s).
 export const maxDuration = 60
 
-// POST /api/documents/[id]/summarize — AI summary + key takeaways
+// POST /api/documents/[id]/summarize, AI summary + key takeaways
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser()

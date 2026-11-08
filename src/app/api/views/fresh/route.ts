@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/views/fresh — what changed since the user last LOOKED at each
+// GET /api/views/fresh, what changed since the user last LOOKED at each
 // radar view. Powers the sidebar "new since your last visit" badges, the
 // Career "best new match" hero and the weekly reading ring.
 //
 // "New" = rows created/fetched after the view's last-visit timestamp (a null
-// timestamp — first ever visit — falls back to the last 24h so a fresh
+// timestamp, first ever visit, falls back to the last 24h so a fresh
 // account isn't greeted with a 400-item badge). A visit is stamped by POST
 // { view } when the view mounts, so the badge clears itself on open.
 export async function GET() {
@@ -15,7 +15,7 @@ export async function GET() {
     const user = await getSessionUser()
     if (!user) return unauthorized()
 
-    // getSessionUser() returns the narrow session shape — fetch the two
+    // getSessionUser() returns the narrow session shape, fetch the two
     // view-visit timestamps explicitly.
     const row = await db.user.findUnique({
       where: { id: user.id },
@@ -28,7 +28,7 @@ export async function GET() {
     const newsSince = newsViewAt ?? dayAgo
     const careerSince = careerViewAt ?? dayAgo
 
-    // Week start for the reading ring: last Monday 00:00 UTC — close enough
+    // Week start for the reading ring: last Monday 00:00 UTC, close enough
     // to the user's local Monday for a motivational counter, and TZ-proof.
     const now = new Date()
     const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
@@ -77,7 +77,7 @@ export async function GET() {
   }
 }
 
-// POST /api/views/fresh — two bookkeeping writes:
+// POST /api/views/fresh, two bookkeeping writes:
 //   { view: 'news' | 'career' }            → stamp the view's last-visit time
 //   { kind, refId? }                        → log one content open (weekly ring)
 export async function POST(req: NextRequest) {

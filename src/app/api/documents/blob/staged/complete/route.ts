@@ -16,14 +16,14 @@ export const maxDuration = 60
 // POST /api/documents/blob/staged/complete
 //
 // Step 3 of 3 of the large-file upload flow: all ≤4 MB chunks are parked in
-// the store — this route stitches them into the final PDF. Chunks are read
+// the store, this route stitches them into the final PDF. Chunks are read
 // back through a lazy concatenating stream (only ~8 MB is ever buffered) and
 // handed to put({ multipart: true }), which splits the stream into ≥5 MB
-// parts server-side — so files of any size pass through a 4.5-MB-capped
+// parts server-side, so files of any size pass through a 4.5-MB-capped
 // function without ever touching the flaky vercel.com gateway, and without
 // the whole file sitting in memory.
 
-/** Lazily streams every staged chunk back in order — nothing is buffered whole. */
+/** Lazily streams every staged chunk back in order, nothing is buffered whole. */
 async function* stagedBytes(urls: string[]): AsyncGenerator<Uint8Array> {
   for (const url of urls) {
     const res = await fetch(url)
@@ -75,30 +75,30 @@ export async function POST(req: NextRequest) {
     } while (cursor)
 
     if (!found.length) {
-      return NextResponse.json({ error: 'No staged chunks found — please retry the upload' }, { status: 404 })
+      return NextResponse.json({ error: 'No staged chunks found, please retry the upload' }, { status: 404 })
     }
     if (totalSize > STAGED_TOTAL_MAX_BYTES) {
       await deleteStagedBlobs(found.map((f) => f.url))
       return NextResponse.json(
-        { error: `PDF is larger than ${STAGED_TOTAL_MAX_BYTES / (1024 * 1024)} MB — that is the current limit` },
+        { error: `PDF is larger than ${STAGED_TOTAL_MAX_BYTES / (1024 * 1024)} MB, that is the current limit` },
         { status: 413 }
       )
     }
 
-    // Chunks may arrive out of order (parallel client uploads) — restore the
+    // Chunks may arrive out of order (parallel client uploads), restore the
     // file order from the zero-padded index and make sure none is missing.
     found.sort((a, b) => a.index - b.index)
     for (let i = 0; i < found.length; i++) {
       if (found[i].index !== i) {
         return NextResponse.json(
-          { error: "Some parts of the file didn't arrive — please retry the upload" },
+          { error: "Some parts of the file didn't arrive, please retry the upload" },
           { status: 409 }
         )
       }
     }
 
-    // Final object lands inside the uploader's own pdf/<uid>/ prefix — same
-    // namespace layout as the R2 path — so the import route's ownership check
+    // Final object lands inside the uploader's own pdf/<uid>/ prefix, same
+    // namespace layout as the R2 path, so the import route's ownership check
     // (pdf/<uid>/ prefix) also holds for blob-mode uploads, and the shared
     // store root stays free of user-chosen names.
     const finalBlob = await put(`pdf/${user.id}/${name}`, Readable.toWeb(Readable.from(stagedBytes(found.map((f) => f.url)))) as unknown as ReadableStream<Uint8Array>, {
@@ -108,12 +108,12 @@ export async function POST(req: NextRequest) {
       multipart: true,
     })
 
-    // The final PDF is in — staged chunks have served their purpose.
+    // The final PDF is in, staged chunks have served their purpose.
     await deleteStagedBlobs(found.map((f) => f.url))
 
     return NextResponse.json({ url: finalBlob.url, pathname: finalBlob.pathname, size: totalSize })
   } catch (e) {
     console.error('POST /api/documents/blob/staged/complete error', e)
-    return NextResponse.json({ error: 'Could not finish the upload — please retry' }, { status: 500 })
+    return NextResponse.json({ error: 'Could not finish the upload, please retry' }, { status: 500 })
   }
 }

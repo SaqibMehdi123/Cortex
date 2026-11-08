@@ -23,7 +23,7 @@ export async function refreshGoalStreak(goalId: string) {
   await db.goal.update({ where: { id: goalId }, data: { streak, lastCompletedAt: new Date() } })
 }
 
-// POST /api/milestones — add milestone to one of the user's goals
+// POST /api/milestones, add milestone to one of the user's goals
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()

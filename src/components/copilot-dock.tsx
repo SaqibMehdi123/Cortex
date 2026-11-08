@@ -9,7 +9,7 @@ import { useMediaQuery, Segmented } from '@/components/shared'
 import { api } from '@/lib/client'
 import { splitCitationParts } from '@/lib/citations'
 import type { ChatMessage, Citation } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { cleanAiDashes, cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -39,16 +39,17 @@ function MarkdownWithCitations({
   citations: Citation[] | null
   onCite?: (c: Citation) => void
 }) {
+  const text = cleanAiDashes(content) // legacy AI rows still carry dash characters
   if (!citations?.length) {
     return (
       <div className="prose-sm space-y-2 text-sm leading-relaxed [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_li]:ml-4 [&_li]:list-disc [&_ol]:ml-4 [&_ol]:list-decimal [&_p]:mb-2 [&_strong]:font-semibold [&_ul]:ml-4 [&_ul]:list-disc">
-        <ReactMarkdown>{content}</ReactMarkdown>
+        <ReactMarkdown>{text}</ReactMarkdown>
       </div>
     )
   }
 
   // split content by citation markers (single [2] or combined [1, 3])
-  const parts = splitCitationParts(content, citations)
+  const parts = splitCitationParts(text, citations)
 
   return (
     <div className="prose-sm space-y-2 text-sm leading-relaxed [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_li]:ml-4 [&_li]:list-disc [&_ol]:ml-4 [&_ol]:list-decimal [&_p]:mb-2 [&_strong]:font-semibold [&_ul]:ml-4 [&_ul]:list-disc">
@@ -77,7 +78,7 @@ function MarkdownWithCitations({
           >
             <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[9px] font-bold text-primary">{c.n}</span>
             <span className="min-w-0 flex-1">
-              <span className="line-clamp-2">{c.label}</span>
+              <span className="line-clamp-2">{cleanAiDashes(c.label)}</span>
               {c.page ? (
                 <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-px text-[9px] font-semibold text-primary">
                   Page {c.page}
@@ -108,7 +109,7 @@ export function CopilotDock() {
   const [uploading, setUploading] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [usage, setUsage] = useState<{ used: number; limit: number; isPro: boolean } | null>(null)
-  // last failed send — rendered as a retryable error card instead of a fake
+  // last failed send, rendered as a retryable error card instead of a fake
   // assistant bubble, so a network hiccup never looks like a wrong answer
   const [sendError, setSendError] = useState<{ message: string; isLimit: boolean; retryText: string } | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -174,7 +175,7 @@ export function CopilotDock() {
         const err = e as Error & { status?: number }
         const isLimit = err.status === 402
         // surface the server's real message: for 402 that's the friendly
-        // "Free plan: 15 copilot messages today… upgrade" copy — swallowing it
+        // "Free plan: 15 copilot messages today… upgrade" copy, swallowing it
         // made a routine limit look like a bug
         setMessages((prev) => prev.filter((m) => m.id !== optimistic.id))
         setSendError({
@@ -193,7 +194,7 @@ export function CopilotDock() {
     (c: Citation) => {
       if (c.documentId) {
         openReader(c.documentId)
-        // land straight on the cited page — the reader consumes this once
+        // land straight on the cited page, the reader consumes this once
         // the document has loaded
         if (c.page) setReaderJumpPage(c.page)
         setCopilotOpen(false)
@@ -208,7 +209,7 @@ export function CopilotDock() {
   const uploadCv = useCallback(
     async (file: File) => {
       if (file.size > CV_MAX_BYTES) {
-        toast({ title: 'CV is too large', description: 'The current limit is 10 MB — try exporting a lighter PDF.', variant: 'destructive' })
+        toast({ title: 'CV is too large', description: 'The current limit is 10 MB; try exporting a lighter PDF.', variant: 'destructive' })
         return
       }
       setUploading(true)
@@ -248,7 +249,7 @@ export function CopilotDock() {
         }
         setAgentMessages((prev) => [...prev.filter((m) => m.id !== optimistic.id), ...result.messages])
         if (result.warning) toast({ title: 'CV parsed with a caveat', description: result.warning })
-        else toast({ title: 'CV parsed', description: 'Check the profile card — correct anything off before we apply anywhere.' })
+        else toast({ title: 'CV parsed', description: 'Check the profile card and correct anything off before we apply anywhere.' })
       } catch (e) {
         setAgentMessages((prev) => prev.filter((m) => m.id !== optimistic.id))
         setSendError({ message: (e as Error).message || 'CV upload failed.', isLimit: (e as { status?: number }).status === 402, retryText: '' })
@@ -285,7 +286,7 @@ export function CopilotDock() {
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           {thread === 'copilot' ? <FaWandMagicSparkles className="h-4 w-4" /> : <FaRobot className="h-4 w-4" />}
         </div>
-        {/* thread switcher — Copilot (second brain) / Apply Agent */}
+        {/* thread switcher, Copilot (second brain) / Apply Agent */}
         <Segmented
           ariaLabel="Assistant threads"
           value={thread}
@@ -311,7 +312,7 @@ export function CopilotDock() {
               <AlertDialogDescription>
                 {thread === 'copilot'
                   ? 'All Copilot messages will be permanently deleted. This cannot be undone.'
-                  : 'All Apply Agent messages will be permanently deleted. Your profile and CVs are kept — manage those in Settings.'}
+                  : 'All Apply Agent messages will be permanently deleted. Your profile and CVs are kept; manage those in Settings.'}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -336,7 +337,7 @@ export function CopilotDock() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-        {/* Close — always visible. On <xl the dock renders inside a
+        {/* Close, always visible. On <xl the dock renders inside a
             full-screen sheet, so this X is the only way back. */}
         <Button
           variant="ghost"
@@ -407,7 +408,7 @@ export function CopilotDock() {
               <div className="rounded-xl border bg-card p-4">
                 <p className="text-sm font-semibold">Apply Agent</p>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                  I shortlist jobs from your Discover board against your profile, prepare complete application drafts, and submit —
+                  I shortlist jobs from your Discover board against your profile, prepare complete application drafts, and submit
                   <span className="font-medium text-foreground"> only after you approve exactly what will be sent.</span> I never fabricate
                   experience and never apply anywhere on my own.
                 </p>
@@ -416,7 +417,7 @@ export function CopilotDock() {
                     ? agentStatus.hasProfile
                       ? `Your profile is ready${agentStatus.headline ? `: ${agentStatus.headline}` : ''}. Upload an updated CV anytime with the paperclip.`
                       : 'Parsing your CV…'
-                    : 'Start by attaching your CV (PDF or DOCX, up to 10 MB) with the paperclip — I will read it and build your profile.'}
+                    : 'Start by attaching your CV (PDF or DOCX, up to 10 MB) with the paperclip. I will read it and build your profile.'}
                 </p>
               </div>
             </div>
@@ -435,7 +436,7 @@ export function CopilotDock() {
                   >
                     {m.role === 'user' ? (
                       <>
-                        <p className="whitespace-pre-wrap text-sm">{m.content}</p>
+                        <p className="whitespace-pre-wrap text-sm">{cleanAiDashes(m.content)}</p>
                         {m.attachmentName && <AttachmentChip name={m.attachmentName} />}
                       </>
                     ) : (
@@ -475,15 +476,15 @@ export function CopilotDock() {
       <div className="border-t p-3">
         {usage && thread === 'agent' && (
           <p className="mb-1.5 px-1 text-[11px] text-muted-foreground" aria-live="polite">
-            {usage.isPro ? 'Pro — unlimited agent actions' : `${usage.used}/${usage.limit} agent actions today`}
+            {usage.isPro ? 'Pro, unlimited agent actions' : `${usage.used}/${usage.limit} agent actions today`}
           </p>
         )}
         {usage && thread === 'copilot' && (
           <p className="mb-1.5 px-1 text-[11px] text-muted-foreground" aria-live="polite">
             {usage.isPro
-              ? 'Pro — unlimited messages'
+              ? 'Pro, unlimited messages'
               : usage.used >= usage.limit
-                ? `Daily limit reached (${usage.used}/${usage.limit}) — upgrade for unlimited`
+                ? `Daily limit reached (${usage.used}/${usage.limit}), upgrade for unlimited`
                 : `${usage.used}/${usage.limit} messages today`}
           </p>
         )}
@@ -560,7 +561,7 @@ export function CopilotDock() {
         </SheetContent>
       </Sheet>
 
-      {/* Floating toggle removed — the chat toggle now lives in the app
+      {/* Floating toggle removed, the chat toggle now lives in the app
           shell's floating vertical stack (mindmap / chat / quick capture)
           so the reader popup, Copilot dock and capture sheet are all driven
           from one consistent column of icons. */}    </>

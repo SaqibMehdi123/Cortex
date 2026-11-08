@@ -6,11 +6,11 @@ import { r2Configured, r2ConnectionCheck } from '@/lib/storage'
 import { aiConfigured, aiProvider, AI_MODEL } from '@/lib/ai'
 import { clientIp, rateLimit } from '@/lib/rate-limit'
 
-// GET /api/ops/health — operator diagnostic for the external services
+// GET /api/ops/health, operator diagnostic for the external services
 // Cortex depends on at runtime (transactional email, PDF Blob storage, AI).
 //
 // Public by design (middleware allow-list): it returns ONLY booleans, coarse
-// error classes, provider/model NAMES and a MASKED sender address — never API
+// error classes, provider/model NAMES and a MASKED sender address, never API
 // keys, tokens, or account payloads. Its purpose is to answer "is production
 // actually able to send mail / use Blob / call the AI provider right now?"
 // without granting dashboard access.
@@ -30,7 +30,7 @@ interface MailCheck {
   senderFound: boolean | null
   senderConfirmed: boolean | null
   note: string | null
-  /** smtp mode only — did a real TCP connect to SMTP_HOST:PORT succeed? */
+  /** smtp mode only, did a real TCP connect to SMTP_HOST:PORT succeed? */
   portReachable?: boolean | null
 }
 
@@ -62,7 +62,7 @@ async function checkSendGrid(): Promise<MailCheck> {
   const headers = { authorization: `Bearer ${key}`, accept: 'application/json' }
 
   try {
-    // 1) Key validity — /v3/scopes lists the key's own scopes; free, read-only.
+    // 1) Key validity, /v3/scopes lists the key's own scopes; free, read-only.
     const scopesRes = await fetch('https://api.sendgrid.com/v3/scopes', {
       headers,
       signal: AbortSignal.timeout(10_000),
@@ -71,12 +71,12 @@ async function checkSendGrid(): Promise<MailCheck> {
       return {
         ...base,
         keyValid: false,
-        note: 'API key rejected by SendGrid — re-create it under SendGrid → Settings → API Keys (needs "Mail Send" permission) and update SENDGRID_API_KEY',
+        note: 'API key rejected by SendGrid, re-create it under SendGrid → Settings → API Keys (needs "Mail Send" permission) and update SENDGRID_API_KEY',
       }
     }
     if (!scopesRes.ok) return { ...base, keyValid: null, note: `scopes check returned ${scopesRes.status}` }
 
-    // 2) Sender verification — the #1 cause of "provider rejected it".
+    // 2) Sender verification, the #1 cause of "provider rejected it".
     const from = configuredFromEmail()
     if (!from)
       return { ...base, keyValid: true, note: 'key valid, but no sender email configured (set MAIL_FROM or SENDGRID_SENDER_EMAIL)' }
@@ -89,7 +89,7 @@ async function checkSendGrid(): Promise<MailCheck> {
       return {
         ...base,
         keyValid: true,
-        note: 'key valid, but restricted — it cannot read sender identities. If sends still fail, verify the From address under SendGrid → Settings → Sender Authentication',
+        note: 'key valid, but restricted, it cannot read sender identities. If sends still fail, verify the From address under SendGrid → Settings → Sender Authentication',
       }
     if (!sendersRes.ok) return { ...base, keyValid: true, note: `senders check returned ${sendersRes.status}` }
 
@@ -101,7 +101,7 @@ async function checkSendGrid(): Promise<MailCheck> {
         keyValid: true,
         senderFound: false,
         senderConfirmed: false,
-        note: 'configured sender is NOT a verified Sender Identity — SendGrid → Settings → Sender Authentication → Verify a Single Sender, then click the link in the email',
+        note: 'configured sender is NOT a verified Sender Identity, SendGrid → Settings → Sender Authentication → Verify a Single Sender, then click the link in the email',
       }
     }
     const confirmed = match.verified !== false
@@ -110,7 +110,7 @@ async function checkSendGrid(): Promise<MailCheck> {
       keyValid: true,
       senderFound: true,
       senderConfirmed: confirmed,
-      note: confirmed ? 'ok' : 'sender exists but is NOT verified yet — click the confirmation link SendGrid emailed you',
+      note: confirmed ? 'ok' : 'sender exists but is NOT verified yet, click the confirmation link SendGrid emailed you',
     }
   } catch (e) {
     return { ...base, keyValid: null, note: `sendgrid unreachable: ${e instanceof Error ? e.message : 'network error'}` }
@@ -130,7 +130,7 @@ async function checkBrevo(): Promise<MailCheck> {
   if (!key) return { ...base, note: 'no provider configured' }
 
   try {
-    // 1) Key validity — /v3/account is a free, side-effect-free call.
+    // 1) Key validity, /v3/account is a free, side-effect-free call.
     const accRes = await fetch('https://api.brevo.com/v3/account', {
       headers: { 'api-key': key, accept: 'application/json' },
       signal: AbortSignal.timeout(10_000),
@@ -138,18 +138,18 @@ async function checkBrevo(): Promise<MailCheck> {
     if (accRes.status === 401 || accRes.status === 403) {
       const detail = safeDetail(await accRes.text().catch(() => ''))
       if (/ip/i.test(detail) && /author|restrict|block|denied|not allowed|unauthor/i.test(detail)) {
-        return { ...base, keyValid: false, note: `Brevo IP AUTHORISATION is blocking this server (${detail}) — disable it in Brevo → Senders, Domains & Dedicated IPs → Authorised IPs` }
+        return { ...base, keyValid: false, note: `Brevo IP AUTHORISATION is blocking this server (${detail}), disable it in Brevo → Senders, Domains & Dedicated IPs → Authorised IPs` }
       }
       if (/suspended|blocked|deactiv/i.test(detail)) {
-        return { ...base, keyValid: false, note: `Brevo account issue (${detail}) — check account status/campaigns page` }
+        return { ...base, keyValid: false, note: `Brevo account issue (${detail}), check account status/campaigns page` }
       }
-      return { ...base, keyValid: false, note: `API key rejected by Brevo (401/403): ${detail || 'no detail'} — re-copy the key from Brevo → SMTP & API → API keys` }
+      return { ...base, keyValid: false, note: `API key rejected by Brevo (401/403): ${detail || 'no detail'}, re-copy the key from Brevo → SMTP & API → API keys` }
     }
     if (!accRes.ok) {
       return { ...base, keyValid: null, note: `account check returned ${accRes.status}` }
     }
 
-    // 2) Sender confirmation — the #1 cause of "provider rejected it".
+    // 2) Sender confirmation, the #1 cause of "provider rejected it".
     const from = configuredFromEmail()
     if (!from) return { ...base, keyValid: true, note: 'key valid, but no sender email configured (set BREVO_SENDER_EMAIL)' }
 
@@ -162,7 +162,7 @@ async function checkBrevo(): Promise<MailCheck> {
     const data = (await sendersRes.json()) as { senders?: Array<{ email?: string; active?: boolean; confirmed?: boolean }> }
     const match = data.senders?.find((s) => (s.email || '').toLowerCase() === from)
     if (!match) {
-      return { ...base, keyValid: true, senderFound: false, senderConfirmed: false, note: 'configured sender does not exist in Brevo — add & confirm it under Senders, Domains & Dedicated IPs' }
+      return { ...base, keyValid: true, senderFound: false, senderConfirmed: false, note: 'configured sender does not exist in Brevo, add & confirm it under Senders, Domains & Dedicated IPs' }
     }
     const confirmed = match.confirmed ?? match.active ?? false
     return {
@@ -170,7 +170,7 @@ async function checkBrevo(): Promise<MailCheck> {
       keyValid: true,
       senderFound: true,
       senderConfirmed: confirmed,
-      note: confirmed ? 'ok' : 'sender exists but is NOT confirmed — click the link in the email Brevo sent you',
+      note: confirmed ? 'ok' : 'sender exists but is NOT confirmed, click the link in the email Brevo sent you',
     }
   } catch (e) {
     return { ...base, keyValid: null, note: `brevo unreachable: ${e instanceof Error ? e.message : 'network error'}` }
@@ -179,7 +179,7 @@ async function checkBrevo(): Promise<MailCheck> {
 
 /**
  * LIVE SMTP reachability probe. Raw SMTP used to be reported as "ok" without
- * any network test — while Vercel functions block outbound SMTP ports
+ * any network test, while Vercel functions block outbound SMTP ports
  * (25/587), so the morning briefing silently never sent. A TCP connect
  * attempt makes that failure visible here instead of in a missing inbox.
  */
@@ -216,13 +216,13 @@ async function checkSmtp(): Promise<MailCheck> {
     return {
       ...base,
       portReachable: false,
-      note: `SMTP port ${port} is UNREACHABLE from this runtime — serverless platforms (Vercel) block outbound SMTP, so NO email can send via raw SMTP. Add an HTTP-API provider (RESEND_API_KEY or SENDGRID_API_KEY) — it sits above SMTP in the fallback chain and needs no redeploy of code, only the env var.`,
+      note: `SMTP port ${port} is UNREACHABLE from this runtime, serverless platforms (Vercel) block outbound SMTP, so NO email can send via raw SMTP. Add an HTTP-API provider (RESEND_API_KEY or SENDGRID_API_KEY), it sits above SMTP in the fallback chain and needs no redeploy of code, only the env var.`,
     }
   }
   return {
     ...base,
     portReachable: true,
-    note: `port ${port} reachable — SMTP connection possible (delivery still depends on credentials/sender policy)`,
+    note: `port ${port} reachable, SMTP connection possible (delivery still depends on credentials/sender policy)`,
   }
 }
 
@@ -245,9 +245,9 @@ async function checkResend(): Promise<MailCheck> {
       signal: AbortSignal.timeout(10_000),
     })
     if (res.status === 401 || res.status === 403)
-      return { ...base, keyValid: false, note: 'API key rejected by Resend — re-create it under resend.com → API Keys' }
+      return { ...base, keyValid: false, note: 'API key rejected by Resend, re-create it under resend.com → API Keys' }
     if (!res.ok) return { ...base, keyValid: null, note: `domains check returned ${res.status}` }
-    return { ...base, keyValid: true, note: 'ok — HTTP API works from serverless; without a verified domain sends go from onboarding@resend.dev and deliver to the Resend account\'s own email only' }
+    return { ...base, keyValid: true, note: 'ok, HTTP API works from serverless; without a verified domain sends go from onboarding@resend.dev and deliver to the Resend account\'s own email only' }
   } catch (e) {
     return { ...base, keyValid: null, note: `resend unreachable: ${e instanceof Error ? e.message : 'network error'}` }
   }
@@ -272,7 +272,7 @@ async function checkMail(): Promise<MailCheck> {
 async function checkBlob() {
   const tokenPresent = Boolean(process.env.BLOB_READ_WRITE_TOKEN)
   if (!tokenPresent) {
-    return { tokenPresent, tokenValid: null, error: null, note: 'no Blob store connected — PDFs fall back to server-streaming mode' }
+    return { tokenPresent, tokenValid: null, error: null, note: 'no Blob store connected, PDFs fall back to server-streaming mode' }
   }
   try {
     const { list } = await import('@vercel/blob')
@@ -313,7 +313,7 @@ async function checkBrevoEvents(key: string) {
 }
 
 /** Public-safe R2 check: booleans + S3 protocol error CODE only (codes are
- * constants like SignatureDoesNotMatch — no bucket names, endpoints, IPs, or
+ * constants like SignatureDoesNotMatch, no bucket names, endpoints, IPs, or
  * SDK messages, which can echo credentials). */
 async function checkR2() {
   const configured = r2Configured()
@@ -322,7 +322,7 @@ async function checkR2() {
       configured,
       connectionOk: null as boolean | null,
       errorCode: 'NOT_CONFIGURED' as string,
-      hint: 'R2 env vars not set — uploads use Vercel Blob (or disk locally)',
+      hint: 'R2 env vars not set, uploads use Vercel Blob (or disk locally)',
     }
   }
   const check = await r2ConnectionCheck()
@@ -337,7 +337,7 @@ async function checkR2() {
 }
 
 /** Public-safe AI check: provider + model NAMES and booleans only (no keys).
- *  Uses the OpenAI-compat GET /models endpoint — free, read-only — to prove
+ *  Uses the OpenAI-compat GET /models endpoint, free, read-only, to prove
  *  the key is accepted AND that the configured model actually exists there
  *  (a wrong AI_MODEL otherwise only surfaces as a confusing chat failure). */
 async function checkAI() {
@@ -350,7 +350,7 @@ async function checkAI() {
       model,
       keyValid: null as boolean | null,
       modelAvailable: null as boolean | null,
-      note: 'OPENAI_API_KEY not set on this deployment — copilot, doc Q&A, summaries, flashcards and mindmaps all fail until it is set and the project is redeployed',
+      note: 'OPENAI_API_KEY not set on this deployment, copilot, doc Q&A, summaries, flashcards and mindmaps all fail until it is set and the project is redeployed',
     }
   }
   const base = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '')
@@ -360,7 +360,7 @@ async function checkAI() {
       signal: AbortSignal.timeout(10_000),
     })
     if (res.status === 401 || res.status === 403) {
-      return { configured: true, provider, model, keyValid: false, modelAvailable: null, note: 'API key rejected by the provider — re-copy it (for Gemini: aistudio.google.com/apikey, keys start with AIza) and redeploy' }
+      return { configured: true, provider, model, keyValid: false, modelAvailable: null, note: 'API key rejected by the provider, re-copy it (for Gemini: aistudio.google.com/apikey, keys start with AIza) and redeploy' }
     }
     if (!res.ok) {
       return { configured: true, provider, model, keyValid: null, modelAvailable: null, note: `models check returned ${res.status}` }
@@ -376,20 +376,20 @@ async function checkAI() {
       modelAvailable: available,
       note:
         available === false
-          ? `key valid, but model "${model}" is NOT in the provider's model list — set AI_MODEL to one of: ${ids.filter((i) => i.includes('gemini') || i.includes('gpt') || i.includes('llama')).slice(0, 6).join(', ') || '(see provider docs)'} and redeploy`
+          ? `key valid, but model "${model}" is NOT in the provider's model list, set AI_MODEL to one of: ${ids.filter((i) => i.includes('gemini') || i.includes('gpt') || i.includes('llama')).slice(0, 6).join(', ') || '(see provider docs)'} and redeploy`
           : available === true
-            ? 'ok — key accepted and model exists'
-            : 'key accepted; provider returned no model list to verify against — a real chat request is the only remaining proof',
+            ? 'ok, key accepted and model exists'
+            : 'key accepted; provider returned no model list to verify against, a real chat request is the only remaining proof',
     }
   } catch (e) {
     return { configured: true, provider, model, keyValid: null, modelAvailable: null, note: `provider unreachable: ${e instanceof Error ? e.message : 'network error'}` }
   }
 }
 
-/** Public-safe billing check: WHICH providers are configured (booleans only —
+/** Public-safe billing check: WHICH providers are configured (booleans only
  *  no ids, tokens, or store numbers). When a Polar token exists, probes
  *  GET /v1/products to prove the token works AND that the configured product
- *  ids actually belong to that org/mode — a wrong product id otherwise only
+ *  ids actually belong to that org/mode, a wrong product id otherwise only
  *  surfaces as an opaque "checkout failed" at click time. */
 async function checkBilling() {
   const token = (process.env.POLAR_ACCESS_TOKEN || '').trim()
@@ -410,7 +410,7 @@ async function checkBilling() {
     safepayConfigured,
     // BILLING_TEST_MODE=true short-circuits ALL providers: Upgrade returns a
     // fake /app?billing=test redirect and emails a sample receipt. It exists
-    // for local dev / provider-onboarding evidence only — if it is ever left
+    // for local dev / provider-onboarding evidence only, if it is ever left
     // on in production, buyers see a "completed checkout" that charged nobody
     // and the real providers are never called. Surface it loudly here.
     testMode: (process.env.BILLING_TEST_MODE || '').trim().toLowerCase() === 'true',
@@ -424,11 +424,11 @@ async function checkBilling() {
     return {
       ...base,
       note:
-        'BILLING_TEST_MODE is ON — Upgrade clicks skip every real provider (fake redirect + sample receipt email). Remove BILLING_TEST_MODE in Vercel → Settings → Environment Variables and redeploy to take real payments.',
+        'BILLING_TEST_MODE is ON, Upgrade clicks skip every real provider (fake redirect + sample receipt email). Remove BILLING_TEST_MODE in Vercel → Settings → Environment Variables and redeploy to take real payments.',
     }
   }
   if (!base.checkoutReady) {
-    return { ...base, note: 'no payment provider configured — Upgrade shows "launching soon" (Polar needs POLAR_ACCESS_TOKEN + POLAR_PRODUCT_ID_MONTHLY at minimum)' }
+    return { ...base, note: 'no payment provider configured, Upgrade shows "launching soon" (Polar needs POLAR_ACCESS_TOKEN + POLAR_PRODUCT_ID_MONTHLY at minimum)' }
   }
   if (!token) {
     return { ...base, note: 'checkout will use the first configured non-Polar provider for the visitor\'s geo' }
@@ -440,7 +440,7 @@ async function checkBilling() {
       signal: AbortSignal.timeout(10_000),
     })
     if (res.status === 401 || res.status === 403) {
-      return { ...base, tokenValid: false, note: `Polar access token REJECTED on the ${sandbox ? 'sandbox' : 'live'} API — the token was likely created in the other org (check POLAR_MODE) or was revoked; regenerate under polar.sh → Settings → API, update POLAR_ACCESS_TOKEN in Vercel, and REDEPLOY (env changes never reach an already-running deployment)` }
+      return { ...base, tokenValid: false, note: `Polar access token REJECTED on the ${sandbox ? 'sandbox' : 'live'} API, the token was likely created in the other org (check POLAR_MODE) or was revoked; regenerate under polar.sh → Settings → API, update POLAR_ACCESS_TOKEN in Vercel, and REDEPLOY (env changes never reach an already-running deployment)` }
     }
     if (!res.ok) {
       return { ...base, tokenValid: null, note: `Polar products check returned ${res.status}` }
@@ -449,9 +449,9 @@ async function checkBilling() {
     const ids = new Set((data.items ?? []).map((p) => p.id || ''))
     const foundMonthly = monthlyId ? ids.has(monthlyId) : null
     const foundAnnual = annualId ? ids.has(annualId) : null
-    let note = `ok — token accepted on the ${sandbox ? 'sandbox' : 'live'} API`
+    let note = `ok, token accepted on the ${sandbox ? 'sandbox' : 'live'} API`
     if (foundMonthly === false || foundAnnual === false) {
-      note = `token accepted, but ${foundMonthly === false ? 'POLAR_PRODUCT_ID_MONTHLY ' : ''}${foundAnnual === false ? (foundMonthly === false ? 'and ' : '') + 'POLAR_PRODUCT_ID_ANNUAL ' : ''}do(es) NOT exist in this ${sandbox ? 'sandbox' : 'live'} org — create the product(s) in polar.sh's ${sandbox ? 'sandbox' : 'live'} dashboard and copy the right ids (or fix POLAR_MODE)`
+      note = `token accepted, but ${foundMonthly === false ? 'POLAR_PRODUCT_ID_MONTHLY ' : ''}${foundAnnual === false ? (foundMonthly === false ? 'and ' : '') + 'POLAR_PRODUCT_ID_ANNUAL ' : ''}do(es) NOT exist in this ${sandbox ? 'sandbox' : 'live'} org, create the product(s) in polar.sh's ${sandbox ? 'sandbox' : 'live'} dashboard and copy the right ids (or fix POLAR_MODE)`
     }
     return { ...base, tokenValid: true, monthlyProductFound: foundMonthly, annualProductFound: foundAnnual, note }
   } catch (e) {
@@ -460,14 +460,14 @@ async function checkBilling() {
 }
 
 export async function GET(req: Request) {
-  // Public diagnostic — keep it that way for pre-login setup checks, but cap
+  // Public diagnostic, keep it that way for pre-login setup checks, but cap
   // per-IP: each hit fires live probes at several third-party APIs (mail
   // providers, Polar, AI /models), so an unbounded caller could burn provider
   // quotas and fingerprint the deployment at will.
   const rl = await rateLimit(`ops-health:${clientIp(new Headers(req.headers))}`, { limit: 10, windowMs: 60_000 })
   if (!rl.allowed) {
     return NextResponse.json(
-      { error: 'Too many health checks — slow down.' },
+      { error: 'Too many health checks, slow down.' },
       { status: 429, headers: { 'Retry-After': String(rl.retryAfter) } }
     )
   }
@@ -480,7 +480,7 @@ export async function GET(req: Request) {
           available: false,
           note:
             mail.provider === 'brevo'
-              ? 'brevo key not valid — events unavailable'
+              ? 'brevo key not valid, events unavailable'
               : `events feed is Brevo-only (active provider: ${mail.provider ?? 'none'})`,
         }
   const mailOk =
@@ -491,10 +491,10 @@ export async function GET(req: Request) {
         : false
   const storageOk = r2.configured ? r2.connectionOk === true : blob.tokenPresent ? blob.tokenValid === true : true
   // Database reachability + whether the RateHit table (durable rate limiting)
-  // actually exists — booleans only, same public-safe contract as the rest.
+  // actually exists, booleans only, same public-safe contract as the rest.
   // A missing table means the build-time schema push (scripts/db-push.mjs)
   // did not run, and every rate limiter is silently degrading to
-  // per-instance memory — the exact condition this surfaces.
+  // per-instance memory, the exact condition this surfaces.
   let dbCheck: { reachable: boolean; rateHitTable: boolean } = { reachable: false, rateHitTable: false }
   try {
     await db.$queryRaw`SELECT 1`

@@ -5,7 +5,7 @@ import { getDraft } from '@/lib/agent/draft-helpers'
 
 export const runtime = 'nodejs'
 
-// GET /api/agent/drafts/[id] — one draft with its listing/opportunity context
+// GET /api/agent/drafts/[id], one draft with its listing/opportunity context
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser()

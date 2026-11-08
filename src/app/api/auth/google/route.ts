@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { GOOGLE_SCOPES, getUserSetting, googleConfigured, googleRedirectUri } from '@/lib/google'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/auth/google — start the OAuth consent flow (302 to Google).
+// GET /api/auth/google, start the OAuth consent flow (302 to Google).
 // The signed-in user's id travels in the `state` param so the callback can
 // attach the tokens to the right account even though this endpoint is public.
 export async function GET(req: NextRequest) {
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
   return res
 }
 
-// DELETE /api/auth/google — disconnect the signed-in user's account and revoke stored tokens.
+// DELETE /api/auth/google, disconnect the signed-in user's account and revoke stored tokens.
 export async function DELETE() {
   try {
     const user = await getSessionUser()

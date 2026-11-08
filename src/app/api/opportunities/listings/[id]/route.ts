@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// PATCH /api/opportunities/listings/[id] — save one of the user's listings into
+// PATCH /api/opportunities/listings/[id], save one of the user's listings into
 // their pipeline (creates an Opportunity card), un-save it, or mark it "not
 // interested" (persisted agent signal: matchScore = -1 keeps it out of every
 // future shortlist). Body: { saved?: boolean, notInterested?: boolean }
@@ -61,7 +61,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 }
 
-// DELETE /api/opportunities/listings/[id] — dismiss one of the user's listings
+// DELETE /api/opportunities/listings/[id], dismiss one of the user's listings
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser()

@@ -24,7 +24,7 @@ function VerifyForm() {
   const [email, setEmail] = useState(params.get('email') ?? '')
   const [hint] = useState(params.get('hint') ?? '')
   // optional post-verify destination (e.g. /pricing when signup came from checkout)
-  // "//host" is excluded — it is protocol-relative and navigates OFF-site
+  // "//host" is excluded, it is protocol-relative and navigates OFF-site
   const nextPath = params.get('next')?.startsWith('/') && !params.get('next')?.startsWith('//') ? params.get('next') : null
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -43,10 +43,10 @@ function VerifyForm() {
   }, [cooldown])
 
   useEffect(() => {
-    // must match the server's CODE_RESEND_COOLDOWN_SECONDS (60) — a shorter
-    // client cooldown lets users hit a guaranteed 429 in the 45–60s window
+    // must match the server's CODE_RESEND_COOLDOWN_SECONDS (60), a shorter
+    // client cooldown lets users hit a guaranteed 429 in the 45-60s window
     setCooldown(60)
-    // Warn up-front when this server can't send email at all — the user would
+    // Warn up-front when this server can't send email at all, the user would
     // otherwise wait on a message that can never arrive.
     api
       .get<{ configured: boolean }>('/api/auth/mail-status')
@@ -63,7 +63,7 @@ function VerifyForm() {
     try {
       const res = await api.post<{ alreadyVerified?: boolean }>('/api/auth/verify-email', { email, code })
       // alreadyVerified: the API no longer signs the user in without a valid
-      // code — send them to /login like any other signed-out visitor.
+      // code, send them to /login like any other signed-out visitor.
       router.replace(res.alreadyVerified ? '/login' : (nextPath ?? '/app'))
       router.refresh()
     } catch (err) {
@@ -85,7 +85,7 @@ function VerifyForm() {
       setMailIssue(res.emailSent === false ? (res.emailError ?? 'send_failed') : null)
       setCooldown(60)
     } catch (err) {
-      // 429 cooldown — show it, but a previously sent code may still be valid.
+      // 429 cooldown, show it, but a previously sent code may still be valid.
       setError(err instanceof Error ? err.message : 'Could not resend.')
     } finally {
       setBusy(false)
@@ -145,7 +145,7 @@ function VerifyForm() {
             {mailIssue === 'not_configured' && (
               <div className="rounded-lg bg-amber-500/10 px-3 py-2.5 text-xs leading-relaxed text-amber-600 dark:text-amber-400">
                 <span className="font-semibold">Email isn't set up on this server yet.</span> No code can arrive until a
-                mail provider is added — put <span className="font-mono">RESEND_API_KEY</span> or SMTP credentials in the
+                mail provider is added, put <span className="font-mono">RESEND_API_KEY</span> or SMTP credentials in the
                 server's <span className="font-mono">.env</span> (see <span className="font-mono">EMAIL-SETUP.md</span>)
                 and then send a new code. For local testing the code is printed in the server log.
               </div>
@@ -153,12 +153,12 @@ function VerifyForm() {
             {mailIssue === 'send_failed' && (
               <div className="flex items-start gap-2 rounded-lg bg-danger/10 px-3 py-2.5 text-xs leading-relaxed text-danger">
                 <FaTriangleExclamation className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>The email couldn't be sent — the mail provider rejected it. Check the server's mail settings and try again.</span>
+                <span>The email couldn't be sent, the mail provider rejected it. Check the server's mail settings and try again.</span>
               </div>
             )}
             {devCode && (
               <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
-                Dev fallback (AUTH_DEV_CODE_FALLBACK=true) — your code:{' '}
+                Dev fallback (AUTH_DEV_CODE_FALLBACK=true), your code:{' '}
                 <span className="font-mono font-bold tracking-widest">{devCode}</span>
               </p>
             )}

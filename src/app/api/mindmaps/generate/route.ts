@@ -16,7 +16,7 @@ interface GenNode {
   color?: string
 }
 
-// POST /api/mindmaps/generate — AI-generate a mindmap from one of the user's documents, a topic, or their notes
+// POST /api/mindmaps/generate, AI-generate a mindmap from one of the user's documents, a topic, or their notes
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
       const doc = await db.document.findFirst({ where: { id: documentId, userId: user.id } })
       if (!doc) return NextResponse.json({ error: 'Document not found' }, { status: 404 })
       // One mindmap per document: re-generating must never duplicate the
-      // previous map — return the existing one untouched instead.
+      // previous map, return the existing one untouched instead.
       const existing = await db.mindMap.findFirst({
         where: { userId: user.id, sourceDocId: documentId },
         orderBy: { updatedAt: 'desc' },
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
           role: 'system',
           content: [
             'You generate mindmaps as a tree. Return ONLY JSON: {"nodes": [{"id": "n1", "label": string, "parentId": string|null, "color": "indigo"|"emerald"|"amber"|"rose"|"violet"|"cyan"|"zinc"}]}.',
-            'Rules: first node is the ROOT (parentId null) — it is the central idea. Then 3-6 main branches, each with 2-4 children. Labels under 6 words. Colors: root indigo, branches vary.',
+            'Rules: first node is the ROOT (parentId null), it is the central idea. Then 3-6 main branches, each with 2-4 children. Labels under 6 words. Colors: root indigo, branches vary.',
           ].join('\n'),
         },
         { role: 'user', content: material },

@@ -4,7 +4,7 @@
 // startDate / endDate; when either is missing the span is DERIVED from the
 // plan's timeframe (day → 1 day, week → 7 days, month → its calendar month,
 // quarter → 3 months, year → 12 months). A plan with no dates at all cannot
-// be placed on any calendar — it stays an outline-only entry.
+// be placed on any calendar, it stays an outline-only entry.
 //
 // Calendar arithmetic is done in UTC on purpose: the UI saves bare
 // `YYYY-MM-DD` strings and the server turns them into `new Date("YYYY-MM-DD")`
@@ -78,7 +78,7 @@ export function planSpan(plan: SpanInput): PlanSpan | null {
   return { start, end: deriveEnd(start, plan.timeframe), derivedEnd: true }
 }
 
-/** local `YYYY-MM-DD` for a Date — the same convention as todayISO() */
+/** local `YYYY-MM-DD` for a Date, the same convention as todayISO() */
 export function isoOf(d: Date): string {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
@@ -88,7 +88,7 @@ export function isoOf(d: Date): string {
 
 /**
  * Is the plan "on" for the given calendar day (local `YYYY-MM-DD`)? True when
- * the plan's span overlaps that day — so a day-plan shows only on its day,
+ * the plan's span overlaps that day, so a day-plan shows only on its day,
  * while week/month/quarter/year plans show on every day they cover.
  */
 export function planActiveOnDay(plan: SpanInput, isoDay: string): boolean {
@@ -100,7 +100,7 @@ export function planActiveOnDay(plan: SpanInput, isoDay: string): boolean {
   return span.start.getTime() <= dayEnd.getTime() && span.end.getTime() >= dayStart.getTime()
 }
 
-/** "Sep 8" / "Sep 8 → Sep 14" for chips — UTC dates on purpose (see header). */
+/** "Sep 8" / "Sep 8 → Sep 14" for chips, UTC dates on purpose (see header). */
 export function formatSpan(plan: SpanInput): string {
   const span = planSpan(plan)
   if (!span) return ''

@@ -1,7 +1,7 @@
-// Apply Agent — submission close-out shared by both paths: manual "I
+// Apply Agent, submission close-out shared by both paths: manual "I
 // submitted it" confirmations and Tier-B direct ATS submissions. Creates (or
 // reuses) the pipeline Opportunity, flips it to applied, and sets the
-// follow-up task — so both paths land in the exact same pipeline state.
+// follow-up task, so both paths land in the exact same pipeline state.
 
 import { db } from '@/lib/db'
 import type { ApplicationDraft, JobListing, Opportunity } from '@prisma/client'
@@ -52,7 +52,7 @@ export async function closeOutSubmission(
     await db.task.create({
       data: {
         userId,
-        title: `Follow up with ${company} — ${role}`,
+        title: `Follow up with ${company}, ${role}`,
         status: 'todo',
         priority: 'med',
         dueDate: due,

@@ -3,7 +3,7 @@
 import { cn } from '@/lib/utils'
 
 /**
- * Cortex mark — two nested "cortex fold" arcs forming a C,
+ * Cortex mark, two nested "cortex fold" arcs forming a C,
  * with a synaptic node at the center.
  *
  * Theme-aware: the folds use currentColor (ink in light mode,

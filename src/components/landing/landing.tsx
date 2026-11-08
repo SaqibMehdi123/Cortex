@@ -9,7 +9,7 @@ import { Workflow, CopilotSection } from './flow'
 import { Faq, FinalCta, LandingFooter, PricingSection } from './closing'
 
 /**
- * Scroll-reveal wrapper — blurs content up the first time it enters the
+ * Scroll-reveal wrapper, blurs content up the first time it enters the
  * viewport. Pure IntersectionObserver; honors prefers-reduced-motion via CSS.
  */
 export function Reveal({
@@ -57,7 +57,7 @@ export function Reveal({
 
 /**
  * Section header with a single, quiet identity: the index appears exactly
- * once — inside a small accent chip beside the label — followed by a hairline
+ * once, inside a small accent chip beside the label, followed by a hairline
  * rule that ties the marker to the content below.
  */
 export function SectionHeader({

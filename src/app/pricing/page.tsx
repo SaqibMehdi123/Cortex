@@ -6,7 +6,7 @@ import { getSessionUser } from '@/lib/auth-server'
 import { SITE_URL } from '@/lib/site'
 import { PricingCards } from './pricing-cards'
 
-// Public pricing page — the billing skeleton's front door. Server-rendered
+// Public pricing page, the billing skeleton's front door. Server-rendered
 // (crawlable, fast); only the CTA buttons hydrate (they POST to
 // /api/billing/checkout and redirect to Lemon Squeezy / Safepay).
 // Reads the session cookie to pick the right header CTA, so it must render
@@ -15,12 +15,12 @@ import { PricingCards } from './pricing-cards'
 export const metadata: Metadata = {
   title: 'Pricing',
   description:
-    'Cortex is free for all core planning and knowledge work. Pro adds unlimited AI — copilot, summaries, flashcards and mind maps — bigger PDF storage and instant job alerts for $5/month or $50/year.',
+    'Cortex is free for all core planning and knowledge work. Pro adds unlimited AI, copilot, summaries, flashcards and mind maps, bigger PDF storage and instant job alerts for $5/month or $50/year.',
   alternates: { canonical: `${SITE_URL}/pricing` },
   openGraph: {
     title: 'Pricing · Cortex',
     description:
-      'Free forever for planning and reading. Pro: unlimited AI, 500+ PDF library, instant job alerts — $5/month or $50/year.',
+      'Free forever for planning and reading. Pro: unlimited AI, 500+ PDF library, instant job alerts. $5/month or $50/year.',
     url: `${SITE_URL}/pricing`,
     type: 'website',
   },
@@ -55,7 +55,7 @@ export default async function PricingPage() {
             <em className="italic text-[var(--chart-1)]">Pro where it compounds.</em>
           </h1>
           <p className="mt-5 max-w-xl text-[16.5px] leading-relaxed text-muted-foreground">
-            Every core feature is free and unlimited — Pro only lifts what costs money to run: AI usage and heavy storage.
+            Every core feature is free and unlimited. Pro only lifts what costs money to run: AI usage and heavy storage.
           </p>
 
           <PricingCards />
@@ -64,7 +64,7 @@ export default async function PricingPage() {
             {[
               {
                 t: 'Students pay half',
-                d: 'Pro at 50% off with proof of enrolment — write to support@scrutinies.dev from your account email.',
+                d: 'Pro at 50% off with proof of enrolment: write to support@scrutinies.dev from your account email.',
               },
               {
                 t: 'Cancel anytime',

@@ -5,7 +5,7 @@ import { makeStorageKey, presignR2Upload, r2Configured, storageMode } from '@/li
 
 export const runtime = 'nodejs'
 
-// GET /api/agent/resumes/upload-url — mode probe for the client uploader.
+// GET /api/agent/resumes/upload-url, mode probe for the client uploader.
 //   r2   → client POSTs here for a presigned PUT, then calls parse-cv with JSON
 //   else → client sends multipart FormData straight to parse-cv
 export async function GET() {
@@ -14,7 +14,7 @@ export async function GET() {
   return NextResponse.json({ mode: storageMode() })
 }
 
-// POST /api/agent/resumes/upload-url — presign a browser → R2 PUT (r2 mode).
+// POST /api/agent/resumes/upload-url, presign a browser → R2 PUT (r2 mode).
 // Mirrors /api/documents/upload-url's r2 branch; private bucket, 1h PUT.
 export async function POST(req: NextRequest) {
   try {
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     }
     const MAX = 10 * 1024 * 1024
     if (size > MAX) {
-      return NextResponse.json({ error: `CV is larger than ${MAX / (1024 * 1024)} MB — that is the current limit` }, { status: 413 })
+      return NextResponse.json({ error: `CV is larger than ${MAX / (1024 * 1024)} MB, that is the current limit` }, { status: 413 })
     }
 
     const key = makeStorageKey(user.id, name)

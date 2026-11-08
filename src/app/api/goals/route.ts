@@ -14,7 +14,7 @@ function computeVelocity(milestones: { completedAt: Date | null }[]): number[] {
   return weeks
 }
 
-// GET /api/goals — the signed-in user's goals with milestones + velocity
+// GET /api/goals, the signed-in user's goals with milestones + velocity
 export async function GET() {
   try {
     const user = await getSessionUser()
@@ -36,7 +36,7 @@ export async function GET() {
   }
 }
 
-// POST /api/goals — create goal (optionally with initial milestones)
+// POST /api/goals, create goal (optionally with initial milestones)
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()

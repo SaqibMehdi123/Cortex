@@ -40,7 +40,7 @@ function LoginForm() {
       router.replace(next && next.startsWith('/') && !next.startsWith('//') ? next : '/app')
       router.refresh()
     } catch (err) {
-      // 403 = the account never finished email verification — offer a way out.
+      // 403 = the account never finished email verification, offer a way out.
       if ((err as { status?: number }).status === 403) setNeedsVerification(true)
       setError(err instanceof Error ? err.message : 'Could not sign in.')
       setBusy(false)
@@ -50,7 +50,7 @@ function LoginForm() {
   async function sendVerifyCode() {
     setBusy(true)
     try {
-      // 429 (cooldown) is fine — a previously sent code may still be valid.
+      // 429 (cooldown) is fine, a previously sent code may still be valid.
       await api.post('/api/auth/resend-code', { email: email.trim().toLowerCase(), purpose: 'email_verify' }).catch(() => {})
       router.push(`/verify?email=${encodeURIComponent(email.trim().toLowerCase())}`)
     } finally {
@@ -63,7 +63,7 @@ function LoginForm() {
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center gap-2 text-center">
           <CortexLogo size={30} className="text-foreground" wordClassName="font-sans font-semibold tracking-[-0.02em]" />
-          <p className="text-sm text-muted-foreground">Your reading, plans and goals — in one place.</p>
+          <p className="text-sm text-muted-foreground">Your reading, plans and goals, in one place.</p>
         </div>
 
         <div className="rounded-2xl border bg-card p-6 shadow-soft">
@@ -72,7 +72,7 @@ function LoginForm() {
 
           {params.get('reason') === 'idle' && (
             <p className="mt-4 rounded-lg border bg-secondary/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-              You were signed out automatically after 30 minutes of inactivity. Everything you saved is safe — just sign back in.
+              You were signed out automatically after 30 minutes of inactivity. Everything you saved is safe, just sign back in.
             </p>
           )}
 

@@ -26,7 +26,7 @@ function publicProfile(p: {
   return p
 }
 
-// GET /api/agent/profile — profile + stored CVs (labels only, never file bytes)
+// GET /api/agent/profile, profile + stored CVs (labels only, never file bytes)
 export async function GET() {
   try {
     const user = await getSessionUser()
@@ -48,7 +48,7 @@ export async function GET() {
   }
 }
 
-// PATCH /api/agent/profile — hand corrections from the confirmation card and
+// PATCH /api/agent/profile, hand corrections from the confirmation card and
 // the Settings agent card. Only whitelisted fields are touched; prefs/answers
 // survive CV re-parses by never being touched here unless explicitly sent.
 export async function PATCH(req: NextRequest) {
@@ -97,7 +97,7 @@ export async function PATCH(req: NextRequest) {
       data.links = JSON.parse(JSON.stringify(clean))
     }
     if (body.prefs && typeof body.prefs === 'object') {
-      // MERGE with stored prefs — the confirmation chips, Settings card and
+      // MERGE with stored prefs, the confirmation chips, Settings card and
       // ATS toggle all PATCH different slices; none may wipe the others.
       const existingRow = await db.candidateProfile.findUnique({ where: { userId: user.id }, select: { prefs: true } })
       const existing = (existingRow?.prefs ?? {}) as Record<string, unknown>

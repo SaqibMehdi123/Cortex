@@ -17,9 +17,9 @@ export const runtime = 'nodejs'
 // ATS submit can take a while (form fetch + multipart upload).
 export const maxDuration = 60
 
-// POST /api/agent/drafts/[id]/approve — THE approval gate. Every submission,
+// POST /api/agent/drafts/[id]/approve, THE approval gate. Every submission,
 // manual or direct, runs through here; nothing is ever sent without this call.
-// Body: { mode?: 'manual' | 'ats' } — mode 'ats' only acts when the board is
+// Body: { mode?: 'manual' | 'ats' }, mode 'ats' only acts when the board is
 // ATS-supported AND the user opted in AND the daily cap allows it; otherwise it
 // degrades to the manual package.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!draft) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
     if (!['ready', 'failed'].includes(draft.status)) {
       return NextResponse.json(
-        { error: draft.status === 'collecting' ? 'Answers are still missing — complete the checklist first' : `This draft is ${draft.status}` },
+        { error: draft.status === 'collecting' ? 'Answers are still missing, complete the checklist first' : `This draft is ${draft.status}` },
         { status: 409 }
       )
     }
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const ctx = draftContext(draft)
     const resume = await db.resume.findFirst({ where: { id: draft.resumeId, userId: user.id } })
-    if (!resume) return NextResponse.json({ error: 'The CV attached to this draft is gone — re-upload it first' }, { status: 409 })
+    if (!resume) return NextResponse.json({ error: 'The CV attached to this draft is gone, re-upload it first' }, { status: 409 })
 
     const profile = await db.candidateProfile.findUnique({ where: { userId: user.id } })
     const prefs = (profile?.prefs ?? {}) as { atsOptIn?: boolean }
@@ -55,10 +55,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       if (usedToday >= ATS_DAILY_CAP) {
         await writeAgentMessage(
           user.id,
-          `Direct submissions are capped at ${ATS_DAILY_CAP}/day to protect your accounts from spray-and-pray flags (${usedToday} used today). Approving as a manual package instead — or come back tomorrow.`,
+          `Direct submissions are capped at ${ATS_DAILY_CAP}/day to protect your accounts from spray-and-pray flags (${usedToday} used today). Approving as a manual package instead, or come back tomorrow.`,
           { ...approvalCard(draft, resume.label), method: 'manual', atsSupported: false }
         )
-        // fall through to manual approval below — the user still gets a usable package
+        // fall through to manual approval below, the user still gets a usable package
       } else {
         const bytes = await getResumeBuffer(resume.fileRef)
         if (!bytes) {
@@ -113,7 +113,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           const msg = await writeAgentMessage(
             user.id,
             `Submitted directly to ${ctx.company} through their ${kind === 'greenhouse' ? 'Greenhouse' : 'Lever'} board (${result.status}). ${ctx.role} is now **Applied** on your pipeline with a follow-up task. Full audit snapshot saved.`,
-            { kind: 'package', draftId: draft.id, company: ctx.company, role: ctx.role, status: 'submitted', packageUrl: null, applyUrl: ctx.url, message: `Direct submission via ${kind} — response ${result.status}.` }
+            { kind: 'package', draftId: draft.id, company: ctx.company, role: ctx.role, status: 'submitted', packageUrl: null, applyUrl: ctx.url, message: `Direct submission via ${kind}, response ${result.status}.` }
           )
           return NextResponse.json({ draft: fresh, opportunity, messages: [msg], submitResult: { ok: true, status: result.status } })
         }
@@ -124,7 +124,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           data: {
             status: 'failed',
             method: `ats_${kind}`,
-            failureReason: `Board responded ${result.status}${result.missingRequired?.length ? ` — unanswered required questions: ${result.missingRequired.slice(0, 3).join('; ')}` : ''}`,
+            failureReason: `Board responded ${result.status}${result.missingRequired?.length ? `, unanswered required questions: ${result.missingRequired.slice(0, 3).join('; ')}` : ''}`,
             audit: JSON.parse(
               JSON.stringify({
                 endpoint: kind,
@@ -141,7 +141,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         const fresh = await getDraft(user.id, draft.id)
         const msg = await writeAgentMessage(
           user.id,
-          `The ${kind} board rejected the direct submission (${result.status}${result.missingRequired?.length ? ` — needs: ${result.missingRequired.slice(0, 3).join('; ')}` : ''}). Nothing was sent partially — approve again as a manual package and submit on the board yourself.`,
+          `The ${kind} board rejected the direct submission (${result.status}${result.missingRequired?.length ? `, needs: ${result.missingRequired.slice(0, 3).join('; ')}` : ''}). Nothing was sent partially, approve again as a manual package and submit on the board yourself.`,
           { ...approvalCard(fresh ?? draft, resume.label), method: 'manual', atsSupported: false }
         )
         return NextResponse.json({ draft: fresh, messages: [msg], submitResult: { ok: false, status: result.status } })
@@ -160,7 +160,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const msg = await writeAgentMessage(
       user.id,
-      `Here is your complete application package for ${ctx.role} at ${ctx.company} — this is everything that would be sent. Download it, open the application, submit on the board, then tap "I submitted it" so I can move your pipeline and set a follow-up.`,
+      `Here is your complete application package for ${ctx.role} at ${ctx.company}, this is everything that would be sent. Download it, open the application, submit on the board, then tap "I submitted it" so I can move your pipeline and set a follow-up.`,
       { ...approvalCard(withRefs, resume.label), method: 'manual', atsSupported: false }
     )
 

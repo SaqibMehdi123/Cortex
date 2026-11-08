@@ -1,4 +1,4 @@
-// Apply Agent — application intake: work out exactly what's needed for one
+// Apply Agent, application intake: work out exactly what's needed for one
 // job's application and what the profile can already answer. Mostly
 // deterministic; one optional LLM call derives job-specific questions from
 // the JD when we have its text.
@@ -10,7 +10,7 @@ import type { DraftAnswer, ReusableAnswer } from '@/lib/agent/types'
 
 export interface IntakeQuestion {
   question: string
-  /** why this question exists — shown in the checklist UI */
+  /** why this question exists, shown in the checklist UI */
   reason: 'standard' | 'jd'
 }
 
@@ -23,7 +23,7 @@ export interface IntakeResult {
   missing: IntakeQuestion[]
 }
 
-// The standard screening set every application realistically needs — the
+// The standard screening set every application realistically needs, the
 // agent answers as many as possible from the profile, and asks for the rest
 // once. Answers are remembered on the profile for every later application.
 const STANDARD_QUESTIONS: Array<IntakeQuestion & { profileAnswer: (p: CandidateProfile) => string | null }> = [
@@ -92,11 +92,11 @@ export async function jdQuestions(listing: JobListing): Promise<IntakeQuestion[]
       messages: [
         {
           role: 'system',
-          content: `You prepare job applications. From the job description below, list the EXTRA screening questions this employer's application form would most likely ask — beyond the standard set (name, phone, location, work authorization, salary, links). Rules: at most 4 questions, only what the JD actually implies (tech stack depth, availability/start date, on-site vs remote confirmation, specific certifications). NEVER invent requirements. Output STRICT JSON: {"questions":["…","…"]}`,
+          content: `You prepare job applications. From the job description below, list the EXTRA screening questions this employer's application form would most likely ask, beyond the standard set (name, phone, location, work authorization, salary, links). Rules: at most 4 questions, only what the JD actually implies (tech stack depth, availability/start date, on-site vs remote confirmation, specific certifications). NEVER invent requirements. Output STRICT JSON: {"questions":["…","…"]}`,
         },
         {
           role: 'user',
-          content: `${listing.role} @ ${listing.company} — ${listing.location ?? ''}\n\n${listing.descriptionText.slice(0, 4_000)}`,
+          content: `${listing.role} @ ${listing.company}, ${listing.location ?? ''}\n\n${listing.descriptionText.slice(0, 4_000)}`,
         },
       ],
       temperature: 0.2,
@@ -110,7 +110,7 @@ export async function jdQuestions(listing: JobListing): Promise<IntakeQuestion[]
       .slice(0, 4)
       .map((q) => ({ question: q.trim().slice(0, 300), reason: 'jd' as const }))
   } catch {
-    return [] // LLM hiccup — the standard set still covers the application
+    return [] // LLM hiccup, the standard set still covers the application
   }
 }
 
@@ -131,14 +131,14 @@ export async function buildIntake(
     if (answer) answered.push({ question: q.question, answer, source: 'profile' })
     else missing.push({ question: q.question, reason: 'standard' })
   }
-  // name always comes from the account — never missing
+  // name always comes from the account, never missing
   if (!answered.some((a) => a.question.startsWith('What is your full name'))) {
     answered.unshift({ question: 'What is your full name?', answer: userName, source: 'profile' })
   }
   // drop the name entry from missing if the profileAnswer returned null
   const missingFiltered = missing.filter((m) => !m.question.startsWith('What is your full name'))
 
-  // JD-specific questions — some may already be answerable from the profile
+  // JD-specific questions, some may already be answerable from the profile
   const jdQs = await jdQuestions(listing)
   for (const q of jdQs) {
     const answer = profileAnswerForJdQuestion(profile, q.question)

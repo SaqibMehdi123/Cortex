@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/opportunities — the signed-in user's application pipeline
+// GET /api/opportunities, the signed-in user's application pipeline
 export async function GET() {
   try {
     const user = await getSessionUser()
@@ -16,7 +16,7 @@ export async function GET() {
   }
 }
 
-// POST /api/opportunities — add application
+// POST /api/opportunities, add application
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()

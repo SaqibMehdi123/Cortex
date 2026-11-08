@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 /**
- * Landing motion toolkit — cursor spotlight, 3D tilt, count-up and a
+ * Landing motion toolkit, cursor spotlight, 3D tilt, count-up and a
  * typewriter loop. All of them drive the DOM / rAF directly (no setState in
  * effect bodies) so they stay lint-clean and cheap.
  */
@@ -57,7 +57,7 @@ export function useTilt<T extends HTMLElement>(max = 3) {
 }
 
 /** Eased count-up that starts when `started` flips true.
- *  Before the animation starts (SSR HTML included) the FINAL value is shown —
+ *  Before the animation starts (SSR HTML included) the FINAL value is shown
  *  stat tiles must never render "0" to crawlers or no-JS visitors. */
 export function useCountUp(target: number, started: boolean, duration = 1300) {
   const [value, setValue] = useState(0)
@@ -82,7 +82,7 @@ export function useCountUp(target: number, started: boolean, duration = 1300) {
 /**
  * Typewriter loop over a list of prompts.
  * Returns { text, phase } where phase flips to "answered" when a prompt is
- * fully typed — used to fade in the canned reply — and back to "typing".
+ * fully typed, used to fade in the canned reply, and back to "typing".
  */
 export function useTypewriterLoop(
   lines: string[],

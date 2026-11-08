@@ -39,7 +39,7 @@ const MOBILE_SUB_SECTIONS: { view: ViewKey; label: string; children: NavChild[] 
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   // /app is middleware-gated behind a valid session, so arming the idle
-  // guard unconditionally here is safe — every render of this shell implies
+  // guard unconditionally here is safe, every render of this shell implies
   // a signed-in user. 30 idle minutes → warning toast → auto sign-out.
   useIdleLogout()
   const view = useUI((s) => s.view)
@@ -61,12 +61,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileNotifOpen, setMobileNotifOpen] = useState(false)
   const [mobileAccountOpen, setMobileAccountOpen] = useState(false)
   const { resolvedTheme, setTheme } = useTheme()
-  // identity for the mobile top-bar avatar — the same shared /api/auth/me
+  // identity for the mobile top-bar avatar, the same shared /api/auth/me
   // fetch the sidebar chip, the collapsed rail and the account sheet use
   const { user: shellUser, pro: shellPro } = useUserProfile()
   const [online, setOnline] = useState(true)
   const [synced, setSynced] = useState(true)
-  // "New since your last visit" — the mobile bottom bar mirrors the desktop
+  // "New since your last visit", the mobile bottom bar mirrors the desktop
   // sidebar badge (news is the only radar with a bottom tab).
   const fresh = useFresh()
 
@@ -106,7 +106,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [])
 
   useEffect(() => {
-    // cache the badge payload for 60s — the dashboard already fetches the same
+    // cache the badge payload for 60s, the dashboard already fetches the same
     // data, so re-hitting /api/dashboard on every view switch was pure waste
     if (notifData && Date.now() - notifFetchedAt.current < 60_000) return
     loadNotif()
@@ -129,9 +129,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const remindersToday = notifData?.todayReminders?.length ?? 0
   const dueTodayCount = notifData?.todayTasks.length ?? 0
   // badge = everything that needs attention today (the same rows the
-  // notification panel lists first) — not the whole day agenda
+  // notification panel lists first), not the whole day agenda
   const notifCount = dueFlashcards + urgentDeadlines + remindersToday + dueTodayCount
-  // a bare number hides WHAT needs attention — screen readers get the breakdown
+  // a bare number hides WHAT needs attention, screen readers get the breakdown
   const notifAria = notifCount > 0
     ? `Notifications: ${[
         dueTodayCount > 0 && `${dueTodayCount} task${dueTodayCount === 1 ? '' : 's'} due today`,
@@ -139,7 +139,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         urgentDeadlines > 0 && `${urgentDeadlines} deadline${urgentDeadlines === 1 ? '' : 's'} within 2 days`,
         dueFlashcards > 0 && `${dueFlashcards} flashcard${dueFlashcards === 1 ? '' : 's'} due`,
       ].filter(Boolean).join(', ')}`
-    : 'Notifications — nothing needs attention today'
+    : 'Notifications, nothing needs attention today'
   const collapsed = sidebarCollapsed
   // platform-aware shortcut hint (⌘ on Apple devices, Ctrl elsewhere)
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent)
@@ -147,11 +147,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <TooltipProvider delayDuration={300}>
       <div className={cn('min-h-screen bg-background', !online && 'pt-9')}>
-        {/* Offline banner — the pt on the wrapper below keeps it from
+        {/* Offline banner, the pt on the wrapper below keeps it from
             painting over the mobile header */}
         {!online && (
           <div className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-2 bg-warning py-1.5 text-xs font-medium text-white">
-            <FaTriangleExclamation className="h-3.5 w-3.5" /> Offline — changes will sync when you reconnect
+            <FaTriangleExclamation className="h-3.5 w-3.5" /> Offline, changes will sync when you reconnect
           </div>
         )}
 
@@ -261,7 +261,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </PopoverContent>
             </Popover>
 
-            {/* Collapse + dark mode — under Notifications, before sync */}
+            {/* Collapse + dark mode, under Notifications, before sync */}
             <button
               onClick={toggleSidebar}
               className={cn('flex min-h-[36px] w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', collapsed && 'justify-center px-0')}
@@ -312,7 +312,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
           </div>
           {!online && <FaTriangleExclamation className="h-4 w-4 text-warning" aria-label="Offline" />}
-          {/* Notifications — same panel as the desktop sidebar, in a bottom
+          {/* Notifications, same panel as the desktop sidebar, in a bottom
               sheet (the desktop popover is too cramped on a phone) */}
           <Sheet open={mobileNotifOpen} onOpenChange={setMobileNotifOpen}>
             <SheetTrigger asChild>
@@ -352,14 +352,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <FaMagnifyingGlass className="h-3.5 w-3.5" /> Search
           </button>
-          {/* Profile — the identity card the desktop sidebar footer shows,
+          {/* Profile, the identity card the desktop sidebar footer shows,
               opened as a bottom sheet on a phone (avatar, name, plan, sign
               out). Shares the one /api/auth/me fetch with every surface. */}
           <Sheet open={mobileAccountOpen} onOpenChange={setMobileAccountOpen}>
             <SheetTrigger asChild>
               <button
                 className="relative flex h-9 w-9 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-                aria-label={shellUser ? `Account — ${shellUser.name}` : 'Account'}
+                aria-label={shellUser ? `Account, ${shellUser.name}` : 'Account'}
               >
                 {shellUser ? shellUser.name.charAt(0).toUpperCase() : 'A'}
                 {shellPro && (
@@ -489,7 +489,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* ── Mobile floating action stack ──
             Pomodoro pill (while minimized) on top, then mindmap (only
             while a book is open), the AI chat toggle, quick capture at
-            the bottom — one shared column, so the pill can never cover
+            the bottom, one shared column, so the pill can never cover
             the capture “+” */}
         <div className="fixed bottom-20 right-3 z-40 flex flex-col items-end gap-2 lg:hidden">
           <PomodoroPill />
@@ -504,7 +504,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
-        {/* ── Desktop floating action stack (same vertical order) — shifts
+        {/* ── Desktop floating action stack (same vertical order), shifts
             left of the Copilot dock while it is open so all actions stay
             reachable; swaps to icon buttons to keep the column narrow.
             lg:flex (not xl:) so the pomodoro pill and quick capture also
@@ -600,7 +600,7 @@ function NotificationPanel({ data, failed, onRetry, onNavigate }: { data: Dashbo
     <div className="max-h-[420px] overflow-y-auto scroll-thin">
       <div className="border-b px-4 py-3 text-sm font-semibold">Notifications</div>
       {nothing && (
-        <div className="px-4 py-6 text-center text-sm text-muted-foreground">All clear — nothing urgent.</div>
+        <div className="px-4 py-6 text-center text-sm text-muted-foreground">All clear, nothing urgent.</div>
       )}
       {briefing.dueFlashcards > 0 && (
         <button onClick={() => go('flashcards')} className="flex w-full items-center gap-3 border-b px-4 py-3 text-left text-sm transition-colors hover:bg-muted">
@@ -608,7 +608,7 @@ function NotificationPanel({ data, failed, onRetry, onNavigate }: { data: Dashbo
           <span><b>{briefing.dueFlashcards}</b> flashcards due for review</span>
         </button>
       )}
-      {/* reminders for today — the same rows the 9 AM email carries */}
+      {/* reminders for today, the same rows the 9 AM email carries */}
       {reminders.map((r) => (
         <button
           key={`rem-${r.id}`}
@@ -622,7 +622,7 @@ function NotificationPanel({ data, failed, onRetry, onNavigate }: { data: Dashbo
           </span>
         </button>
       ))}
-      {/* individual + plan tasks due today — mirrors the email's "Due today" */}
+      {/* individual + plan tasks due today, mirrors the email's "Due today" */}
       {todayTasks.map((t) => (
         <button
           key={`task-${t.id}`}
@@ -660,12 +660,12 @@ function NotificationPanel({ data, failed, onRetry, onNavigate }: { data: Dashbo
 }
 
 /* ── Sidebar nav section (Career / News & Papers) ──
-   Clicking the parent row shows/hides its sub-pages INLINE in the sidebar —
+   Clicking the parent row shows/hides its sub-pages INLINE in the sidebar
    no popup selector. The section auto-expands whenever one of its children
    is the active sub-page (deep links from the mobile More sheet or command
    bar), and the user can collapse it again at will. The icon-only collapsed
    rail has no room for a tree, so there the parent keeps a flyout menu.
-   The parent row carries the "new since your last visit" badge — the hook
+   The parent row carries the "new since your last visit" badge, the hook
    that makes the intelligence tabs feel alive instead of static. */
 function NavSection({ item, collapsed, active }: { item: (typeof NAV_ITEMS)[number]; collapsed: boolean; active: boolean }) {
   const setView = useUI((s) => s.setView)
@@ -674,7 +674,7 @@ function NavSection({ item, collapsed, active }: { item: (typeof NAV_ITEMS)[numb
   const careerTab = useUI((s) => s.careerTab)
   const newsTab = useUI((s) => s.newsTab)
   const currentTab = item.key === 'career' ? careerTab : newsTab
-  // Shared-cache fetch — the sidebar, view heroes and the ring read one
+  // Shared-cache fetch, the sidebar, view heroes and the ring read one
   // /api/views/fresh response; opening the view stamps a visit and the
   // badge clears itself (see lib/fresh.ts).
   const fresh = useFresh()
@@ -689,7 +689,7 @@ function NavSection({ item, collapsed, active }: { item: (typeof NAV_ITEMS)[numb
   )
   const [open, setOpen] = useState(false)
   // deep link landed on a child → open the section. Adjusted during render
-  // (React's documented pattern) — the lint set-state-in-effect rule forbids
+  // (React's documented pattern), the lint set-state-in-effect rule forbids
   // doing this in an effect.
   const [lastActive, setLastActive] = useState(active)
   if (active !== lastActive) {
@@ -790,12 +790,12 @@ function NavSection({ item, collapsed, active }: { item: (typeof NAV_ITEMS)[numb
 // ─── syncing always render the sync indicator; when everything is healthy
 // ─── the slot is plan-aware ONLY for free users, who get the elongated
 // ─── Upgrade capsule (a CTA, not a status). Pro users keep the plain
-// ─── "All synced" row — plan status lives in exactly ONE place: the user
+// ─── "All synced" row, plan status lives in exactly ONE place: the user
 // ─── chip below. No double "Pro" stacked in the footer ─────────────────
 
 function SidebarSyncRow({ collapsed, online, synced }: { collapsed: boolean; online: boolean; synced: boolean }) {
   const router = useRouter()
-  // Shares the module-level cache with UserChip / Settings → Plan — one
+  // Shares the module-level cache with UserChip / Settings → Plan, one
   // fetch, consistent plan everywhere. data===null → unknown (still loading
   // or status endpoint unavailable) → keep the plain "All synced" indicator.
   const { data: billing } = useApi<{ pro?: boolean } | null>('/api/billing/status')
@@ -843,12 +843,12 @@ function SidebarSyncRow({ collapsed, online, synced }: { collapsed: boolean; onl
   )
 }
 
-// ─── User identity — one shared /api/auth/me request for every profile
+// ─── User identity, one shared /api/auth/me request for every profile
 // ─── surface (desktop sidebar chip, collapsed-rail popover, mobile
 // ─── account sheet). A slow or failed response can no longer make the
 // ─── profile disappear: surfaces render a generic 'Account' avatar and
 // ─── the request silently retries once. Plan badge shares the cached
-// ─── /api/billing/status — one fetch, consistent badge everywhere ────────
+// ─── /api/billing/status, one fetch, consistent badge everywhere ────────
 
 let meCache: Promise<{ name: string; email: string } | null> | null = null
 function fetchMe() {
@@ -865,7 +865,7 @@ function useUserProfile() {
   const router = useRouter()
   const [user, setUser] = useState<{ name: string; email: string } | null>(null)
   const [busy, setBusy] = useState(false)
-  // Only a TRUE pro flag renders the crown — an in-flight or failed status
+  // Only a TRUE pro flag renders the crown, an in-flight or failed status
   // check never badges a paying user down, it just hides it.
   const { data: billing } = useApi<{ pro?: boolean } | null>('/api/billing/status')
   const pro = billing?.pro === true
@@ -873,7 +873,7 @@ function useUserProfile() {
   useEffect(() => {
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | undefined
-    // first attempt + one silent retry — the profile never vanishes because
+    // first attempt + one silent retry, the profile never vanishes because
     // /api/auth/me hiccuped once; surfaces show the fallback meanwhile
     const load = (allowRetry: boolean) => {
       fetchMe().then((u) => {
@@ -947,7 +947,7 @@ function ProBadge() {
 // ─── The account card shared by the mobile sheet and the collapsed-rail
 // ─── popover: identity (→ Settings), plan row (free → pricing, Pro →
 // ─── plan info) and sign out. The expanded sidebar chip shows the same
-// ─── identity inline — one mental model on every surface ─────────────────
+// ─── identity inline, one mental model on every surface ─────────────────
 
 function UserCardBody({ onNavigate }: { onNavigate?: () => void }) {
   const router = useRouter()
@@ -962,7 +962,7 @@ function UserCardBody({ onNavigate }: { onNavigate?: () => void }) {
       <button
         onClick={() => { onNavigate?.(); setView('settings') }}
         className="flex items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-muted"
-        aria-label={email ? `${name} (${email}) — open settings` : `${name} — open settings`}
+        aria-label={email ? `${name} (${email}), open settings` : `${name}, open settings`}
       >
         <Avatar name={name} className="h-10 w-10 text-sm" />
         <span className="min-w-0 flex-1">
@@ -988,7 +988,7 @@ function UserCardBody({ onNavigate }: { onNavigate?: () => void }) {
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-semibold">{pro ? 'Cortex Pro is active' : 'Upgrade to Cortex Pro'}</span>
           <span className={cn('block truncate text-[10px]', pro ? 'text-chart-2/80' : 'text-muted-foreground')}>
-            {pro ? 'All features unlocked — thanks for the support' : 'Unlimited AI, summaries, cards & mind maps'}
+            {pro ? 'All features unlocked, thanks for the support' : 'Unlimited AI, summaries, cards & mind maps'}
           </span>
         </span>
         <FaChevronRight className="h-3 w-3 shrink-0 text-muted-foreground/60" aria-hidden />
@@ -1013,12 +1013,12 @@ function UserChip({ collapsed }: { collapsed: boolean }) {
   const { user, busy, pro, signOut } = useUserProfile()
   // The profile is ALWAYS on screen: while /api/auth/me is in flight (or if
   // it failed twice) the chip renders a generic 'Account' avatar instead of
-  // silently disappearing — a missing profile reads as broken auth.
+  // silently disappearing, a missing profile reads as broken auth.
   const name = user?.name ?? 'Account'
   const email = user?.email ?? ''
 
   if (collapsed) {
-    // Collapsed rail: a bare avatar can't show the name, plan or sign out —
+    // Collapsed rail: a bare avatar can't show the name, plan or sign out
     // tapping it opens the same account card the mobile sheet uses.
     return (
       <div className="mt-1 flex justify-center">
@@ -1051,7 +1051,7 @@ function UserChip({ collapsed }: { collapsed: boolean }) {
         'group mt-1 flex cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors',
         pro ? 'border-chart-2/30 bg-chart-2/[0.05] hover:bg-chart-2/[0.09]' : 'bg-card hover:bg-muted',
       )}
-      title={`${name} — open settings`}
+      title={`${name}, open settings`}
     >
       <Avatar name={name} className="h-8 w-8 text-xs" />
       <span className="min-w-0 flex-1">

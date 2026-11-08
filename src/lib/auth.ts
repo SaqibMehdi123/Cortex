@@ -1,4 +1,4 @@
-// Cortex auth — accounts, password hashing and signed session cookies.
+// Cortex auth, accounts, password hashing and signed session cookies.
 //
 // Deliberately dependency-free: everything runs on the Web Crypto API, so the
 // same helpers work in Node route handlers and in edge middleware. Passwords
@@ -12,19 +12,19 @@ const PBKDF2_ITERATIONS = 210_000
 
 function getSecret(): string {
   // Set AUTH_SECRET in production. The fallback keeps local development
-  // frictionless — a lost laptop with a Cortex dev server on it is not a
+  // frictionless, a lost laptop with a Cortex dev server on it is not a
   // threat model, but anyone deploying should pick a real secret.
   //
   // Fail closed in production: with the well-known fallback string, anyone
   // could compute HMAC(userId.exp) offline and mint a valid session cookie
-  // for any user whose id they learn — a total authentication bypass. A
+  // for any user whose id they learn, a total authentication bypass. A
   // misconfigured deployment must refuse to sign/verify rather than run on
   // the public fallback (every request 500s until the operator sets the
   // env var, which is exactly the visibility a deployment mistake deserves).
   const secret = process.env.AUTH_SECRET
   if (secret) return secret
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('AUTH_SECRET is not set — refusing to run session crypto on a public fallback secret in production. Set AUTH_SECRET in the deployment environment.')
+    throw new Error('AUTH_SECRET is not set, refusing to run session crypto on a public fallback secret in production. Set AUTH_SECRET in the deployment environment.')
   }
   return 'cortex-local-dev-secret-change-me'
 }
@@ -104,7 +104,7 @@ export function dummyPasswordHash(): Promise<string> {
 
 // ─── Verification codes (email verification & password reset) ───────
 
-// Uniformly random 6-digit code (100000–999999) from the CSPRNG.
+// Uniformly random 6-digit code (100000-999999) from the CSPRNG.
 export function generateVerificationCode(): string {
   const buf = crypto.getRandomValues(new Uint32Array(1))
   return String(100000 + (buf[0] % 900000))
@@ -126,7 +126,7 @@ export const CODE_RESEND_COOLDOWN_SECONDS = 60
 // Tokens are stateless `${userId}.${exp}.${tokenVersion}` HMAC-signed blobs.
 // tokenVersion is the revocation lever: bumping the user's column instantly
 // invalidates every outstanding cookie (done on password reset), while the
-// edge middleware keeps verifying the HMAC without a DB round-trip — the
+// edge middleware keeps verifying the HMAC without a DB round-trip, the
 // version is enforced in getSessionUser() (Node runtime, has the db client),
 // which is the second line of defense every session-scoped route passes
 // through anyway. Tokens minted before tokenVersion existed carry only two

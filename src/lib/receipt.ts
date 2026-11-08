@@ -1,9 +1,9 @@
 // Branded order-receipt email for successful Cortex Pro payments.
 //
 // Goes through the same provider chain as every other Cortex mail
-// (Resend first — see src/lib/mailer.ts). Callers:
+// (Resend first, see src/lib/mailer.ts). Callers:
 //   - /api/billing/webhook/polar         → receipt on the FIRST order.paid
-//     event. Polar (as Merchant of Record) also emails its own tax invoice —
+//     event. Polar (as Merchant of Record) also emails its own tax invoice
 //     that one proves the payment; this one proves the ACTIVATION ("Pro is
 //     now active on your account"). Deliberate, and deduped against webhook
 //     retries via the Payment row.
@@ -25,9 +25,9 @@ export interface ReceiptInput {
   /** provider minor units: paisa for PKR, cents for USD */
   amountMinor: number | null
   currency: string
-  /** "safepay" | "polar" | "lemonsqueezy" | "test" — shown as the payment method line */
+  /** "safepay" | "polar" | "lemonsqueezy" | "test", shown as the payment method line */
   provider: string
-  /** "Cortex Pro — monthly" | "Cortex Pro — annual"; drives the renewal line */
+  /** "Cortex Pro monthly" | "Cortex Pro annual"; drives the renewal line */
   plan?: string
   /** when Pro expires / next renewal */
   expiresOn?: Date | null
@@ -36,10 +36,10 @@ export interface ReceiptInput {
 }
 
 const PROVIDER_LABEL: Record<string, string> = {
-  safepay: 'Safepay — card, JazzCash, Easypaisa or bank transfer',
-  polar: 'Polar — card, Apple Pay or Google Pay',
-  lemonsqueezy: 'Lemon Squeezy — card or PayPal',
-  test: 'Test mode — no payment was taken',
+  safepay: 'Safepay: card, JazzCash, Easypaisa or bank transfer',
+  polar: 'Polar: card, Apple Pay or Google Pay',
+  lemonsqueezy: 'Lemon Squeezy: card or PayPal',
+  test: 'Test mode (no payment was taken)',
 }
 
 function formatAmount(amountMinor: number, currency: string): string {
@@ -55,8 +55,8 @@ function formatDate(d: Date): string {
 }
 
 function receiptHtml(i: ReceiptInput): string {
-  const amount = i.amountMinor != null ? formatAmount(i.amountMinor, i.currency) : `${i.currency} —`
-  const plan = i.plan || 'Cortex Pro — monthly'
+  const amount = i.amountMinor != null ? formatAmount(i.amountMinor, i.currency) : `${i.currency} (amount unavailable)`
+  const plan = i.plan || 'Cortex Pro monthly'
   const annual = /annual|year/i.test(plan)
   const rows: Array<[string, string]> = [
     ['Order', i.orderId],
@@ -75,17 +75,17 @@ function receiptHtml(i: ReceiptInput): string {
     .join('')
 
   const sampleBanner = i.sample
-    ? `<p style="margin:0 0 16px;padding:10px 14px;border-radius:10px;background:#fef9c3;border:1px solid #fde047;font-size:12.5px;line-height:1.6;color:#713f12;">SAMPLE — generated in test mode, no payment was taken. This is the exact receipt a customer receives when a real Pro order is placed.</p>`
+    ? `<p style="margin:0 0 16px;padding:10px 14px;border-radius:10px;background:#fef9c3;border:1px solid #fde047;font-size:12.5px;line-height:1.6;color:#713f12;">SAMPLE: generated in test mode, no payment was taken. This is the exact receipt a customer receives when a real Pro order is placed.</p>`
     : ''
 
   const renewNote = i.sample
-    ? 'Test-mode receipt — nothing will renew.'
+    ? 'Test-mode receipt: nothing will renew.'
     : annual
-      ? 'Renews yearly — cancel anytime from Settings → Plan.'
-      : 'Renews monthly — cancel anytime from Settings → Plan.'
+      ? 'Renews yearly. Cancel anytime from Settings → Plan.'
+      : 'Renews monthly. Cancel anytime from Settings → Plan.'
 
   // Mobile: this template ships with the same responsive pattern as the
-  // morning briefing — inline styles as the base, a <style> block (kept by
+  // morning briefing, inline styles as the base, a <style> block (kept by
   // Gmail/iOS/Outlook on modern clients) that only refines small screens.
   // Without it the desktop paddings + fixed card swallowed half of a 390px
   // phone screen and the receipt "didn't fit".
@@ -121,7 +121,7 @@ function receiptHtml(i: ReceiptInput): string {
 
 /** Fire the receipt through the shared mailer chain; never throws. */
 export async function sendReceiptEmail(i: ReceiptInput): Promise<SendCodeResult> {
-  const subject = i.sample ? `Your Cortex Pro receipt (sample)` : `Your Cortex Pro receipt — ${i.orderId}`
+  const subject = i.sample ? `Your Cortex Pro receipt (sample)` : `Your Cortex Pro receipt (${i.orderId})`
   try {
     const result = await sendEmail(i.to, subject, receiptHtml(i))
     if (!result.delivered) {

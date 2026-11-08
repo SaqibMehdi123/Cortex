@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/tasks?date=&status=&unassigned=1&tzOffset= — the signed-in user's tasks.
+// GET /api/tasks?date=&status=&unassigned=1&tzOffset=, the signed-in user's tasks.
 //   date=YYYY-MM-DD  → tasks due that day; tzOffset (minutes, as returned by
 //                      JS Date#getTimezoneOffset, e.g. -300 for UTC+5) makes
 //                      the day window follow the USER's calendar instead of
-//                      the server's UTC clock — a task due 02:00 PKT is Sept 12
+//                      the server's UTC clock, a task due 02:00 PKT is Sept 12
 //                      for its owner even though it's 21:00Z on Sept 11.
 //   unassigned=1     → tasks not attached to any plan (quick-capture inbox).
 export async function GET(req: NextRequest) {
@@ -26,11 +26,11 @@ export async function GET(req: NextRequest) {
     if (unassigned === '1') where.planId = null
 
     if (date) {
-      // Strict YYYY-MM-DD — NaN dates (e.g. "?date='; DROP TABLE User--")
+      // Strict YYYY-MM-DD, NaN dates (e.g. "?date='; DROP TABLE User--")
       // would flow into Date.UTC as NaN and the Prisma query would throw a
       // raw 500. Client error → 400, before the query is built.
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-        return NextResponse.json({ error: 'Invalid date — use YYYY-MM-DD.' }, { status: 400 })
+        return NextResponse.json({ error: 'Invalid date, use YYYY-MM-DD.' }, { status: 400 })
       }
       const offsetMin = Number.isFinite(tzOffset) ? tzOffset : 0
       // Local midnight of `date` expressed as a UTC instant:
@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/tasks — create task, optionally under one of the user's
+// POST /api/tasks, create task, optionally under one of the user's
 // milestones/goals/plans (parent links are validated so records can't be
 // attached to another account's items)
 export async function POST(req: NextRequest) {

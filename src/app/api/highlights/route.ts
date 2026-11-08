@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/highlights?documentId= — the user's highlights (optionally per document)
+// GET /api/highlights?documentId=, the user's highlights (optionally per document)
 export async function GET(req: NextRequest) {
   try {
     const user = await getSessionUser()
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/highlights — create a highlight on one of the user's documents
+// POST /api/highlights, create a highlight on one of the user's documents
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()

@@ -4,7 +4,7 @@
 // opt-in, and the one-click "delete my agent data" control required by the
 // privacy rules. ONE save model, same as the rest of Settings: every change
 // PATCHes immediately (the server merges prefs slices) and an inline
-// "Saved" mark confirms. No save buttons — the old save-a-subset row was
+// "Saved" mark confirms. No save buttons, the old save-a-subset row was
 // the least intuitive element on the page.
 
 import { useEffect, useRef, useState } from 'react'
@@ -71,7 +71,7 @@ function Row({
 }
 
 // Inline save confirmation (same language as Settings rows). Reserved width,
-// opacity fade — no layout shift.
+// opacity fade, no layout shift.
 function SavedMark({ on }: { on: boolean }) {
   return (
     <span
@@ -104,7 +104,7 @@ export function AgentCard() {
   const [locations, setLocations] = useState('')
   const [prefs, setPrefs] = useState<ProfilePrefs>({})
   const [atsOptIn, setAtsOptIn] = useState(false)
-  // loaded mirrors — so blur handlers only PATCH when the value actually changed
+  // loaded mirrors, so blur handlers only PATCH when the value actually changed
   const [loadedSalary, setLoadedSalary] = useState('')
   const [loadedLocations, setLoadedLocations] = useState('')
 
@@ -194,7 +194,7 @@ export function AgentCard() {
   }
 
   // Progressive disclosure: for a user without a parsed profile the seven
-  // preference rows are noise — collapse them behind one line; once a CV is
+  // preference rows are noise, collapse them behind one line; once a CV is
   // attached they render open (open is the initial state, user toggles win).
   const hasProfile = Boolean(profile)
 
@@ -205,7 +205,7 @@ export function AgentCard() {
         hint={
           profile
             ? <span className="line-clamp-1">{profile.headline || 'Profile saved'} · {(profile.skills ?? []).slice(0, 8).join(' · ') || 'No skills parsed yet'}</span>
-            : 'No profile yet — attach a CV in the Copilot dock\'s Apply Agent tab.'
+            : 'No profile yet, attach a CV in the Copilot dock\'s Apply Agent tab.'
         }
       />
 
@@ -306,7 +306,7 @@ export function AgentCard() {
           <SavedMark on={flash === 'families'} />
         </Row>
 
-        {/* Tier B opt-in — honest experimental copy, one line */}
+        {/* Tier B opt-in, honest experimental copy, one line */}
         <Row
           label={
             <span className="flex items-center gap-2.5">
@@ -318,7 +318,7 @@ export function AgentCard() {
               Direct submissions (Greenhouse &amp; Lever)
             </span>
           }
-          hint="Experimental — you approve every submission. Max 5/day, fully audited."
+          hint="Experimental, you approve every submission. Max 5/day, fully audited."
         >
           <SavedMark on={flash === 'ats'} />
         </Row>
@@ -327,7 +327,7 @@ export function AgentCard() {
         </div>
       </details>
 
-      {/* danger — quiet destructive row, kept away from the preference rows */}
+      {/* danger, quiet destructive row, kept away from the preference rows */}
       <Row
           label={<span className="text-danger">Delete my agent data</span>}
           hint="Removes every CV, your profile, drafts and the agent chat. Pipeline entries stay."

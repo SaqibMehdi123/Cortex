@@ -6,7 +6,7 @@ import { fetchAllScholarshipRows } from '@/lib/scholarship-sync'
 
 export const maxDuration = 60
 
-// POST /api/scholarships/fetch — pull masters/PhD scholarships & fully-funded
+// POST /api/scholarships/fetch, pull masters/PhD scholarships & fully-funded
 // opportunities (incl. exchange programmes) from curated feeds into the
 // account's own list. Per-user dedupe by URL, same hybrid auto-sync contract
 // as news/papers/jobs. Feed parsing/classification lives in the shared
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
     console.error('POST /api/scholarships/fetch error', e)
     return NextResponse.json({ error: 'Failed to fetch scholarships. Try again.' }, { status: 500 })
   } finally {
-    // Error path never stamps — always release the lock (no-op if stamped).
+    // Error path never stamps, always release the lock (no-op if stamped).
     if (userId) abortSync(userId, 'scholarships')
   }
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// PATCH /api/news — bulk actions on the feed ({ markAllRead: true })
+// PATCH /api/news, bulk actions on the feed ({ markAllRead: true })
 export async function PATCH(req: NextRequest) {
   try {
     const user = await getSessionUser()
@@ -23,7 +23,7 @@ export async function PATCH(req: NextRequest) {
   }
 }
 
-// GET /api/news?category=&saved=&source=&q=&range=day|week|month|year — the user's feed
+// GET /api/news?category=&saved=&source=&q=&range=day|week|month|year, the user's feed
 export async function GET(req: NextRequest) {
   try {
     const user = await getSessionUser()

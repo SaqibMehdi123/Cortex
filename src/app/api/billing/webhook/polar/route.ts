@@ -3,12 +3,12 @@ import crypto from 'node:crypto'
 import { db } from '@/lib/db'
 import { sendReceiptEmail } from '@/lib/receipt'
 
-// POST /api/billing/webhook/polar — Polar → Cortex (Merchant of Record).
+// POST /api/billing/webhook/polar, Polar → Cortex (Merchant of Record).
 //
 // Setup (once, in the Polar dashboard → Settings → Webhooks → Add endpoint):
 //   URL     : https://cortex.scrutinies.dev/api/billing/webhook/polar
 //   Format  : Raw
-//   Secret  : shown once when creating the endpoint (whsec_…) — put the SAME
+//   Secret  : shown once when creating the endpoint (whsec_…), put the SAME
 //             value in POLAR_WEBHOOK_SECRET (Vercel). Requests whose
 //             webhook-signature does not HMAC-match are rejected with 401.
 //   Events  : order created / order paid / order refunded,
@@ -33,7 +33,7 @@ import { sendReceiptEmail } from '@/lib/receipt'
 // Receipts: Polar, as Merchant of Record, emails its own tax invoice to the
 // buyer (payment proof). Cortex ADDITIONALLY sends its branded "Pro is now
 // active" receipt on the FIRST order.paid for each order (deduped against
-// webhook retries via the Payment row) — activation proof, from us.
+// webhook retries via the Payment row), activation proof, from us.
 
 export const dynamic = 'force-dynamic'
 
@@ -47,7 +47,7 @@ const PRO_FALLBACK_DAYS = 31
 function verifyPolarSignature(raw: string, headers: Headers): boolean {
   const secret = (process.env.POLAR_WEBHOOK_SECRET || '').trim()
   if (!secret) {
-    console.error('polar webhook: POLAR_WEBHOOK_SECRET is not set — refusing to process (webhooks are forgeable without it)')
+    console.error('polar webhook: POLAR_WEBHOOK_SECRET is not set, refusing to process (webhooks are forgeable without it)')
     return false
   }
   const id = headers.get('webhook-id') || ''
@@ -57,7 +57,7 @@ function verifyPolarSignature(raw: string, headers: Headers): boolean {
 
   const tsNum = Number(ts)
   if (!Number.isFinite(tsNum) || Math.abs(Date.now() / 1000 - tsNum) > 300) {
-    console.error('polar webhook: timestamp outside the 5-minute tolerance — rejecting as replay')
+    console.error('polar webhook: timestamp outside the 5-minute tolerance, rejecting as replay')
     return false
   }
 
@@ -135,7 +135,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, handled: 'revoked' })
     }
 
-    // Refund bookkeeping only — the plan keeps its remaining time (14-day
+    // Refund bookkeeping only, the plan keeps its remaining time (14-day
     // guarantee operations happen in the Polar dashboard like LS's).
     if (event === 'order.refunded') {
       const userId = await resolveUserId(data)
@@ -200,7 +200,7 @@ export async function POST(req: NextRequest) {
 
     // planExpiresAt: the subscription's own period end (annual products return
     // +1 year automatically). Fallback for orders without subscription data:
-    // metadata.interval → 365 / 31 days. Math.max guard — never shorten an
+    // metadata.interval → 365 / 31 days. Math.max guard, never shorten an
     // already-longer expiry (e.g. an annual Safepay year still running).
     const periodEnd = data.subscription?.current_period_end || data.current_period_end || null
     const parsed = periodEnd ? new Date(periodEnd) : null
@@ -227,7 +227,7 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // Activation receipt — only on the first paid event for this order, and
+    // Activation receipt, only on the first paid event for this order, and
     // never let a mail failure fail the webhook (Polar would retry a 500 and
     // re-process the whole handler).
     if (isOrderPaid && firstTimePaid && data.id) {
@@ -237,7 +237,7 @@ export async function POST(req: NextRequest) {
         amountMinor: typeof data.amount === 'number' ? data.amount : null,
         currency: data.currency || 'USD',
         provider: 'polar',
-        plan: data.metadata?.interval === 'annual' ? 'Cortex Pro — annual' : 'Cortex Pro — monthly',
+        plan: data.metadata?.interval === 'annual' ? 'Cortex Pro annual' : 'Cortex Pro monthly',
         expiresOn: planExpiresAt,
       }).catch((e) => console.error('polar webhook: activation receipt failed', e))
     }

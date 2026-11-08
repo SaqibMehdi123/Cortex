@@ -29,7 +29,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 
 type PlanNode = Plan & { children: Plan[] }
 
-// Collapse-state persistence for the outline tree — the hide/show sub-items
+// Collapse-state persistence for the outline tree, the hide/show sub-items
 // toggle must survive page reloads, so the collapsed id set lives in
 // localStorage (IDs are DB ids, stable across sessions). Browser-wide by
 // design, same convention as reader.tsx's page markers; stale ids of since-
@@ -42,41 +42,41 @@ export function PlansView() {
   const { data, loading, reload } = useApi<{ plans: PlanNode[] }>('/api/plans')
   // one page, two boards: outline (the plan tree) is the default and the
   // home of everything; kanban is an optional task-status lens.
-  // Above the tree sit two day-scoped cards — the day agenda (individual
-  // tasks for the selected day + a quick-add) and reminders — plans
+  // Above the tree sit two day-scoped cards, the day agenda (individual
+  // tasks for the selected day + a quick-add) and reminders, plans
   // themselves are NOT repeated there; they live in the outline below.
   const [mode, setMode] = useState<'outline' | 'kanban'>('outline')
   const [selectedDay, setSelectedDay] = useState(todayISO())
-  // Week navigation: 0 = the current week, -1 = last week, +1 = next — so a
+  // Week navigation: 0 = the current week, -1 = last week, +1 = next, so a
   // past day stays reachable (on a Monday you can still open last Sunday's
   // agenda and kanban to review what was planned and what got done).
   const [weekOffset, setWeekOffset] = useState(0)
   const [addOpen, setAddOpen] = useState(false)
   const [templatesOpen, setTemplatesOpen] = useState(false)
-  // ISO date of the week-strip day currently hovered by a dragged task —
+  // ISO date of the week-strip day currently hovered by a dragged task
   // paints a ring on the drop target so "drag to reschedule" is discoverable.
   const [dragOverDay, setDragOverDay] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
 
   // Re-hydrate the saved collapse state once after mount. Reading localStorage
   // during the render would throw on the server (Next SSRs client components'
-  // first paint) and would mismatch hydration — so the tree always renders
+  // first paint) and would mismatch hydration, so the tree always renders
   // expanded for that first paint and collapses the moment this lands.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(COLLAPSED_KEY)
       if (raw) setCollapsed(new Set(JSON.parse(raw) as string[]))
     } catch {
-      /* corrupt or unavailable storage — start expanded */
+      /* corrupt or unavailable storage, start expanded */
     }
   }, [])
   // Persist on every change. This also fires right after the hydration write
-  // above lands, writing back what was just read — idempotent.
+  // above lands, writing back what was just read, idempotent.
   useEffect(() => {
     try {
       localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsed]))
     } catch {
-      /* private mode / quota — collapsing just won't persist */
+      /* private mode / quota, collapsing just won't persist */
     }
   }, [collapsed])
   const [goalFor, setGoalFor] = useState<PlanNode | null>(null)
@@ -97,16 +97,16 @@ export function PlansView() {
       return d
     })
   }, [weekOffset])
-  // "Sep 8 – 14" for the week pager (same-month weeks collapse the range).
+  // "Sep 8 - 14" for the week pager (same-month weeks collapse the range).
   const weekLabel = useMemo(() => {
     const a = week[0]
     const b = week[6]
     const sameMonth = a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()
     const left = a.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     const right = b.toLocaleDateString('en-US', sameMonth ? { day: 'numeric' } : { month: 'short', day: 'numeric' })
-    return `${left} – ${right}`
+    return `${left} - ${right}`
   }, [week])
-  // Relative tag over the pager's range — turns a bare date range into a
+  // Relative tag over the pager's range, turns a bare date range into a
   // position the eye can parse at a glance ("Last week" reads faster than
   // "is Oct 19 before or after Oct 26?").
   const relativeWeekLabel =
@@ -117,10 +117,10 @@ export function PlansView() {
     : `In ${weekOffset} weeks`
   const awayFromToday = weekOffset !== 0 || selectedDay !== todayISO()
   // Step a whole week back/forward and land on the target week's EDGE day:
-  // going BACK enters the target week at its last day (Sunday — the day of
+  // going BACK enters the target week at its last day (Sunday, the day of
   // that week closest to today, so from a Wednesday you land on the previous
   // Sunday, not the previous Wednesday); going FORWARD enters at its first
-  // day (Monday — a planning pass starts at the week's beginning). The
+  // day (Monday, a planning pass starts at the week's beginning). The
   // anchor derives from the current week's Monday (week[0]) so it is
   // independent of whichever day happens to be selected.
   const shiftWeek = (dir: number) => {
@@ -145,10 +145,10 @@ export function PlansView() {
     [selectedDay]
   )
   // Tasks with no plan (quick-capture home AND the kanban's individual
-  // column source). ALL statuses — the kanban's Done column needs them too;
+  // column source). ALL statuses, the kanban's Done column needs them too;
   // the day agenda's "Unscheduled" group filters done ones out itself.
   const unassignedTasks = useApi<{ tasks: Task[] }>(`/api/tasks?unassigned=1`, [])
-  // Kanban cutoff — local midnight of the selected day expressed as a UTC
+  // Kanban cutoff, local midnight of the selected day expressed as a UTC
   // instant (same convention as the tasks day-window API). The board is a
   // day-aware lens: tasks completed before this moment, or scheduled before
   // it and still open, stay in the outline instead of the board.
@@ -156,7 +156,7 @@ export function PlansView() {
     const [y, m, d] = selectedDay.split('-').map((v) => Number.parseInt(v, 10))
     return Date.UTC(y, (m || 1) - 1, d || 1) + tzOffset * 60_000
   }, [selectedDay, tzOffset])
-  // Reminders — filtered per selected day by the shared reminder-span rules.
+  // Reminders, filtered per selected day by the shared reminder-span rules.
   const reminders = useApi<{ reminders: Reminder[] }>('/api/reminders', [])
   const activeReminders = useMemo(
     () => (reminders.data?.reminders ?? []).filter((r) => reminderActiveOn(r, selectedDay)),
@@ -210,13 +210,13 @@ export function PlansView() {
     }
   }
 
-  // Day-agenda quick-add: creates a STANDALONE task (no plan) — the
+  // Day-agenda quick-add: creates a STANDALONE task (no plan), the
   // replacement for the old inbox adds. The date defaults to the selected
   // day; time optional.
   async function addDayTask(title: string, dueISO?: string) {
     try {
       await api.post('/api/tasks', { title, dueDate: dueISO })
-      toast({ title: 'Task added', description: dueISO ? undefined : 'No date set — find it under Unscheduled.' })
+      toast({ title: 'Task added', description: dueISO ? undefined : 'No date set, find it under Unscheduled.' })
       reload()
       dayTasks.reload()
       unassignedTasks.reload()
@@ -291,7 +291,7 @@ export function PlansView() {
         <div>
           <h1 className="text-2xl font-semibold tracking-[-0.02em]">Plans</h1>
         </div>
-        {/* full-width row on mobile; labels collapse to icons — four labeled
+        {/* full-width row on mobile; labels collapse to icons, four labeled
             controls + the view toggle can't fit a 390px viewport in one line */}
         <div className="flex w-full items-center gap-2 sm:w-auto">
           <Segmented
@@ -315,7 +315,7 @@ export function PlansView() {
         </div>
       </div>
 
-      {/* Week navigator — ONE cohesive bar: nav row on top (chevrons + a
+      {/* Week navigator, ONE cohesive bar: nav row on top (chevrons + a
           centered block that names WHERE you are: relative tag + date range,
           with a "· ☀ Today" affordance when away from the current week),
           a hairline divider, then the 7-day strip. Day states are ranked:
@@ -360,7 +360,7 @@ export function PlansView() {
         <div className="border-t" />
         <div className="grid grid-cols-7 gap-0.5 p-1.5 sm:gap-1 sm:p-2">
           {week.map((d) => {
-            // local calendar date (NOT toISOString — that slices the UTC date)
+            // local calendar date (NOT toISOString, that slices the UTC date)
             const iso = todayISO(d)
             const isToday = iso === todayISO()
             const isSel = iso === selectedDay
@@ -378,7 +378,7 @@ export function PlansView() {
                   setDragOverDay(null)
                   const taskId = e.dataTransfer.getData('text/task-id')
                   if (taskId) {
-                    // 09:00 in the USER's timezone, as a real instant — a bare
+                    // 09:00 in the USER's timezone, as a real instant, a bare
                     // `${iso}T09:00:00` is parsed as UTC by the server and
                     // landed at 14:00 for UTC+5 users.
                     const due = new Date(`${iso}T09:00:00`).toISOString()
@@ -403,7 +403,7 @@ export function PlansView() {
                 <span className={cn('hidden text-[10px] font-medium uppercase tracking-wide sm:inline', isSel ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
                   {d.toLocaleDateString('en-US', { weekday: 'short' })}
                 </span>
-                {/* today (when not selected) gets a ring around the number —
+                {/* today (when not selected) gets a ring around the number
                     reads as the calendar "you are here" mark without shouting */}
                 <span
                   className={cn(
@@ -419,13 +419,13 @@ export function PlansView() {
         </div>
       </div>
 
-      {/* ── Day agenda (OUTLINE lens only) — individual tasks due on the
+      {/* ── Day agenda (OUTLINE lens only), individual tasks due on the
           selected day, with a quick-add (+ → text + date/time, no plan
           attached). Hidden on the kanban lens: those same standalone tasks
           already sit on the board's columns, and listing them a second time
           here made the kanban tab redundant. Plans themselves are NOT
           repeated here either (they live in the outline below, exactly
-          once) — only standalone tasks get a day listing. ── */}
+          once), only standalone tasks get a day listing. ── */}
       {mode === 'outline' && (
         <Card>
           <CardHeader className="pb-2">
@@ -446,12 +446,12 @@ export function PlansView() {
                 <TaskRow key={t.id} task={t} onToggle={toggleTask} onSnooze={snoozeTask} onEdit={openEdit} draggable />
               ))
             )}
-            {/* Undated standalone tasks (e.g. quick-capture without a day) —
+            {/* Undated standalone tasks (e.g. quick-capture without a day)
                 visible on today's agenda so they can't silently vanish; drag
                 one onto a day above to schedule it. */}
             {selectedDay === todayISO() && (unassignedTasks.data?.tasks.filter((t) => !t.dueDate && t.status !== 'done').length ?? 0) > 0 && (
               <div className="space-y-1.5 pt-1">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Unscheduled — no date yet</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Unscheduled, no date yet</p>
                 {unassignedTasks.data!.tasks.filter((t) => !t.dueDate && t.status !== 'done').map((t) => (
                   <TaskRow key={t.id} task={t} onToggle={toggleTask} onSnooze={snoozeTask} onEdit={openEdit} draggable />
                 ))}
@@ -462,7 +462,7 @@ export function PlansView() {
         </Card>
       )}
 
-      {/* ── Reminders — day-anchored nudges with optional repeats. Shown ONLY
+      {/* ── Reminders, day-anchored nudges with optional repeats. Shown ONLY
           on the days they cover (one day, or several via "show for N days").
           Replaces the old inbox card. ── */}
       <Card>
@@ -470,7 +470,7 @@ export function PlansView() {
           <CardTitle className="flex items-center gap-2 text-sm">
             <FaBell className="h-4 w-4 text-primary" />
             <span className="whitespace-nowrap">Reminders</span>
-            <span className="ml-1 text-xs font-normal text-muted-foreground">— appear only on the days they&apos;re for</span>
+            <span className="ml-1 text-xs font-normal text-muted-foreground">· appear only on the days they&apos;re for</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-1.5">
@@ -478,7 +478,7 @@ export function PlansView() {
             <div className="space-y-2">{[1, 2].map((i) => <SkeletonCard key={i} className="h-10" />)}</div>
           ) : activeReminders.length === 0 ? (
             <p className="py-3 text-center text-sm text-muted-foreground">
-              No reminders on this day. Add one below — e.g. pay rent on the 1st of every month.
+              No reminders on this day. Add one below, e.g. pay rent on the 1st of every month.
             </p>
           ) : (
             activeReminders.map((r) => (
@@ -522,7 +522,7 @@ export function PlansView() {
         </div>
       ) : null}
 
-      {/* ── Kanban mode — plan tasks AND individual (no-plan) tasks. ── */}
+      {/* ── Kanban mode, plan tasks AND individual (no-plan) tasks. ── */}
       {mode === 'kanban' && (
         <KanbanBoard
           plans={data.plans}
@@ -646,7 +646,7 @@ function PlanRowMenu({ node, onReload, onSetGoal, onEditPlan, onSaveTemplate }: 
           <DropdownMenuSeparator />
           <DropdownMenuItem
             // opens the confirm dialog (rendered outside the menu, which must
-            // close first) — deleting a plan cascade-kills its sub-plans & tasks
+            // close first), deleting a plan cascade-kills its sub-plans & tasks
             onSelect={(e) => {
               e.preventDefault()
               setConfirmDelete(true)
@@ -724,7 +724,7 @@ function PlanNodeRow({
   const isCollapsed = collapsed.has(node.id)
   const tasks = node.tasks ?? []
   const doneCount = tasks.filter((t) => t.status === 'done').length
-  // a node is collapsible when it has ANY hidden-able content — sub-plans
+  // a node is collapsible when it has ANY hidden-able content, sub-plans
   // OR tasks (a tasks-only plan used to be stuck expanded, which made long
   // task lists impossible to tuck away)
   const canCollapse = hasChildren || tasks.length > 0
@@ -776,7 +776,7 @@ function PlanNodeRow({
             <button
               onClick={() => setView('goals')}
               className="hidden shrink-0 items-center gap-1 rounded-full bg-sidebar-accent px-2 py-0.5 text-[10px] font-medium text-sidebar-accent-foreground transition-opacity hover:opacity-80 sm:inline-flex"
-              title={`Destination goal: ${node.goal.title} — open Goals`}
+              title={`Destination goal: ${node.goal.title}, open Goals`}
             >
               <FaBullseye className="h-3 w-3" />
               <span className="max-w-[140px] truncate">{node.goal.title}</span>
@@ -820,7 +820,7 @@ function PlanNodeRow({
                 Cancel
               </Button>
             </div>
-            <DueFields dueDate={dueDate} dueTime={dueTime} onDate={setDueDate} onTime={setDueTime} hint="Optional — when this task is due" />
+            <DueFields dueDate={dueDate} dueTime={dueTime} onDate={setDueDate} onTime={setDueTime} hint="Optional, when this task is due" />
           </div>
         )}
 
@@ -871,7 +871,7 @@ function PlanSpanChip({ node }: { node: PlanNode }) {
   const label = formatSpan(node)
   if (!span) {
     return (
-      <span className="hidden shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground sm:inline-flex" title="No start date set — edit the plan to place it on the calendar">
+      <span className="hidden shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground sm:inline-flex" title="No start date set, edit the plan to place it on the calendar">
         no date
       </span>
     )
@@ -892,7 +892,7 @@ function PlanSpanChip({ node }: { node: PlanNode }) {
 }
 
 // shared optional due date + time fields for inline task adds.
-// The time is the DUE (deadline) time — when the task should be done BY —
+// The time is the DUE (deadline) time, when the task should be done BY
 // picked on a clock dial instead of the native spinny time input.
 function DueFields({ dueDate, dueTime, onDate, onTime, hint }: { dueDate: string; dueTime: string; onDate: (v: string) => void; onTime: (v: string) => void; hint?: string }) {
   return (
@@ -914,7 +914,7 @@ function DueFields({ dueDate, dueTime, onDate, onTime, hint }: { dueDate: string
           placeholder="due time"
         />
       </div>
-      <p className="mt-0.5 text-[10px] text-muted-foreground">{hint ?? 'Optional — the time this task is DUE (its deadline), not a start time'}</p>
+      <p className="mt-0.5 text-[10px] text-muted-foreground">{hint ?? 'Optional, the time this task is DUE (its deadline), not a start time'}</p>
     </div>
   )
 }
@@ -972,7 +972,7 @@ function TaskRow({ task, onToggle, onSnooze, onEdit, draggable }: { task: Task; 
 
 // ─── Day agenda quick-add: "+" opens a text + date/time form for a
 // standalone task (no plan); the date is preset to the selected day and the
-// whole thing is dismissible — Add, Cancel or Escape all leave cleanly. ───
+// whole thing is dismissible, Add, Cancel or Escape all leave cleanly. ───
 function DayQuickAdd({ selectedDay, onAdd }: { selectedDay: string; onAdd: (title: string, dueISO?: string) => void }) {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
@@ -1029,7 +1029,7 @@ function DayQuickAdd({ selectedDay, onAdd }: { selectedDay: string; onAdd: (titl
         className="h-9"
         autoFocus
       />
-      <DueFields dueDate={dueDate} dueTime={dueTime} onDate={setDueDate} onTime={setDueTime} hint={`Date is preset to the selected day — the time is when it's DUE (deadline)`} />
+      <DueFields dueDate={dueDate} dueTime={dueTime} onDate={setDueDate} onTime={setDueTime} hint={`Date is preset to the selected day, the time is when it's DUE (deadline)`} />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" className="h-8" onClick={close}>
           Cancel
@@ -1098,7 +1098,7 @@ function ReminderRow({ reminder, onDone, onDelete, onEdit }: { reminder: Reminde
 }
 
 // ─── Reminder quick-add: title + first day + cadence + how many days it
-// shows — fully dismissible like the task quick-adds. ─────────────────
+// shows, fully dismissible like the task quick-adds. ─────────────────
 function ReminderQuickAdd({ selectedDay, onSaved }: { selectedDay: string; onSaved: () => void }) {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
@@ -1206,7 +1206,7 @@ function ReminderQuickAdd({ selectedDay, onSaved }: { selectedDay: string; onSav
   )
 }
 
-// ─── Reminder edit dialog — title, first day, cadence, show-days ────
+// ─── Reminder edit dialog, title, first day, cadence, show-days ────
 function ReminderEditDialog({ reminder, onClose, onSaved }: { reminder: Reminder | null; onClose: () => void; onSaved: () => void }) {
   const [title, setTitle] = useState('')
   const [date, setDate] = useState('')
@@ -1285,7 +1285,7 @@ function ReminderEditDialog({ reminder, onClose, onSaved }: { reminder: Reminder
                 className="mt-1 w-28"
                 aria-label="Days to show"
               />
-              <p className="mt-1 text-[10px] text-muted-foreground">Consecutive days each occurrence stays visible — e.g. 3 makes a monthly reminder show on the 1st, 2nd and 3rd.</p>
+              <p className="mt-1 text-[10px] text-muted-foreground">Consecutive days each occurrence stays visible, e.g. 3 makes a monthly reminder show on the 1st, 2nd and 3rd.</p>
             </div>
           )}
         </div>
@@ -1300,7 +1300,7 @@ function ReminderEditDialog({ reminder, onClose, onSaved }: { reminder: Reminder
   )
 }
 
-// ─── Edit task dialog — full editing from inbox, day, plan or kanban ──
+// ─── Edit task dialog, full editing from inbox, day, plan or kanban ──
 function EditTaskDialog({ open, task, plans, onClose, onSaved }: {
   open: boolean
   task: Task | null
@@ -1379,7 +1379,7 @@ function EditTaskDialog({ open, task, plans, onClose, onSaved }: {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit task</DialogTitle>
-          <DialogDescription>Change the details, set a due date and time, move it to another plan — or delete it.</DialogDescription>
+          <DialogDescription>Change the details, set a due date and time, move it to another plan, or delete it.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <Input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Task title" placeholder="Task title" />
@@ -1427,7 +1427,7 @@ function EditTaskDialog({ open, task, plans, onClose, onSaved }: {
                 placeholder="due time"
               />
             </div>
-            <p className="mt-1 text-[10px] text-muted-foreground">The time is when the task is DUE — its deadline, not a start time.</p>
+            <p className="mt-1 text-[10px] text-muted-foreground">The time is when the task is DUE, its deadline, not a start time.</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="min-w-0">
@@ -1504,7 +1504,7 @@ function KanbanBoard({ plans, individual, cutoffMs, day, onToggle, onEditTask, o
     { key: 'done', label: 'Done' },
   ]
   // plan-tree tasks carry their plan's name; individual (planId=null) tasks
-  // — quick capture, day-agenda adds — have none. Both belong on the board:
+  //, quick capture, day-agenda adds, have none. Both belong on the board:
   // status lives on the task, not on the plan it may or may not have.
   // The board is a strict DAY lens: open tasks show only when scheduled
   // INSIDE the selected day (future-dated ones used to leak in via a
@@ -1516,7 +1516,7 @@ function KanbanBoard({ plans, individual, cutoffMs, day, onToggle, onEditTask, o
     const dueMs = t.dueDate ? new Date(t.dueDate).getTime() : null
     if (t.status === 'done') {
       // done tasks without a completion timestamp (legacy rows) are treated
-      // as stale — the outline keeps the full archive
+      // as stale, the outline keeps the full archive
       if (!t.completedAt) return false
       const doneMs = new Date(t.completedAt).getTime()
       return doneMs >= cutoffMs && doneMs < cutoffMs + DAY_MS
@@ -1541,7 +1541,7 @@ function KanbanBoard({ plans, individual, cutoffMs, day, onToggle, onEditTask, o
   return (
     <div className="space-y-2">
       <p className="text-xs text-muted-foreground">
-        A strict day lens for {day} — tasks scheduled for this day, unscheduled tasks, and tasks completed on it. Use the week arrows above the strip to review other days.
+        A strict day lens for {day}, tasks scheduled for this day, unscheduled tasks, and tasks completed on it. Use the week arrows above the strip to review other days.
       </p>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
       {columns.map((col) => (
@@ -1639,7 +1639,7 @@ function KanbanBoard({ plans, individual, cutoffMs, day, onToggle, onEditTask, o
               </motion.div>
             ))}
             {inColumn(col.key).length === 0 && (
-              <p className="py-6 text-center text-xs text-muted-foreground">Drag tasks here — or use the stage picker on a card</p>
+              <p className="py-6 text-center text-xs text-muted-foreground">Drag tasks here, or use the stage picker on a card</p>
             )}
           </div>
         </div>
@@ -1649,7 +1649,7 @@ function KanbanBoard({ plans, individual, cutoffMs, day, onToggle, onEditTask, o
   )
 }
 
-// plan dates are saved from bare YYYY-MM-DD (server stores UTC midnight) —
+// plan dates are saved from bare YYYY-MM-DD (server stores UTC midnight)
 // recover the calendar day in UTC, never in the viewer's local zone
 function planDateInput(iso: string | null | undefined): string {
   if (!iso) return ''
@@ -1658,7 +1658,7 @@ function planDateInput(iso: string | null | undefined): string {
   return d.toISOString().slice(0, 10)
 }
 
-// ─── Plan dialog — create AND edit (title, timeframe, parent, goal,
+// ─── Plan dialog, create AND edit (title, timeframe, parent, goal,
 //     start date, deadline, notes) ─────────────────────────────────────
 function PlanDialog({ open, onOpenChange, plan, allPlans, onSaved }: {
   open: boolean
@@ -1745,12 +1745,12 @@ function PlanDialog({ open, onOpenChange, plan, allPlans, onSaved }: {
           <DialogTitle>{editing ? 'Edit plan' : 'New plan'}</DialogTitle>
           <DialogDescription>
             {editing
-              ? 'Update the details or the deadline — the calendar visibility follows the start and end dates.'
+              ? 'Update the details or the deadline, the calendar visibility follows the start and end dates.'
               : 'Nest it under a parent plan and optionally aim it at a goal.'}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. September — interview sprint" aria-label="Plan title" autoFocus />
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. September, interview sprint" aria-label="Plan title" autoFocus />
           <div className="grid grid-cols-2 gap-3">
             <div className="min-w-0">
               <label className="text-xs text-muted-foreground">Timeframe</label>
@@ -1801,7 +1801,7 @@ function PlanDialog({ open, onOpenChange, plan, allPlans, onSaved }: {
             </div>
           </div>
           <p className="text-[11px] text-muted-foreground">
-            Shown in the day agenda on every date the plan covers — without an end date, the timeframe decides the span.
+            Shown in the day agenda on every date the plan covers, without an end date, the timeframe decides the span.
           </p>
           <div>
             <label className="text-xs text-muted-foreground">Notes (optional)</label>
@@ -1819,7 +1819,7 @@ function PlanDialog({ open, onOpenChange, plan, allPlans, onSaved }: {
   )
 }
 
-// ─── Templates dialog — starter templates + the user's own saved ones ──
+// ─── Templates dialog, starter templates + the user's own saved ones ──
 type BuiltinTemplate = { id: string; name: string; description: string }
 type UserTemplate = { id: string; name: string; description: string; planCount: number; taskCount: number }
 
@@ -1878,7 +1878,7 @@ function TemplatesDialog({ open, onOpenChange, onApplied }: { open: boolean; onO
         <DialogHeader>
           <DialogTitle>Plan templates</DialogTitle>
           <DialogDescription>
-            Reusable blueprints — applying one creates a fresh copy of a plan, its sub-plans and its tasks.
+            Reusable blueprints, applying one creates a fresh copy of a plan, its sub-plans and its tasks.
           </DialogDescription>
         </DialogHeader>
 
@@ -1890,7 +1890,7 @@ function TemplatesDialog({ open, onOpenChange, onApplied }: { open: boolean; onO
               <p className="py-2 text-sm text-muted-foreground">Loading…</p>
             ) : userTemplates.length === 0 ? (
               <p className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
-                None yet — open any plan&apos;s <span className="font-medium">⋯ menu → Save as template…</span> to turn it into a reusable blueprint (nesting, tasks, priorities and estimates are kept; dates, statuses and goal links are not).
+                None yet, open any plan&apos;s <span className="font-medium">⋯ menu → Save as template…</span> to turn it into a reusable blueprint (nesting, tasks, priorities and estimates are kept; dates, statuses and goal links are not).
               </p>
             ) : (
               userTemplates.map((t) => (
@@ -1923,7 +1923,7 @@ function TemplatesDialog({ open, onOpenChange, onApplied }: { open: boolean; onO
           {/* starter templates */}
           <section className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Starter templates</h3>
-            <p className="text-[11px] text-muted-foreground">Built into Cortex — apply them as-is; only your own saved templates can be edited.</p>
+            <p className="text-[11px] text-muted-foreground">Built into Cortex, apply them as-is; only your own saved templates can be edited.</p>
             {(templates ?? []).map((t) => (
               <button
                 key={t.id}
@@ -1972,9 +1972,9 @@ function TemplatesDialog({ open, onOpenChange, onApplied }: { open: boolean; onO
   )
 }
 
-// ─── Edit-template dialog — rename a saved template and rework its
+// ─── Edit-template dialog, rename a saved template and rework its
 //     blueprint (sub-plan names, tasks: add / rename / remove). Changes
-//     only the STORED blueprint — plans already applied keep their copy. ──
+//     only the STORED blueprint, plans already applied keep their copy. ──
 type TemplateTaskLite = { id: string; title: string; estimate: number; priority: string }
 type TemplatePlanNode = { id: string; title: string; timeframe: string; children: TemplatePlanNode[]; tasks: TemplateTaskLite[] }
 type TemplateDetail = { template: { id: string; name: string; description: string }; tree: TemplatePlanNode | null }
@@ -2025,7 +2025,7 @@ function EditTemplateDialog({ template, onClose, onSaved }: { template: UserTemp
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><FaClone className="h-4 w-4 text-primary" /> Edit template</DialogTitle>
           <DialogDescription>
-            Rework the stored blueprint — names, sub-plans and tasks. Plans you already applied keep their copy; the next <b>Apply</b> uses this.
+            Rework the stored blueprint, names, sub-plans and tasks. Plans you already applied keep their copy; the next <b>Apply</b> uses this.
           </DialogDescription>
         </DialogHeader>
 
@@ -2312,7 +2312,7 @@ function TplAddTask({ planId, onChanged }: { planId: string; onChanged: () => vo
   )
 }
 
-// ─── Save-as-template dialog — blueprint a plan for future reuse ────
+// ─── Save-as-template dialog, blueprint a plan for future reuse ────
 function SaveTemplateDialog({ node, onClose, onSaved }: { node: PlanNode | null; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -2369,7 +2369,7 @@ function SaveTemplateDialog({ node, onClose, onSaved }: { node: PlanNode | null;
   )
 }
 
-// ─── Destination goal picker — link a plan to the goal it serves ───
+// ─── Destination goal picker, link a plan to the goal it serves ───
 function GoalSelectDialog({ node, onClose, onSaved }: { node: PlanNode | null; onClose: () => void; onSaved: () => void }) {
   const [goals, setGoals] = useState<Goal[] | null>(null)
   const [goalId, setGoalId] = useState('none')
@@ -2403,7 +2403,7 @@ function GoalSelectDialog({ node, onClose, onSaved }: { node: PlanNode | null; o
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><FaBullseye className="h-4 w-4 text-primary" /> Destination goal</DialogTitle>
           <DialogDescription>
-            Choose the goal “{node?.title}” is driving toward. Goals stay a separate tab — this only connects the two.
+            Choose the goal “{node?.title}” is driving toward. Goals stay a separate tab, this only connects the two.
           </DialogDescription>
         </DialogHeader>
         <Select value={goalId} onValueChange={setGoalId}>
@@ -2416,7 +2416,7 @@ function GoalSelectDialog({ node, onClose, onSaved }: { node: PlanNode | null; o
           </SelectContent>
         </Select>
         {goals !== null && goals.length === 0 && (
-          <p className="text-xs text-muted-foreground">No goals yet — create one in the Goals tab first.</p>
+          <p className="text-xs text-muted-foreground">No goals yet, create one in the Goals tab first.</p>
         )}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>Cancel</Button>

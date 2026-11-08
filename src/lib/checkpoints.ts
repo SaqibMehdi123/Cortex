@@ -1,11 +1,11 @@
 // ─── Retention engine: document-level memory scheduling ────────────────────
 //
 // Flashcards schedule FACTS; checkpoints schedule DOCUMENTS. After a
-// document is read, the AI distills 3-5 checkpoints — the passages that
+// document is read, the AI distills 3-5 checkpoints, the passages that
 // carry the argument, each with one recall question. Every checkpoint keeps
 // its own SM-2 state (src/lib/sm2.ts); the document's memory health is the
 // worst state of its checkpoints. The point: the library resurfaces material
-// at the moment it is about to be forgotten — a 90-second refresh instead of
+// at the moment it is about to be forgotten, a 90-second refresh instead of
 // a full re-read.
 
 export type RetentionHealth = 'fresh' | 'fading' | 'stale'
@@ -23,9 +23,9 @@ const FADING_WITHIN_MS = 2 * 86_400_000
 
 /**
  * Document memory health from its checkpoints' due dates.
- *   stale  — something is overdue by more than 3 days (it is rotting)
- *   fading — something is due now, or due within 2 days
- *   fresh  — nothing due on the near horizon
+ *   stale, something is overdue by more than 3 days (it is rotting)
+ *   fading, something is due now, or due within 2 days
+ *   fresh, nothing due on the near horizon
  */
 export function docRetention(dueAts: Date[], now: Date = new Date()): RetentionSummary {
   let dueCount = 0
@@ -47,7 +47,7 @@ export function docRetention(dueAts: Date[], now: Date = new Date()): RetentionS
   return { health, dueCount, nextDueAt }
 }
 
-/** Human label for a checkpoint's due date — "overdue 2d" / "due now" / "in 3d" / "in 2mo". */
+/** Human label for a checkpoint's due date, "overdue 2d" / "due now" / "in 3d" / "in 2mo". */
 export function dueLabel(dueAt: Date, now: Date = new Date()): string {
   const diffMs = new Date(dueAt).getTime() - now.getTime()
   const days = diffMs / 86_400_000

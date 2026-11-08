@@ -1,5 +1,5 @@
 // Storage helpers for agent Resume files. Deliberately separate from
-// src/lib/storage.ts (which is shaped around Document.filePath — disk mode
+// src/lib/storage.ts (which is shaped around Document.filePath, disk mode
 // there is strictly `<id>.pdf`). Resumes need DOCX too and their own private
 // subfolder, so they carry their own ref format:
 //
@@ -44,7 +44,7 @@ export async function putResumeFile(userId: string, resumeId: string, buffer: Bu
   const mode = storageMode()
   if (mode === 'r2') {
     // storage.ts putBuffer's r2 branch writes to pdf/<userId>/<uuid>/<name> in
-    // the private bucket — exactly right for CVs. The docId argument only
+    // the private bucket, exactly right for CVs. The docId argument only
     // matters for its disk branch, which we never reach here.
     const { putBuffer } = await import('@/lib/storage')
     return putBuffer(userId, `resumes-${resumeId}`, buffer, name, contentType)
@@ -54,7 +54,7 @@ export async function putResumeFile(userId: string, resumeId: string, buffer: Bu
     const blob = await put(name, buffer, { access: 'public', addRandomSuffix: true, contentType })
     return blob.url
   }
-  // disk — private uploads/resumes/ subfolder
+  // disk, private uploads/resumes/ subfolder
   const { promises: fs } = await import('fs')
   const path = await import('path')
   const dir = path.join(process.cwd(), 'uploads', 'resumes')
@@ -97,7 +97,7 @@ export async function getResumeBuffer(fileRef: string): Promise<Buffer | null> {
   return null
 }
 
-/** Best-effort delete behind a resume ref — never throws. */
+/** Best-effort delete behind a resume ref, never throws. */
 export async function deleteResumeFile(fileRef: string): Promise<void> {
   try {
     const parsed = parseStorageRef(fileRef)

@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 import { isActivePro } from '@/lib/entitlements'
 
-// GET /api/billing/status — the signed-in user's plan snapshot for the
+// GET /api/billing/status, the signed-in user's plan snapshot for the
 // settings view / pricing page header. Booleans + dates only; no secrets.
 export async function GET() {
   try {

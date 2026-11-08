@@ -42,7 +42,7 @@ const STATUS_STYLES: Record<string, string> = {
   paused: 'border-warning/50 text-warning',
 }
 
-// Quiet status text for the card header line — one colored word instead of
+// Quiet status text for the card header line, one colored word instead of
 // a floating badge, so each card carries one less piece of chrome.
 const STATUS_TEXT: Record<string, string> = {
   queued: 'text-muted-foreground',
@@ -54,7 +54,7 @@ const STATUS_TEXT: Record<string, string> = {
 // Shelves show their books the way the best reading apps (Apple Books
 // collections, Goodreads stacks) do: a small fan of covers with the name
 // underneath. The library has no real cover art, so each mini-cover is
-// procedural — the book's initial on a soft tint picked deterministically
+// procedural, the book's initial on a soft tint picked deterministically
 // from the title (stable across renders, varied across books).
 const COVER_TINTS = [
   'bg-primary/10 text-primary',
@@ -71,7 +71,7 @@ function coverTint(title: string) {
   return COVER_TINTS[h % COVER_TINTS.length]
 }
 
-// Most-recently-opened first — a shelf's stack shows the books you touch.
+// Most-recently-opened first, a shelf's stack shows the books you touch.
 const byRecency = (a: DocumentItem, b: DocumentItem) =>
   (b.lastReadAt ?? b.updatedAt).localeCompare(a.lastReadAt ?? a.updatedAt)
 
@@ -124,7 +124,7 @@ export function LibraryView() {
   const [importOpen, setImportOpen] = useState(false)
   const [notes, setNotes] = useState<Note[] | null>(null)
   const [viewNote, setViewNote] = useState<Note | null>(null)
-  // Inline note editing — the viewer dialog doubles as the editor.
+  // Inline note editing, the viewer dialog doubles as the editor.
   const [editingNote, setEditingNote] = useState(false)
   const [noteEditTitle, setNoteEditTitle] = useState('')
   const [noteEditBody, setNoteEditBody] = useState('')
@@ -134,7 +134,7 @@ export function LibraryView() {
   const [confirmDeleteNote, setConfirmDeleteNote] = useState<Note | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
 
-  // Shelves — named groups on the bookcase; a book sits on at most one.
+  // Shelves, named groups on the bookcase; a book sits on at most one.
   const [shelves, setShelves] = useState<ShelfItem[]>([])
   const [activeShelf, setActiveShelf] = useState<string | null>(null) // null = all books
   const [dragOverShelf, setDragOverShelf] = useState<string | null>(null)
@@ -174,7 +174,7 @@ export function LibraryView() {
     [allDocs]
   )
 
-  // Cover-stack source for the "All books" card — the whole library, most
+  // Cover-stack source for the "All books" card, the whole library, most
   // recently opened first.
   const recentForStack = useMemo(() => [...(allDocs ?? [])].sort(byRecency), [allDocs])
 
@@ -202,7 +202,7 @@ export function LibraryView() {
 
   // Hero = the most recently opened in-progress book; the rest collapse into
   // a quiet "also in progress" line. One loud element per page, like every
-  // other tab — the resume action is the first thing on the page, not the
+  // other tab, the resume action is the first thing on the page, not the
   // third section below the shelves.
   const showHero = reading.length > 0 && status === 'all' && !q && !activeShelf
   const heroDoc = reading[0]
@@ -217,7 +217,7 @@ export function LibraryView() {
     }
   }
 
-  // Persist an edited note (title optional — empty clears it back to the
+  // Persist an edited note (title optional, empty clears it back to the
   // "Note"/"Voice memo" fallback) and keep every open copy in sync.
   async function saveNoteEdit() {
     if (!viewNote) return
@@ -308,7 +308,7 @@ export function LibraryView() {
     }
   }
 
-  // Deleting a shelf never deletes books — Document.shelfId is SetNull, so
+  // Deleting a shelf never deletes books, Document.shelfId is SetNull, so
   // everything on it simply becomes unshelved.
   async function deleteShelf(shelf: ShelfItem) {
     try {
@@ -318,7 +318,7 @@ export function LibraryView() {
       if (activeShelf === shelf.id) setActiveShelf(null)
       refreshAllDocs()
       reload()
-      toast({ title: 'Shelf removed', description: 'Its books are still in your library — just unshelved.' })
+      toast({ title: 'Shelf removed', description: 'Its books are still in your library, just unshelved.' })
     } catch {
       toast({ title: 'Delete failed', variant: 'destructive' })
     }
@@ -328,10 +328,10 @@ export function LibraryView() {
     <div className="anim-fade-up space-y-4 pb-8">
       <PageHeader
         title="Library"
-        description="Everything you're reading — one calm shelf for papers, books and links."
+        description="Everything you're reading: one calm shelf for papers, books and links."
         actions={
           <>
-            {/* Reading/Notes lives up here with the title — it switches the
+            {/* Reading/Notes lives up here with the title, it switches the
                 whole page, so it belongs to the page frame, not the content
                 stream below. */}
             <Segmented
@@ -366,7 +366,7 @@ export function LibraryView() {
 
       {libTab === 'documents' ? (
         <div className="space-y-4">
-          {/* Continue reading — the ONE loud element, first on the page: pick
+          {/* Continue reading, the ONE loud element, first on the page: pick
               up exactly where you left off, no hunting. */}
           {showHero && heroDoc && (
             <section
@@ -414,7 +414,7 @@ export function LibraryView() {
           )}
 
           {/* Mobile: the status lens scrolls on one line, search gets its own
-              quiet line below (no Filters toggle — the lens is already fully
+              quiet line below (no Filters toggle, the lens is already fully
               visible, there is nothing left to disclose). ≥sm keeps the
               single inline row. */}
           <div className="sm:hidden space-y-1.5">
@@ -455,7 +455,7 @@ export function LibraryView() {
             </div>
           </div>
 
-          {/* Shelves — collection cards with a fan of the books they hold
+          {/* Shelves, collection cards with a fan of the books they hold
               (Apple Books style). Click to browse a shelf, drop a book on it
               to file it. The heading sits on its own line so the cards keep
               the same left edge as the grid below. */}
@@ -487,7 +487,7 @@ export function LibraryView() {
                 )}
               </div>
               <div ref={shelfRowRef} onScroll={updateShelfArrows} className="-mx-1 flex items-stretch gap-2.5 overflow-x-auto px-1 pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {/* All books — also the drop target to take a book off its shelf */}
+                {/* All books, also the drop target to take a book off its shelf */}
                 <button
                   type="button"
                   onClick={() => setActiveShelf(null)}
@@ -575,7 +575,7 @@ export function LibraryView() {
                     </div>
                   )
                 })}
-                {/* New shelf — the quiet card at the end of the row */}
+                {/* New shelf, the quiet card at the end of the row */}
                 <button
                   type="button"
                   onClick={() => { setShelfNameDraft(''); setShelfDialog({ mode: 'create' }) }}
@@ -595,7 +595,7 @@ export function LibraryView() {
             <EmptyState
               icon={<FaTriangleExclamation className="h-5 w-5 text-danger" />}
               title="Couldn't load your library"
-              description="A network error got in the way — your books and notes are safe. Try again."
+              description="A network error got in the way, your books and notes are safe. Try again."
               action={{ label: 'Retry', onClick: () => reload() }}
             />
           ) : !data || data.documents.length === 0 ? (
@@ -604,10 +604,10 @@ export function LibraryView() {
               title={q ? `No matches for “${q}”` : activeShelf ? 'This shelf is empty' : 'Your library is empty'}
               description={
                 q
-                  ? 'Try a different search — titles, authors, tags and summaries are all searched.'
+                  ? 'Try a different search, titles, authors, tags and summaries are all searched.'
                   : activeShelf
-                    ? 'Use the shelf button (layers icon) on any book card to file it here — drag & drop works on desktop too.'
-                    : "Paste a URL, paste raw text, or add a book — then ask AI questions about it."
+                    ? 'Use the shelf button (layers icon) on any book card to file it here, drag & drop works on desktop too.'
+                    : "Paste a URL, paste raw text, or add a book, then ask AI questions about it."
               }
               action={activeShelf && !q ? undefined : { label: 'Import', onClick: () => setImportOpen(true) }}
             />
@@ -639,13 +639,13 @@ export function LibraryView() {
                       </span>
                       <span className="absolute bottom-2 left-3 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
                         {doc.filePath ? 'PDF' : TYPE_META[doc.type]?.label ?? 'Doc'}
-                        {/* status rides along as one quiet colored word — one
+                        {/* status rides along as one quiet colored word, one
                             less floating badge per card */}
                         <span className={cn('ml-1.5 normal-case', STATUS_TEXT[doc.status])}>
                           {doc.status === 'queued' ? 'read later' : doc.status}
                         </span>
                       </span>
-                      {/* Move to shelf — also the touch fallback for drag & drop */}
+                      {/* Move to shelf, also the touch fallback for drag & drop */}
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button
@@ -659,7 +659,7 @@ export function LibraryView() {
                             <FaLayerGroup className="h-3.5 w-3.5" />
                           </Button>
                         </DropdownMenuTrigger>
-                        {/* stopPropagation: portal events bubble through the React tree — a menu
+                        {/* stopPropagation: portal events bubble through the React tree, a menu
                             click would otherwise re-trigger the wrapping card's onClick/onKeyDown */}
                         <DropdownMenuContent
                           align="end"
@@ -872,7 +872,7 @@ export function LibraryView() {
         }}
       />
 
-      {/* Note viewer — notes used to be unopenable (cards had no click target,
+      {/* Note viewer, notes used to be unopenable (cards had no click target,
           content truncated at five lines). Click a card to read the full note;
           Edit swaps the dialog into an editor and PATCHes the change. */}
       <Dialog open={!!viewNote} onOpenChange={(v) => { if (!v) { setViewNote(null); setEditingNote(false) } }}>
@@ -881,7 +881,7 @@ export function LibraryView() {
             <>
               <DialogHeader>
                 <DialogTitle>Edit note</DialogTitle>
-                <DialogDescription>Change the title or the text — saving replaces what's stored.</DialogDescription>
+                <DialogDescription>Change the title or the text, saving replaces what's stored.</DialogDescription>
               </DialogHeader>
               <Input
                 value={noteEditTitle}
@@ -1020,17 +1020,17 @@ export function LibraryView() {
             <DialogTitle>{shelfDialog?.mode === 'rename' ? 'Rename shelf' : 'New shelf'}</DialogTitle>
             <DialogDescription>
               {shelfDialog?.mode === 'rename'
-                ? 'The books stay right where they are — only the name changes.'
+                ? 'The books stay right where they are, only the name changes.'
                 : shelfDialog?.assignDoc
                   ? `Create a shelf and put “${shelfDialog.assignDoc.title}” on it.`
-                  : 'Shelves group related books — a thesis, a course, a research thread.'}
+                  : 'Shelves group related books, a thesis, a course, a research thread.'}
             </DialogDescription>
           </DialogHeader>
           <Input
             value={shelfNameDraft}
             onChange={(e) => setShelfNameDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') submitShelfDialog() }}
-            placeholder="Shelf name — e.g. Thesis reading"
+            placeholder="Shelf name, e.g. Thesis reading"
             aria-label="Shelf name"
             autoFocus
             maxLength={60}
@@ -1044,13 +1044,13 @@ export function LibraryView() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete shelf — books always survive (they become unshelved) */}
+      {/* Delete shelf, books always survive (they become unshelved) */}
       <AlertDialog open={!!confirmShelfDelete} onOpenChange={(v) => !v && setConfirmShelfDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete shelf “{confirmShelfDelete?.name}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              The {confirmShelfDelete?._count?.documents ?? 0} book{confirmShelfDelete?._count?.documents === 1 ? '' : 's'} on this shelf stay in your library — they just become unshelved. This can’t be undone.
+              The {confirmShelfDelete?._count?.documents ?? 0} book{confirmShelfDelete?._count?.documents === 1 ? '' : 's'} on this shelf stay in your library, they just become unshelved. This can’t be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1093,7 +1093,7 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
   const [newShelfName, setNewShelfName] = useState('')
   const { toast } = useToast()
 
-  // Fresh start every time the dialog opens — no shelf choice leaks between imports.
+  // Fresh start every time the dialog opens, no shelf choice leaks between imports.
   useEffect(() => {
     if (open) {
       setShelfChoice('none')
@@ -1110,10 +1110,10 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
   //            serverless function and its 4.5 MB request cap), with our own
   //            /api/documents/blob/relay as the fallback.
   // > 4.2 MB → staged chunks (/api/documents/blob/staged/*): the file is cut
-  //            into ≤4 MB pieces that each pass through a function — the only
+  //            into ≤4 MB pieces that each pass through a function, the only
   //            route that always reaches Blob, since some networks/WAFs block
   //            the vercel.com/api/blob gateway the @vercel/blob client PUTs
-  //            to — and the pieces are assembled server-side with a multipart
+  //            to, and the pieces are assembled server-side with a multipart
   //            upload, which has no size limit. Large books go here FIRST:
   //            a failed multi-MB gateway PUT is a slow way to discover that
   //            the network blocks it.
@@ -1154,7 +1154,7 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
           })
           uploadedUrl = blob.url
         } catch (directErr) {
-          console.warn('Direct-to-Blob upload failed — trying the server relay fallback', directErr)
+          console.warn('Direct-to-Blob upload failed, trying the server relay fallback', directErr)
           uploadedUrl = await relayUpload(file)
         }
       } else {
@@ -1184,7 +1184,7 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
           reject(new Error(data.error || `Upload failed (${xhr.status})`))
         }
       }
-      xhr.onerror = () => reject(new Error('Upload failed — check your connection and try again'))
+      xhr.onerror = () => reject(new Error('Upload failed, check your connection and try again'))
       xhr.onabort = () => reject(new Error('Upload cancelled'))
       xhr.send(file)
     })
@@ -1220,7 +1220,7 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
   }
 
   // Cloudflare R2 path: ask for a presigned PUT, then send the WHOLE file in
-  // one request from the browser to R2 — real progress events, no size cap
+  // one request from the browser to R2, real progress events, no size cap
   // beyond the 200 MB limit, and no Vercel infrastructure in the data path.
   async function r2Upload(f: File): Promise<string> {
     const beginRes = await fetch('/api/documents/upload-url', {
@@ -1243,9 +1243,9 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
       xhr.upload.onload = () => setUploadPct(100)
       xhr.onload = () => {
         if (xhr.status >= 200 && xhr.status < 300) resolve()
-        else reject(new Error(`Upload failed (${xhr.status}) — please try again`))
+        else reject(new Error(`Upload failed (${xhr.status}), please try again`))
       }
-      xhr.onerror = () => reject(new Error('Upload failed — check your connection and try again'))
+      xhr.onerror = () => reject(new Error('Upload failed, check your connection and try again'))
       xhr.onabort = () => reject(new Error('Upload cancelled'))
       xhr.send(f)
     })
@@ -1253,7 +1253,7 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
   }
 
   // Small-file fallback: the whole file as one raw body through our own
-  // function — possible only because ≤4.2 MB fits under Vercel's 4.5 MB
+  // function, possible only because ≤4.2 MB fits under Vercel's 4.5 MB
   // request cap. XHR instead of fetch for real upload progress events.
   function relayUpload(f: File): Promise<string> {
     return new Promise<string>((resolve, reject) => {
@@ -1269,7 +1269,7 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
         if (xhr.status >= 200 && xhr.status < 300 && data.url) resolve(data.url)
         else reject(new Error(data.error || `Backup upload failed (${xhr.status})`))
       }
-      xhr.onerror = () => reject(new Error('Backup upload failed — check your connection and try again'))
+      xhr.onerror = () => reject(new Error('Backup upload failed, check your connection and try again'))
       xhr.onabort = () => reject(new Error('Upload cancelled'))
       xhr.send(f)
     })
@@ -1363,7 +1363,7 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
   }
 
   // File the freshly created book onto the chosen shelf. The PATCH route
-  // validates ownership, and a failed move never undoes a successful import —
+  // validates ownership, and a failed move never undoes a successful import
   // the book just stays in the common space.
   async function assignToShelf(docId: string): Promise<string | null> {
     if (shelfChoice === 'none') return null
@@ -1373,13 +1373,13 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
       await api.patch(`/api/documents/${docId}`, { shelfId: shelf.id })
       return shelf.name
     } catch {
-      toast({ title: 'Shelf move failed', description: `The book was imported but couldn't be put on “${shelf.name}” — move it from its card.`, variant: 'destructive' })
+      toast({ title: 'Shelf move failed', description: `The book was imported but couldn't be put on “${shelf.name}”, move it from its card.`, variant: 'destructive' })
       return null
     }
   }
 
   async function submit() {
-    // inline validation — flag the field itself instead of a vanishing toast
+    // inline validation, flag the field itself instead of a vanishing toast
     const errs: { url?: string; title?: string; content?: string } = {}
     if (mode === 'url' && !url.trim()) errs.url = 'Paste a link first'
     if (mode === 'paste') {
@@ -1396,11 +1396,11 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
         shelfName = r.document ? await assignToShelf(r.document.id) : null
         const detail = r.warning
           ? r.warning
-          : `${r.pages} pages — opens with its original layout in the viewer${r.chars ? ` · ${Math.round(r.chars / 1000)}k characters extracted for highlights & AI` : ''}.`
+          : `${r.pages} pages, opens with its original layout in the viewer${r.chars ? ` · ${Math.round(r.chars / 1000)}k characters extracted for highlights & AI` : ''}.`
         toast({ title: 'PDF imported', description: shelfName ? `${detail} Put on the “${shelfName}” shelf.` : detail })
       } else if (mode === 'url') {
         const d = await api.post<{ document: { id: string }; extractPending?: boolean }>('/api/documents', { title: url, source: url.trim(), autoExtract: true, status: 'queued', type: 'url' })
-        // Large PDFs from URLs are stored unparsed — kick the background
+        // Large PDFs from URLs are stored unparsed, kick the background
         // extractor exactly like the file-upload path does.
         if (d.extractPending && d.document?.id) {
           const docId = d.document.id
@@ -1433,7 +1433,7 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Import to library</DialogTitle>
-          <DialogDescription>Bring in anything — PDFs, articles, raw text or books.</DialogDescription>
+          <DialogDescription>Bring in anything, PDFs, articles, raw text or books.</DialogDescription>
         </DialogHeader>
         <Tabs value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
           <TabsList className="grid w-full grid-cols-3">
@@ -1463,12 +1463,12 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
                 {file ? (
                   <>
                     <span className="text-sm font-medium">{file.name}</span>
-                    <span className="text-xs text-muted-foreground">{(file.size / 1024 / 1024).toFixed(1)} MB — click to change</span>
+                    <span className="text-xs text-muted-foreground">{(file.size / 1024 / 1024).toFixed(1)} MB, click to change</span>
                   </>
                 ) : (
                   <>
                     <span className="text-sm font-medium">Drop a PDF here or click to browse</span>
-                    <span className="text-xs text-muted-foreground">Up to 200 MB — scanned PDFs without text still open in the viewer</span>
+                    <span className="text-xs text-muted-foreground">Up to 200 MB, scanned PDFs without text still open in the viewer</span>
                   </>
                 )}
                 <input
@@ -1514,7 +1514,7 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
               <Textarea
                 value={content}
                 onChange={(e) => { setContent(e.target.value); if (importErrors.content) setImportErrors((p) => ({ ...p, content: undefined })) }}
-                placeholder="Paste the full text here — the AI will use it to answer questions."
+                placeholder="Paste the full text here, the AI will use it to answer questions."
                 className="min-h-[140px]"
                 aria-label="Content"
                 aria-invalid={!!importErrors.content}
@@ -1539,7 +1539,7 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
                 value={newShelfName}
                 onChange={(e) => setNewShelfName(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); createShelfInline() } }}
-                placeholder="New shelf name — e.g. Thesis reading"
+                placeholder="New shelf name, e.g. Thesis reading"
                 aria-label="New shelf name"
                 autoFocus
                 maxLength={60}
@@ -1585,7 +1585,7 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
             <p className="text-xs text-muted-foreground">
               {uploadPct < 100
                 ? <>Uploading… {uploadPct}% <span className="opacity-60">(large files stream straight to disk)</span></>
-                : 'Upload complete — extracting text for highlights & AI…'}
+                : 'Upload complete, extracting text for highlights & AI…'}
             </p>
           </div>
         )}

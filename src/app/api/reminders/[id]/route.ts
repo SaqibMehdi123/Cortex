@@ -7,7 +7,7 @@ function isTableMissing(e: unknown): boolean {
   return (e as { code?: string })?.code === 'P2021'
 }
 
-// PATCH /api/reminders/[id] — edit the anchor day, cadence, duration, title,
+// PATCH /api/reminders/[id], edit the anchor day, cadence, duration, title,
 // or mark the CURRENT occurrence done (done: true → lastDoneAt = now, which
 // hides only the occurrence it belongs to; done: false → cleared).
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -40,7 +40,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ reminder })
   } catch (e) {
     if (isTableMissing(e)) {
-      return NextResponse.json({ error: 'Reminders storage is not ready yet — try again in a minute' }, { status: 503 })
+      return NextResponse.json({ error: 'Reminders storage is not ready yet, try again in a minute' }, { status: 503 })
     }
     console.error('PATCH /api/reminders/[id] error', e)
     return NextResponse.json({ error: 'Failed to update reminder' }, { status: 500 })
@@ -61,7 +61,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ ok: true })
   } catch (e) {
     if (isTableMissing(e)) {
-      return NextResponse.json({ error: 'Reminders storage is not ready yet — try again in a minute' }, { status: 503 })
+      return NextResponse.json({ error: 'Reminders storage is not ready yet, try again in a minute' }, { status: 503 })
     }
     console.error('DELETE /api/reminders/[id] error', e)
     return NextResponse.json({ error: 'Failed to delete reminder' }, { status: 500 })

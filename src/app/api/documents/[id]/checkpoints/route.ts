@@ -8,7 +8,7 @@ import { docRetention, firstDue } from '@/lib/checkpoints'
 // Long AI generations must not hit the default serverless timeout (Vercel Hobby caps at 60 s).
 export const maxDuration = 60
 
-// GET /api/documents/[id]/checkpoints — the document's memory checkpoints
+// GET /api/documents/[id]/checkpoints, the document's memory checkpoints
 // plus its computed retention health. Degrades to an empty list when the
 // table has not been pushed yet (first deploy ordering).
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -30,7 +30,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
         orderBy: { order: 'asc' },
       })
     } catch {
-      // table not pushed yet — empty until the next deploy heals it
+      // table not pushed yet, empty until the next deploy heals it
     }
 
     const retention = docRetention(rows.map((r) => r.dueAt))
@@ -47,7 +47,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   }
 }
 
-// POST /api/documents/[id]/checkpoints — distill the document into 3-5 memory
+// POST /api/documents/[id]/checkpoints, distill the document into 3-5 memory
 // checkpoints with one recall question each (the Retention Engine). Source
 // material, in order of reliability: the user's own highlights (already
 // hand-picked), otherwise the extracted text. Regenerating replaces the old
@@ -70,7 +70,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     const content = document.content?.slice(0, 14000) ?? ''
     if (!content && highlights.length === 0) {
       return NextResponse.json(
-        { error: 'Nothing to distill yet — this document has no extracted text and no highlights. Read a page or highlight a passage first.' },
+        { error: 'Nothing to distill yet, this document has no extracted text and no highlights. Read a page or highlight a passage first.' },
         { status: 422 }
       )
     }
@@ -97,7 +97,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
         {
           role: 'system',
           content:
-            'You power a memory system: you distill reading material into "checkpoints" — the few passages that carry the argument, each with one recall question. ' +
+            'You power a memory system: you distill reading material into "checkpoints", the few passages that carry the argument, each with one recall question. ' +
             'Return ONLY valid JSON: {"checkpoints": [{"passage": string, "question": string, "answer": string}]} with 3 to 5 items. ' +
             'Rules: passage = the key sentence, condensed to at most 280 characters, close to the author\'s wording; ' +
             'question = tests recall of the IDEA (why/what/how), never trivia like names or numbers unless they are the point; ' +

@@ -19,7 +19,7 @@ model Document {
   source         String?
   notes          String?
   content        String?
-  filePath       String? // original PDF — a Vercel Blob URL (serverless) or a uploads/<id>.pdf disk name (VPS/dev) — rendered in the embedded viewer
+  filePath       String? // original PDF, a Vercel Blob URL (serverless) or a uploads/<id>.pdf disk name (VPS/dev), rendered in the embedded viewer
   fileName       String?
   fileSize       Int?
   pageCount      Int?
@@ -29,7 +29,7 @@ model Document {
   tags           String? // comma separated
   summary        String?
   takeaways      String? // JSON array of strings
-  shelfId        String? // shelf this book sits on — null = loose in the library
+  shelfId        String? // shelf this book sits on, null = loose in the library
   shelf          Shelf?           @relation(fields: [shelfId], references: [id], onDelete: SetNull)
   lastReadAt     DateTime?
   checkpointsGeneratedAt DateTime? // when the Retention Engine last distilled memory checkpoints
@@ -44,7 +44,7 @@ model Document {
   @@index([shelfId])
 }
 
-// A named shelf in the Library — books (Documents) are placed on exactly one
+// A named shelf in the Library, books (Documents) are placed on exactly one
 // shelf at a time. Deleting a shelf leaves its books unshelved (SetNull).
 model Shelf {
   id        String     @id @default(cuid())
@@ -193,9 +193,9 @@ model Reminder {
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   title      String
   recurrence String    @default("once") // once | daily | weekly | monthly | yearly
-  startDate  DateTime // anchor day — UTC midnight of the picked calendar day
+  startDate  DateTime // anchor day, UTC midnight of the picked calendar day
   showDays   Int       @default(1) // each occurrence stays visible for N consecutive days
-  lastDoneAt DateTime? // completion marker — hides the current occurrence only (recurring-safe)
+  lastDoneAt DateTime? // completion marker, hides the current occurrence only (recurring-safe)
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
@@ -299,13 +299,13 @@ model JobListing {
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   company     String
   role        String
-  roleFamily  String?   // research | engineering | data | product | design | gtm | ops | other — role-group filter for Discover
+  roleFamily  String?   // research | engineering | data | product | design | gtm | ops | other, role-group filter for Discover
   type        String    @default("job") // job | internship | research
   location    String?
   source      String
   url         String
   externalId  String?
-  logoUrl     String?   // company logo image (LinkedIn CDN, NSTP portal) — may be absent; UI falls back to favicons
+  logoUrl     String?   // company logo image (LinkedIn CDN, NSTP portal), may be absent; UI falls back to favicons
   publishedAt DateTime?
   saved       Boolean   @default(false)
   fetchedAt   DateTime  @default(now())
@@ -315,7 +315,7 @@ model JobListing {
   descriptionFetchedAt DateTime?
   matchScore           Int?      // 0-100, null = never scored
   matchWhy             String?   // ≤2-line human reason from the scorer
-  matchGaps            String?   // JSON string[] — what the candidate is missing
+  matchGaps            String?   // JSON string[], what the candidate is missing
   matchRunAt           DateTime?
   drafts               ApplicationDraft[]
 
@@ -337,7 +337,7 @@ model Scholarship {
   provider  String // feed/site the opportunity came from
   url       String
   level     String    @default("other") // masters | phd | other
-  kind      String    @default("scholarship") // scholarship | exchange — exchange covers fully-funded exchange programs, summits, conferences & youth programs
+  kind      String    @default("scholarship") // scholarship | exchange, exchange covers fully-funded exchange programs, summits, conferences & youth programs
   country   String? // best-effort host-country extraction from the title
   funding   String? // "Fully funded" | "Funded" | "… stipend"
   summary   String? // RSS content snippet
@@ -359,7 +359,7 @@ model MindMap {
   goalId      String?
   goal        Goal?    @relation(fields: [goalId], references: [id], onDelete: SetNull)
   nodes       String   @default("[]") // JSON [{id,label,x,y,parentId,color,linkType?,linkId?,linkUrl?}]
-  sourceDocId String? // document this map was AI-generated from — one map per document (dedup)
+  sourceDocId String? // document this map was AI-generated from, one map per document (dedup)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -368,7 +368,7 @@ model MindMap {
 
 // ─── Apply Agent ───────────────────────────────────────────────
 // One structured candidate profile per user, parsed from their CV and
-// corrected/extended by hand. Every agent answer is grounded here — never in
+// corrected/extended by hand. Every agent answer is grounded here, never in
 // the model's imagination. prefs drives shortlist hard filters; answers holds
 // reusable screening answers ("remember for next time").
 model CandidateProfile {
@@ -387,7 +387,7 @@ model CandidateProfile {
   salaryTarget String?
   prefs        Json? // {roleFamilies[],locations[],remote,types[],keywords[]}
   answers      Json? // [{question,answer}] reusable screening answers
-  resumeId     String? // default CV — plain ref (no FK) so Resume deletion never cascades into the profile
+  resumeId     String? // default CV, plain ref (no FK) so Resume deletion never cascades into the profile
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
@@ -475,11 +475,11 @@ model ReviewLog {
 // ─── Retention engine: document-level memory checkpoints ───────────────
 //
 // Flashcards schedule FACTS; checkpoints schedule DOCUMENTS. After a
-// document is read, the AI distills 3-5 checkpoints — the passages that
+// document is read, the AI distills 3-5 checkpoints, the passages that
 // carry the argument, each with one recall question. Each checkpoint keeps
 // its own SM-2 state (src/lib/sm2.ts); the document's memory health is the
 // worst state of its checkpoints (see src/lib/checkpoints.ts). The library
-// then resurfaces material right before it would be forgotten — a
+// then resurfaces material right before it would be forgotten, a
 // 90-second refresh instead of a full re-read.
 model DocumentCheckpoint {
   id             String   @id @default(cuid())
@@ -521,7 +521,7 @@ model ReadingSession {
 
 // One row per open of a news story / paper / scholarship / listing from the
 // News & Papers and Career surfaces. Powers the weekly reading ring ("N this
-// week") without retrofitting readAt timestamps onto existing tables — the
+// week") without retrofitting readAt timestamps onto existing tables, the
 // read/saved booleans can't answer "what did the user engage with this week?".
 model ContentOpen {
   id        String   @id @default(cuid())
@@ -555,21 +555,21 @@ model User {
   name          String
   passwordHash  String // pbkdf2$iterations$salt$hash (Web Crypto, no native deps)
   emailVerified Boolean  @default(false) // new signups verify via a 6-digit email code
-  // Session revocation lever — embedded in session tokens and checked on
+  // Session revocation lever, embedded in session tokens and checked on
   // every getSessionUser(); bumping it kills all outstanding cookies (done on
   // password reset so a stolen session cannot outlive the credential swap).
   tokenVersion  Int      @default(0)
-  lastNewsFetchAt DateTime? // last successful RSS pull — drives auto-refresh (empty/stale > 3h triggers a background fetch)
+  lastNewsFetchAt DateTime? // last successful RSS pull, drives auto-refresh (empty/stale > 3h triggers a background fetch)
   lastPapersFetchAt DateTime? // same hybrid auto-sync contract, for the papers feed
   lastJobsFetchAt DateTime? // same hybrid auto-sync contract, for the jobs discover board
   lastScholarshipsFetchAt DateTime? // same hybrid auto-sync contract, for masters/PhD scholarships
-  lastNewsViewAt DateTime? // last open of the News & Papers view — powers the sidebar "new since your last visit" badge
-  lastCareerViewAt DateTime? // last open of the Career view — same badge contract
+  lastNewsViewAt DateTime? // last open of the News & Papers view, powers the sidebar "new since your last visit" badge
+  lastCareerViewAt DateTime? // last open of the Career view, same badge contract
   // ── Billing (skeleton) ──
-  plan          String   @default("free") // free | pro — source of truth for entitlements
+  plan          String   @default("free") // free | pro, source of truth for entitlements
   planExpiresAt DateTime? // when Pro access ends; null on free. Non-null + future = active Pro
-  billingProvider String? // polar | lemonsqueezy | safepay — who last processed a payment
-  providerCustomerId String? // Polar/LS customer id / Safepay payer reference — links webhooks back to the account
+  billingProvider String? // polar | lemonsqueezy | safepay, who last processed a payment
+  providerCustomerId String? // Polar/LS customer id / Safepay payer reference, links webhooks back to the account
   createdAt     DateTime @default(now())
 
   documents         Document[]
@@ -605,7 +605,7 @@ model User {
 }
 
 // 6-digit verification codes (email verification & password reset).
-// Only a salted/peppered SHA-256 hash of the code is stored — never the code.
+// Only a salted/peppered SHA-256 hash of the code is stored, never the code.
 model VerificationCode {
   id        String    @id @default(cuid())
   userId    String
@@ -625,7 +625,7 @@ model VerificationCode {
 // One row per counted attempt for the security-critical endpoints (login,
 // verify-email, reset-password, resend-code, forgot-password, register, and
 // the public ops probes). The in-memory limiter in src/lib/rate-limit.ts is
-// per serverless instance — on Vercel, traffic spread over N warm functions
+// per serverless instance, on Vercel, traffic spread over N warm functions
 // multiplies every ceiling by N, which a distributed password-spray defeats
 // outright (verified in the 2026-10 security audit: 12 rapid login attempts
 // hit 12 different instances and the 429 never fired). This table is the
@@ -633,7 +633,7 @@ model VerificationCode {
 // opportunistically by the limiter itself; there is no cron.
 model RateHit {
   id     BigInt   @id @default(autoincrement())
-  bucket String // "login:<ip>:<email>" — same key format as the memory limiter
+  bucket String // "login:<ip>:<email>", same key format as the memory limiter
   hitAt  DateTime @default(now())
 
   @@index([bucket, hitAt])
@@ -646,11 +646,11 @@ model Setting {
   id          String   @id @default(cuid())
   userId      String   @unique
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String   @default("") // display name; empty = fall back to the account name. (Was @default("there") — the greeting fallback leaked into every new user's data.)
+  name        String   @default("") // display name; empty = fall back to the account name. (Was @default("there"), the greeting fallback leaked into every new user's data.)
   theme       String   @default("system") // light | dark | system
-  digestTime  String   @default("09:00") // legacy, unused — the briefing sends daily at a fixed 03:00 UTC (08:00 PKT); column kept to avoid a destructive migration
-  lastDigestSentAt DateTime? // when the user last actually received the briefing — idempotency marker so repeated hits on the same local calendar day can never double-email an account
-  tzOffset    Int? // browser Date#getTimezoneOffset() minutes (negative east of UTC) — learned from dashboard visits, lets the morning cron build day windows on the USER's calendar
+  digestTime  String   @default("09:00") // legacy, unused, the briefing sends daily at a fixed 03:00 UTC (08:00 PKT); column kept to avoid a destructive migration
+  lastDigestSentAt DateTime? // when the user last actually received the briefing, idempotency marker so repeated hits on the same local calendar day can never double-email an account
+  tzOffset    Int? // browser Date#getTimezoneOffset() minutes (negative east of UTC), learned from dashboard visits, lets the morning cron build day windows on the USER's calendar
   googleAuth  String? // JSON {access_token, refresh_token, expiry_date, scope}
   googleEmail String?
   updatedAt   DateTime @updatedAt
@@ -659,7 +659,7 @@ model Setting {
 // ─── Billing (skeleton) ────────────────────────────────────────────────
 
 // One row per payment event we accepted from a provider webhook. provider+
-// providerInvoiceId is the idempotency key — providers retry webhooks.
+// providerInvoiceId is the idempotency key, providers retry webhooks.
 model Payment {
   id                String   @id @default(cuid())
   userId            String
@@ -678,7 +678,7 @@ model Payment {
 
 // Free-plan usage counters for metered AI features. One row per
 // (user, window-start, feature); `count` increments per use. Nothing here is
-// user-facing content — pure enforcement data, kept so limits survive
+// user-facing content, pure enforcement data, kept so limits survive
 // parallel requests and server restarts.
 model DailyUsage {
   id        String   @id @default(cuid())

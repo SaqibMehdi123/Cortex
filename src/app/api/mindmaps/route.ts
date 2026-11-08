@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// GET /api/mindmaps — the signed-in user's maps with parsed nodes
+// GET /api/mindmaps, the signed-in user's maps with parsed nodes
 export async function GET() {
   try {
     const user = await getSessionUser()
@@ -22,7 +22,7 @@ export async function GET() {
   }
 }
 
-// POST /api/mindmaps — create map
+// POST /api/mindmaps, create map
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()

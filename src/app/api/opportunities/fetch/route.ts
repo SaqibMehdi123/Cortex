@@ -5,23 +5,23 @@ import { beginSync, stampSync, abortSync } from '@/lib/sync-guard'
 import { classifyRoleFamily } from '@/lib/job-families'
 import { isSafeExternalUrl } from '@/lib/safe-url'
 
-// POST /api/opportunities/fetch — pull jobs, internships and research positions
+// POST /api/opportunities/fetch, pull jobs, internships and research positions
 // from authentic, keyless public sources:
 //   - Greenhouse boards (official ATS API): Anthropic, Together AI, Scale AI,
-//     Databricks, Figure AI, Imbue — plus Pakistan-linked employers Careem
+//     Databricks, Figure AI, Imbue, plus Pakistan-linked employers Careem
 //     (Karachi/Lahore roles), Motive (Islamabad/Lahore/Karachi hubs) and Raft
 //     (Pakistani-founded)
-//   - Lever boards (official ATS API): Mistral AI — plus Educative (Lahore)
+//   - Lever boards (official ATS API): Mistral AI, plus Educative (Lahore)
 //   - Workable widget API: Devsinc (Lahore HQ, ~34 live roles)
 //   - JazzHR public boards: VentureDive (Karachi/Lahore) and 10Pearls
 //     (Karachi/Lahore/Islamabad + international)
 //   - Zoho Recruit public careers API: Techlogix (Lahore/Karachi/Islamabad)
 //   - WordPress REST job post types: Folio3 (Karachi/Lahore) and PureLogics
-//     (Lahore) — their careers run on WP with a public jobs post type
-//   - NETSOL Technologies (Lahore) — dedicated careers site openings archive
-//   - NSTP (National Science & Technology Park at NUST, Islamabad) — the
+//     (Lahore), their careers run on WP with a public jobs post type
+//   - NETSOL Technologies (Lahore), dedicated careers site openings archive
+//   - NSTP (National Science & Technology Park at NUST, Islamabad), the
 //     park's own public jobs API serving its resident companies & startups
-//   - LinkedIn Pakistan — the public guest jobs endpoint (jobs + internships,
+//   - LinkedIn Pakistan, the public guest jobs endpoint (jobs + internships,
 //     real companies, permanent company-logo URLs), including rotating
 //     per-company searches (Systems Limited, CureMD, Arbisoft, Tkxel, Daraz,
 //     Contour Software, CodeNinja, Inbox, Nextbridge, …) that are filtered by
@@ -32,7 +32,7 @@ import { isSafeExternalUrl } from '@/lib/safe-url'
 // every user keeps their own discover feed + saved state.
 // (Rozee.pk / Bayt / Mustakbil / nstp.pk HTML pages / Confiz / Bykea were
 // tested and block datacenter IPs via Cloudflare; Afiniti, i2c and Nisum run
-// JS-only or auth-gated ATS frontends — not usable server-side. The boards
+// JS-only or auth-gated ATS frontends, not usable server-side. The boards
 // above are the verified, reliable channels.)
 
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) Cortex/1.0'
@@ -60,7 +60,7 @@ const GREENHOUSE_BOARDS: Array<{ board: string; company: string }> = [
   { board: 'databricks', company: 'Databricks' },
   { board: 'figureai', company: 'Figure AI' },
   { board: 'imbue', company: 'Imbue' },
-  // Pakistan-linked employers — verified live ATS boards (curl-tested 2026-09)
+  // Pakistan-linked employers, verified live ATS boards (curl-tested 2026-09)
   { board: 'careem', company: 'Careem' },
   { board: 'motive', company: 'Motive' },
   { board: 'raft', company: 'Raft' },
@@ -164,7 +164,7 @@ async function fetchLever(board: string, company: string): Promise<Listing[]> {
   }))
 }
 
-// Workable public widget API — account-level board JSON, no key. Verified
+// Workable public widget API, account-level board JSON, no key. Verified
 // live 2026-09: devsinc-17 serves ~34 jobs with Pakistan city/country.
 async function fetchWorkable(account: string, company: string): Promise<Listing[]> {
   const data = (await fetchJSON(`https://apply.workable.com/api/v1/widget/accounts/${account}?details=true`)) as {
@@ -193,7 +193,7 @@ async function fetchWorkable(account: string, company: string): Promise<Listing[
   }))
 }
 
-// JazzHR (resumator) public board — the /apply/ page lists every opening as
+// JazzHR (resumator) public board, the /apply/ page lists every opening as
 // a title anchor followed by a location cell; slice each card from its
 // anchor to the next one. Verified live 2026-09 (venturedive, 10pearls).
 async function fetchJazzHR(board: string, company: string): Promise<Listing[]> {
@@ -239,7 +239,7 @@ async function fetchJazzHR(board: string, company: string): Promise<Listing[]> {
   return out.slice(0, PER_SOURCE_CAP)
 }
 
-// Zoho Recruit public careers API — keyless JSON of published openings.
+// Zoho Recruit public careers API, keyless JSON of published openings.
 // Verified live 2026-09: techlogix.zohorecruit.com returns names, cities
 // and self URLs for its Lahore/Karachi/Islamabad roles.
 async function fetchZohoRecruit(host: string, company: string): Promise<Listing[]> {
@@ -271,7 +271,7 @@ async function fetchZohoRecruit(host: string, company: string): Promise<Listing[
   })
 }
 
-// WordPress REST job post types — several Pakistani companies run careers
+// WordPress REST job post types, several Pakistani companies run careers
 // on WordPress with a public jobs post type; wp-json serves them keyless.
 async function fetchWpJobs(site: string, postType: string, company: string, pages = 1): Promise<Listing[]> {
   const out: Listing[] = []
@@ -281,7 +281,7 @@ async function fetchWpJobs(site: string, postType: string, company: string, page
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: 'no-store',
     })
-    if (!res.ok) break // out-of-range page or protected REST — keep what we have
+    if (!res.ok) break // out-of-range page or protected REST, keep what we have
     const rows = (await res.json()) as Array<{ id: number; link?: string; title?: { rendered?: string }; date_gmt?: string }>
     for (const r of rows) {
       const role = decodeEntities(r.title?.rendered ?? '').trim()
@@ -304,7 +304,7 @@ async function fetchWpJobs(site: string, postType: string, company: string, page
   return out.slice(0, PER_SOURCE_CAP)
 }
 
-// NETSOL Technologies (Lahore) — dedicated WordPress careers site; the
+// NETSOL Technologies (Lahore), dedicated WordPress careers site; the
 // openings archive lists every current opening with its title in the
 // anchor text (plus a duplicate "View Job" anchor to skip).
 async function fetchNetsol(): Promise<Listing[]> {
@@ -396,14 +396,14 @@ async function fetchRemotive(): Promise<Listing[]> {
   return out
 }
 
-// NSTP (National Science & Technology Park at NUST, Islamabad) — the park's
+// NSTP (National Science & Technology Park at NUST, Islamabad), the park's
 // own public JSON API serving jobs from its resident companies & startups
 // (HATO Pakistan, ApnaFarm, Victreat, Rapidev, Telerelation, United
 // Refrigeration, Skylift, ...). Verified keyless, 2026-09. The park's HTML
 // pages sit behind a Cloudflare challenge but /api/common/jobs does not.
 // Detail view is a modal on nstp.pk/jobs, so each listing anchors its job id
 // to keep URLs (and dedupe) unique. Company logos come tokenized from the
-// park portal and can expire — the Discover card falls back to favicons then.
+// park portal and can expire, the Discover card falls back to favicons then.
 async function fetchNSTP(): Promise<Listing[]> {
   const data = (await fetchJSON('https://nstp.pk/api/common/jobs?page=1&limit=100')) as {
     jobs?: Array<{
@@ -419,8 +419,8 @@ async function fetchNSTP(): Promise<Listing[]> {
     company: j.company?.name?.trim() || 'NSTP resident company',
     role: j.title.trim(),
     roleFamily: classifyRoleFamily(j.title),
-    // employment_type is authoritative but not always filled correctly —
-    // "Data Engineer Intern" ships as "Full-time" — so the title counts too
+    // employment_type is authoritative but not always filled correctly
+    // "Data Engineer Intern" ships as "Full-time", so the title counts too
     type: `${j.employment_type ?? ''} ${j.title}`.toLowerCase().includes('intern') ? 'internship' : 'job',
     location: j.location?.trim() || 'NSTP, NUST H-12, Islamabad',
     source: 'NSTP (NUST park)',
@@ -431,13 +431,13 @@ async function fetchNSTP(): Promise<Listing[]> {
   }))
 }
 
-// LinkedIn — public "guest" jobs endpoint: the server-rendered search
+// LinkedIn, public "guest" jobs endpoint: the server-rendered search
 // fragment the website itself loads without login. Verified live 2026-09
 // from a datacenter IP. Returns ~10 cards per page; three gentle sequential
 // queries cover software jobs + internships across Pakistan. Cards carry
 // permanent licdn company-logo URLs, stored so Discover cards show real
 // logos like the news/papers tabs. If LinkedIn throttles the IP, the source
-// simply reports failed for that run — same graceful handling as any feed.
+// simply reports failed for that run, same graceful handling as any feed.
 const LINKEDIN_QUERIES = [
   { keywords: 'software engineer', start: 0 },
   { keywords: 'software engineer', start: 10 },
@@ -466,7 +466,7 @@ const LINKEDIN_COMPANY_QUERIES: Array<{ keywords: string; match: RegExp; company
   { keywords: 'VentureDive', match: /venturedive/i, company: 'VentureDive' },
 ]
 // The guest endpoint throttles hammering clients, so each sync runs a
-// rotating window of 7 company searches (3h rotation) — a day of refreshes
+// rotating window of 7 company searches (3h rotation), a day of refreshes
 // covers all of them without firing every query in one run.
 const LINKEDIN_COMPANY_PER_RUN = 7
 
@@ -512,7 +512,7 @@ function parseLinkedInCards(html: string): Listing[] {
     const company = tagText(card.match(/base-search-card__subtitle">([\s\S]*?)<\/h4>/)?.[1] ?? '') || 'LinkedIn company'
     const location = tagText(card.match(/job-search-card__location">([\s\S]*?)<\/span>/)?.[1] ?? '') || null
     const dateRaw = card.match(/datetime="(\d{4}-\d{2}-\d{2})/)?.[1] ?? null
-    // ghost cards (no logo) use data-ghost-url — only real company logos match "company-logo"
+    // ghost cards (no logo) use data-ghost-url, only real company logos match "company-logo"
     const logo = card.match(/data-delayed-url="(https:\/\/media\.licdn\.com\/dms\/image\/[^"]*company-logo[^"]*)"/)?.[1] ?? null
     const url = decodeEntities(anchors[i][1].split('?')[0])
     out.push({
@@ -546,7 +546,7 @@ async function fetchLinkedInPakistan(): Promise<Listing[]> {
   for (const q of runs) {
     try {
       out.push(...(await fetchLinkedInQuery(q)))
-      // gentle pacing — the guest endpoint throttles hammering clients
+      // gentle pacing, the guest endpoint throttles hammering clients
       await new Promise((r) => setTimeout(r, 700))
     } catch (e) {
       console.error('opportunities/fetch LinkedIn query failed:', e instanceof Error ? e.message : e)
@@ -607,10 +607,10 @@ export async function POST(req: NextRequest) {
 
     let added = 0
     if (all.length > 0) {
-      // SQLite createMany has no skipDuplicates — dedupe here instead:
+      // SQLite createMany has no skipDuplicates, dedupe here instead:
       // first within the batch, then against this user's stored listings.
       // Ingest guard: posting/logo URLs come from third-party ATS APIs and
-      // feeds — only plain http(s) URLs are stored, so a hostile/compromised
+      // feeds, only plain http(s) URLs are stored, so a hostile/compromised
       // feed can never plant a javascript:/data: link that later renders in
       // Discover cards or agent drafts.
       const batch = new Map<string, Listing>()
@@ -652,7 +652,7 @@ export async function POST(req: NextRequest) {
     console.error('POST /api/opportunities/fetch error', e)
     return NextResponse.json({ error: 'Failed to fetch opportunities' }, { status: 500 })
   } finally {
-    // Error path never stamps — always make sure the lock is released.
+    // Error path never stamps, always make sure the lock is released.
     // (No-op if stampSync already released it.)
     if (userId) abortSync(userId, 'jobs')
   }

@@ -1,7 +1,7 @@
 // SSRF-hardened fetch for URLs the USER supplies (web-article extraction,
 // remote PDF imports, quick-capture). These are the only places in the code
-// where the server reaches out to a caller-chosen host, so every hop —
-// including redirects — must pass the same private-network checks.
+// where the server reaches out to a caller-chosen host, so every hop
+// including redirects, must pass the same private-network checks.
 //
 // What gets blocked:
 //   - non-http(s) schemes
@@ -13,16 +13,16 @@
 //   - public-looking hostnames that DNS-resolve to a private address
 //     (resolves ALL addresses the OS returns, not just the first)
 //   - redirect chains that try to hop to any of the above (followed manually
-//     so every hop is re-checked — redirect:'follow' would bypass this)
+//     so every hop is re-checked, redirect:'follow' would bypass this)
 //
-// Callers treat a thrown SafeFetchError like any network failure — every
+// Callers treat a thrown SafeFetchError like any network failure, every
 // existing call site already wraps these fetches in try/catch.
 
 import { lookup } from 'dns/promises'
 
 export class SafeFetchError extends Error {}
 
-// Private / reserved IPv4 ranges (base, mask) — metadata services included
+// Private / reserved IPv4 ranges (base, mask), metadata services included
 // via 169.254.0.0/16.
 const V4_BLOCKS: Array<[number, number]> = (
   [
@@ -69,7 +69,7 @@ function parseIpv4Literal(host: string): number | null {
   } else if (nums.length === 1) {
     value = nums[0] // 2130706433 form
   } else {
-    return null // a.b.c / a.b shorthand — ambiguous, reject
+    return null // a.b.c / a.b shorthand, ambiguous, reject
   }
   return value >>> 0
 }
@@ -105,7 +105,7 @@ function isPrivateHostname(hostname: string): boolean {
   if (host.includes(':')) return isPrivateIpv6(host)
   const v4 = parseIpv4Literal(host)
   if (v4 !== null) return isPrivateIpv4(v4) // covers 127.1 / 0x7f000001 style too
-  return false // ordinary public name — the DNS check below still guards it
+  return false // ordinary public name, the DNS check below still guards it
 }
 
 /** Resolve a public-looking hostname and make sure every address is public. */
@@ -123,12 +123,12 @@ async function resolvesToPublicHost(hostname: string): Promise<boolean> {
     }
     return true
   } catch {
-    return false // unresolvable — let the caller's fetch surface the error
+    return false // unresolvable, let the caller's fetch surface the error
   }
 }
 
 /**
- * Validate a URL against the same policy safeFetch enforces per hop — for
+ * Validate a URL against the same policy safeFetch enforces per hop, for
  * callers that need to check BEFORE doing anything with the URL (e.g.
  * persisting it as a custom feed source, or handing it to a fetcher that
  * does its own transport). Throws SafeFetchError with a generic message.

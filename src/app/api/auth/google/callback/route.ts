@@ -3,10 +3,10 @@ import { db } from '@/lib/db'
 import { getUserSetting, googleConfigured, googleRedirectUri, encryptGoogleTokens } from '@/lib/google'
 import { getSessionUser } from '@/lib/auth-server'
 
-// GET /api/auth/google/callback — exchange the authorization code for
+// GET /api/auth/google/callback, exchange the authorization code for
 // tokens, read the user's email, persist everything, then bounce to the app.
 //
-// Every return path clears the g_oauth_state binding cookie — a used nonce
+// Every return path clears the g_oauth_state binding cookie, a used nonce
 // must not stay in the jar (otherwise the same state value could be replayed
 // with a fresh code for up to 10 minutes).
 export async function GET(req: NextRequest) {
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   if (error) return redirectApp(`/app?google=denied:${encodeURIComponent(error)}`)
   if (!code) return redirectApp('/app?google=error:no_code')
 
-  // Full state binding (three checks — all must pass):
+  // Full state binding (three checks, all must pass):
   //   1. a session exists (the connect flow always starts signed-in),
   //   2. the state's user id equals the session user,
   //   3. the state's nonce equals the HttpOnly cookie set when the flow

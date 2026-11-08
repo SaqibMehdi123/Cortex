@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// POST /api/focus — log a completed pomodoro/focus session
+// POST /api/focus, log a completed pomodoro/focus session
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser()
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// GET /api/focus — the user's recent sessions
+// GET /api/focus, the user's recent sessions
 export async function GET() {
   try {
     const user = await getSessionUser()

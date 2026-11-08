@@ -26,11 +26,11 @@ import { fireConfetti } from '@/lib/confetti'
 const CATEGORIES = ['career', 'learning', 'health', 'personal', 'project']
 const COLORS = ['teal', 'emerald', 'amber', 'rose', 'violet', 'cyan']
 
-// Weekly pace target for the header ring — the same 5/week the News & Papers
+// Weekly pace target for the header ring, the same 5/week the News & Papers
 // reading ring uses, so both tabs speak one language about a good week.
 const STEP_TARGET = 5
 
-// Monday 00:00 UTC of the current week — the same window the reading ring
+// Monday 00:00 UTC of the current week, the same window the reading ring
 // counts in, so every ring on the app resets together at the week boundary.
 function mondayUtc(d = new Date()) {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7)))
@@ -62,7 +62,7 @@ export function GoalsView() {
     }
   })
 
-  // Steps (milestones) checked off since Monday — feeds the header ring.
+  // Steps (milestones) checked off since Monday, feeds the header ring.
   // Counted client-side from completedAt, which /api/goals already returns
   // and the milestone PATCH already stamps; no schema or endpoint change.
   const weekSteps = useMemo(() => {
@@ -75,7 +75,7 @@ export function GoalsView() {
   }, [data])
 
   // Goals → Plans bridge: book the milestone onto today's board as a
-  // 10-minute task (tz-safe 09:00 local instant — the same pattern Plans
+  // 10-minute task (tz-safe 09:00 local instant, the same pattern Plans
   // uses), so the step waits inside the day view the user already opens.
   async function planStep(m: Milestone) {
     try {
@@ -197,7 +197,7 @@ export function GoalsView() {
   const renderMilestones = (goal: Goal) => (
     <div className="anim-fade-up mt-3 space-y-1.5 border-t pt-3">
       {/* The list scrolls INSIDE the goal card (~4 rows visible) instead of
-          stretching the card — and with it the whole page — taller on every
+          stretching the card, and with it the whole page, taller on every
           added milestone. overscroll-contain stops the wheel from chaining
           to the page scroll once the list end is reached; the small pr/nr
           padding keeps the scrollbar from covering row text. The add input
@@ -249,7 +249,7 @@ export function GoalsView() {
           title={completed.length > 0 ? 'No active goals right now' : 'Set your first goal'}
           description={
             completed.length > 0
-              ? 'You completed everything — time to aim at something new.'
+              ? 'You completed everything, time to aim at something new.'
               : 'Break a big ambition into milestones and watch the ring fill.'
           }
           action={{ label: 'Create a goal', onClick: () => setCreateOpen(true) }}
@@ -260,7 +260,7 @@ export function GoalsView() {
             const done = goal.milestones.filter((m) => m.done).length
             const pct = goal.milestones.length ? Math.round((done / goal.milestones.length) * 100) : 0
             const dl = daysUntil(goal.deadline)
-            // The goal's one visible next action — first unchecked milestone
+            // The goal's one visible next action, first unchecked milestone
             // (already ordered by `order` from the API). Surfaced on the card
             // so taking a step never requires expanding anything.
             const next = goal.milestones.find((m) => !m.done)
@@ -288,7 +288,7 @@ export function GoalsView() {
                     </button>
                   </div>
 
-                  {/* Next step — one obvious action per card, no expanding
+                  {/* Next step, one obvious action per card, no expanding
                       needed: check it right here, or book it onto today's plan
                       as a 10-minute block. */}
                   {next ? (
@@ -313,7 +313,7 @@ export function GoalsView() {
                       onClick={() => toggleExpand(goal.id)}
                       className="mt-3 flex w-full items-center gap-2 rounded-[10px] border bg-muted/30 px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted/50"
                     >
-                      <FaPlus className="h-3 w-3" /> Break it down — add the first step
+                      <FaPlus className="h-3 w-3" /> Break it down, add the first step
                     </button>
                   )}
 
@@ -324,7 +324,7 @@ export function GoalsView() {
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span className="tabular-nums">{done}/{goal.milestones.length} milestones</span>
-                    {/* Deadlines stay quiet — a past date is never painted red;
+                    {/* Deadlines stay quiet, a past date is never painted red;
                         the goal simply carried into this week. */}
                     {goal.deadline && (
                       <span className="inline-flex items-center gap-1">
@@ -409,7 +409,7 @@ export function GoalsView() {
                       <span className="shrink-0 font-mono text-xs font-semibold tabular-nums" style={{ color: hex }}>{pct}%</span>
                     </div>
 
-                    {/* milestones stay fully editable — unchecking one reopens the goal */}
+                    {/* milestones stay fully editable, unchecking one reopens the goal */}
                     {isOpen && goal.milestones.length > 0 && renderMilestones(goal)}
                   </CardContent>
                 </Card>
@@ -427,7 +427,7 @@ export function GoalsView() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{deletingGoal?.title}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes the goal and its {deletingGoal?.milestones.length ?? 0} milestone{deletingGoal?.milestones.length === 1 ? '' : 's'} — completed ones included. This cannot be undone.
+              This removes the goal and its {deletingGoal?.milestones.length ?? 0} milestone{deletingGoal?.milestones.length === 1 ? '' : 's'}, completed ones included. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -709,7 +709,7 @@ function CreateGoalDialog({ open, onOpenChange, onCreated }: { open: boolean; on
   )
 }
 
-// ─── Edit goal — works for active AND completed goals ───────────────
+// ─── Edit goal, works for active AND completed goals ───────────────
 function EditGoalDialog({ goal, onOpenChange, onSaved }: { goal: Goal | null; onOpenChange: () => void; onSaved: () => void }) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -753,7 +753,7 @@ function EditGoalDialog({ goal, onOpenChange, onSaved }: { goal: Goal | null; on
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit goal</DialogTitle>
-          <DialogDescription>Change anything — title, deadline, color. Works for completed goals too.</DialogDescription>
+          <DialogDescription>Change anything, title, deadline, color. Works for completed goals too.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Goal title" aria-label="Goal title" autoFocus />

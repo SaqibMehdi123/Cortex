@@ -9,7 +9,7 @@ const keyFor = (k: string) => `cortex-scroll:${k}`
  * and coming back) lands the user exactly where they were.
  *
  * - saves window.scrollY (rAF-throttled) into sessionStorage under the key
- * - right after the key changes it suppresses saves for 400ms — the browser
+ * - right after the key changes it suppresses saves for 400ms, the browser
  *   fires clamped scroll events while the outgoing view's height collapses,
  *   and those must not overwrite the position we are about to restore
  * - restores immediately, then retries for up to ~1.5s while the view's data
@@ -61,7 +61,7 @@ export function useViewScroll(key: string) {
 
     // Views fetch their data after mount, so the page grows for a while.
     // Keep pinning to min(target, height) until the height settles and we
-    // actually reached the target — or until it's clear we never can.
+    // actually reached the target, or until it's clear we never can.
     let lastMax = -1
     let stableFrames = 0
     const tick = () => {

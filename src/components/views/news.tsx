@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
 import { useAutoSync } from '@/hooks/use-auto-sync'
-import { cn } from '@/lib/utils'
+import { cleanAiDashes, cn } from '@/lib/utils'
 import { EmptyState, FilterBar, GhostSelect, PageHeader, ProgressRing, Segmented, ToggleChip } from '@/components/shared'
 import { timeAgo } from '@/lib/timeago'
 import { logContentOpen, markViewVisited, useFresh } from '@/lib/fresh'
@@ -95,7 +95,7 @@ function NewsTab() {
   const articles = data?.articles ?? []
 
   // Auto-refresh: empty feed or data older than 3h triggers a silent background
-  // fetch (first visit included) — the manual button below stays for instant pulls.
+  // fetch (first visit included), the manual button below stays for instant pulls.
   const { autoFetching, lastFetchedAt, manualSync } = useAutoSync({
     key: 'news',
     statusEndpoint: '/api/news/status',
@@ -131,7 +131,7 @@ function NewsTab() {
     try {
       await api.patch(`/api/news/${a.id}`, { saved })
     } catch {
-      // roll the optimistic flip back AND say so — a silently re-flipping
+      // roll the optimistic flip back AND say so, a silently re-flipping
       // bookmark reads like the app ignored the tap
       reload()
       toast({ title: 'Could not save that story', description: 'Check your connection and try again.', variant: 'destructive' })
@@ -151,10 +151,10 @@ function NewsTab() {
 
   const unreadCount = articles.filter((a) => !a.read).length
 
-  // ── Today's pick — the curiosity anchor ────────────────────────────
+  // ── Today's pick, the curiosity anchor ────────────────────────────
   // One unread story, deterministic per calendar day: the freshest unread
   // items (top 8) rotate by day number, so every visit has a chance of a
-  // different headline above the fold — the tab never looks identical.
+  // different headline above the fold, the tab never looks identical.
   const showHero = !q && !savedOnly && source === 'all' && category === 'all'
   const hero = useMemo(() => {
     const pool = articles
@@ -180,7 +180,7 @@ function NewsTab() {
 
   return (
     <div className="space-y-4">
-      {/* Today's pick — the ONE loud element; the glow marks it as special */}
+      {/* Today's pick, the ONE loud element; the glow marks it as special */}
       {showHero && hero && (
         <section
           aria-label="Today's pick"
@@ -198,7 +198,7 @@ function NewsTab() {
           >
             {hero.title}
           </a>
-          {hero.summary && <p className="mt-2 max-w-3xl line-clamp-2 text-sm leading-relaxed text-muted-foreground">{hero.summary}</p>}
+          {hero.summary && <p className="mt-2 max-w-3xl line-clamp-2 text-sm leading-relaxed text-muted-foreground">{cleanAiDashes(hero.summary)}</p>}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <a
               href={hero.url}
@@ -220,7 +220,7 @@ function NewsTab() {
         </section>
       )}
 
-      {/* One quiet control line on a phone — the category lens stays visible,
+      {/* One quiet control line on a phone, the category lens stays visible,
           everything else collapses behind the Filters toggle. ≥sm keeps the
           full inline row. */}
       <div className="sm:hidden">
@@ -343,7 +343,7 @@ function NewsTab() {
         </Button>
       </FilterBar>
 
-      {/* The feed — one calm hairline list: titles aligned, read stories fade,
+      {/* The feed, one calm hairline list: titles aligned, read stories fade,
           actions revealed on hover. Scanning one column beats zig-zagging
           between card grids. */}
       {loading ? (
@@ -372,8 +372,8 @@ function NewsTab() {
             q || savedOnly || source !== 'all'
               ? 'Try widening the time range or clearing filters.'
               : autoFetching
-                ? 'Fetching fresh stories — from here on it happens automatically.'
-                : 'The feed fills itself automatically — or pull fresh stories now.'
+                ? 'Fetching fresh stories, from here on it happens automatically.'
+                : 'The feed fills itself automatically, or pull fresh stories now.'
           }
           action={q || savedOnly || source !== 'all' || autoFetching ? undefined : { label: 'Fetch latest now', onClick: fetchNews }}
         />
@@ -404,7 +404,7 @@ function NewsTab() {
                     <span className="shrink-0 font-medium text-foreground/70">{a.source ?? hostOf(a.url)}</span>
                     <span className="shrink-0">{a.publishedAt ? timeAgo(a.publishedAt) : fmtDate(a.createdAt, { month: 'short', day: 'numeric' })}</span>
                     {a.saved && <FaBookmark className="h-3 w-3 shrink-0 text-primary" aria-label="Saved" />}
-                    {a.summary && <span className="hidden min-w-0 truncate md:inline">— {a.summary.replace(/\s+/g, ' ')}</span>}
+                    {a.summary && <span className="hidden min-w-0 truncate md:inline">· {cleanAiDashes(a.summary)}</span>}
                   </p>
                 </div>
                 <Button
@@ -483,7 +483,7 @@ function PaperCard({ paper, onUpdated }: { paper: Paper; onUpdated: (p: Paper) =
       setExpanded(true)
       toast({ title: 'Analysis ready', description: 'Problem, innovation and key results extracted.' })
     } catch (e) {
-      // the 402 path carries the friendly free-plan limit message — show it,
+      // the 402 path carries the friendly free-plan limit message, show it,
       // don't flatten every failure into "try again in a moment"
       toast({
         title: 'Analysis failed',
@@ -500,7 +500,7 @@ function PaperCard({ paper, onUpdated }: { paper: Paper; onUpdated: (p: Paper) =
     try {
       const { document } = await api.post<{ document: { id: string } }>(`/api/papers/${paper.id}`)
       logContentOpen('paper', paper.id)
-      toast({ title: 'Saved to Library', description: 'Opening in Reader — highlight and ask AI about it.' })
+      toast({ title: 'Saved to Library', description: 'Opening in Reader, highlight and ask AI about it.' })
       openReader(document.id)
     } catch {
       toast({ title: 'Could not save to Library', variant: 'destructive' })
@@ -568,7 +568,7 @@ function PaperCard({ paper, onUpdated }: { paper: Paper; onUpdated: (p: Paper) =
           )}
         </div>
 
-        {/* row actions — quiet until hover, always reachable on touch */}
+        {/* row actions, quiet until hover, always reachable on touch */}
         <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 max-sm:opacity-100">
           <Button
             variant="ghost"
@@ -577,7 +577,7 @@ function PaperCard({ paper, onUpdated }: { paper: Paper; onUpdated: (p: Paper) =
             onClick={saveToLibrary}
             disabled={savingLib}
             aria-label={paper.documentId ? 'Open in Reader' : 'Save to Library'}
-            title={paper.documentId ? 'Open in Reader' : 'Save to Library — highlight & ask AI inside'}
+            title={paper.documentId ? 'Open in Reader' : 'Save to Library, highlight & ask AI inside'}
           >
             {savingLib ? <FaSpinner className="h-4 w-4 animate-spin" /> : <FaBook className="h-4 w-4" />}
           </Button>
@@ -620,7 +620,7 @@ function PapersTab() {
   const [syncing, setSyncing] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
-  // same debounce as the news search — the URL embeds q
+  // same debounce as the news search, the URL embeds q
   useEffect(() => {
     const t = setTimeout(() => setQ(qInput.trim()), 300)
     return () => clearTimeout(t)
@@ -671,7 +671,7 @@ function PapersTab() {
     setData({ papers: papers.map((p) => (p.id === updated.id ? updated : p)) })
   }
 
-  // ── Paper of the day — the highest-upvoted research you haven't pulled
+  // ── Paper of the day, the highest-upvoted research you haven't pulled
   // ── into the Library, rotating daily so the tab surprises on return.
   const showHero = !q && !savedOnly
   const heroPaper = useMemo(() => {
@@ -684,7 +684,7 @@ function PapersTab() {
     try {
       const { document } = await api.post<{ document: { id: string } }>(`/api/papers/${p.id}`)
       logContentOpen('paper', p.id)
-      toast({ title: 'Saved to Library', description: 'Opening in Reader — highlight and ask AI about it.' })
+      toast({ title: 'Saved to Library', description: 'Opening in Reader, highlight and ask AI about it.' })
       openReader(document.id)
       updateOne({ ...p, documentId: document.id, saved: true })
     } catch {
@@ -702,7 +702,7 @@ function PapersTab() {
 
   return (
     <div className="space-y-4">
-      {/* Paper of the day — the ONE loud element on the tab */}
+      {/* Paper of the day, the ONE loud element on the tab */}
       {showHero && heroPaper && (
         <section
           aria-label="Paper of the day"
@@ -875,11 +875,11 @@ function PapersTab() {
 // ═══════════════════════════════ SHELL ══════════════════════════════════
 
 export function NewsView() {
-  // Sub-page comes from the shared UI store — it is selected ONLY from the
+  // Sub-page comes from the shared UI store, it is selected ONLY from the
   // sidebar (or the mobile More sheet); there is deliberately no in-page
   // switcher anymore.
   const tab = useUI((s) => s.newsTab)
-  // Opening the view stamps the visit — the sidebar badge clears itself.
+  // Opening the view stamps the visit, the sidebar badge clears itself.
   useEffect(() => {
     markViewVisited('news')
   }, [])

@@ -10,7 +10,7 @@ import { db } from '@/lib/db'
 //       └── ...     real timeframes       ← nested structure, tasks included
 //
 // Every consumer that reads live plans must exclude template roots AND their
-// descendants (see the tree-exclusion helper below) — children keep real
+// descendants (see the tree-exclusion helper below), children keep real
 // timeframes, so filtering by timeframe alone would orphan them.
 //
 // No schema change: templates ride on Plan (+ Task) rows, so production

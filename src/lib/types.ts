@@ -8,17 +8,17 @@ export interface DocumentItem {
   source: string | null
   notes: string | null
   content: string | null
-  filePath: string | null // set for uploaded PDFs — original file streams at /api/documents/[id]/file
+  filePath: string | null // set for uploaded PDFs, original file streams at /api/documents/[id]/file
   fileName: string | null
   fileSize: number | null
   pageCount: number | null
   status: string // queued | reading | finished | paused
   progress: number
-  lastPage?: number | null // last PDF page read — resume position
+  lastPage?: number | null // last PDF page read, resume position
   tags: string | null
   summary: string | null
   takeaways: string | null
-  shelfId: string | null // shelf the book sits on — null = unshelved
+  shelfId: string | null // shelf the book sits on, null = unshelved
   lastReadAt: string | null
   createdAt: string
   updatedAt: string
@@ -42,7 +42,7 @@ export interface Highlight {
   createdAt: string
 }
 
-// Retention Engine — a document-level memory checkpoint (SM-2 scheduled)
+// Retention Engine, a document-level memory checkpoint (SM-2 scheduled)
 export interface CheckpointItem {
   id: string
   documentId: string
@@ -65,7 +65,7 @@ export interface Citation {
   url?: string | null
   /** best-estimate page in the source PDF (1-based) so citations can jump to the exact page */
   page?: number | null
-  /** char offset of the cited passage inside document.content — powers precise text jumps */
+  /** char offset of the cited passage inside document.content, powers precise text jumps */
   charStart?: number | null
 }
 
@@ -160,7 +160,7 @@ export interface Plan {
 }
 
 // A day-anchored nudge ("pay rent on the 1st of every month, visible 3 days").
-// Visibility per day is computed by src/lib/reminder-span.ts — recurrence +
+// Visibility per day is computed by src/lib/reminder-span.ts, recurrence +
 // showDays decide which days it appears on; lastDoneAt hides the CURRENT
 // occurrence only (recurring-safe completion).
 export interface Reminder {
@@ -260,7 +260,7 @@ export interface JobListing {
   source: string
   url: string
   externalId: string | null
-  logoUrl: string | null // company logo image (LinkedIn CDN, NSTP portal) — may be absent; cards fall back to favicons
+  logoUrl: string | null // company logo image (LinkedIn CDN, NSTP portal), may be absent; cards fall back to favicons
   publishedAt: string | null
   saved: boolean
   fetchedAt: string

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 
-// PATCH /api/shelves/[id] — rename a shelf (ownership enforced).
+// PATCH /api/shelves/[id], rename a shelf (ownership enforced).
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser()
@@ -29,7 +29,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 }
 
-// DELETE /api/shelves/[id] — remove the shelf only. Books that were on it
+// DELETE /api/shelves/[id], remove the shelf only. Books that were on it
 // stay in the library, unshelved (Document.shelfId is onDelete: SetNull).
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {

@@ -1,6 +1,6 @@
 // ─── Real AI news sources (verified live RSS feeds) ──────────────────
 // Every source here was curl-tested and returns 200 with valid XML.
-// Note: Anthropic / Meta AI do not publish RSS feeds — users can add
+// Note: Anthropic / Meta AI do not publish RSS feeds, users can add
 // them (or anything else) as custom sources from the News Radar UI.
 
 export interface FeedSource {

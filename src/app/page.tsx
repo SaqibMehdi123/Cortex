@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * Structured data (schema.org) — lets Google render rich results (app info,
+ * Structured data (schema.org), lets Google render rich results (app info,
  * FAQ dropdowns) and unambiguously ties the domain to a product entity.
  * The FAQ entries are imported from the same module that renders the visible
  * FAQ section, so the markup can never drift from the page content.
@@ -37,7 +37,7 @@ const jsonLd = {
       description: SITE_DESCRIPTION,
       slogan: SITE_TAGLINE,
       featureList: SITE_FEATURES,
-      // Both plans — lets Google show price context for the SoftwareApplication
+      // Both plans, lets Google show price context for the SoftwareApplication
       offers: [
         { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'USD' },
         {
@@ -54,7 +54,7 @@ const jsonLd = {
           price: '50',
           priceCurrency: 'USD',
           description:
-            'The Pro plan billed once a year — two months free versus monthly ($4.17/mo effective). Students $25/yr after verification.',
+            'The Pro plan billed once a year, two months free versus monthly ($4.17/mo effective). Students $25/yr after verification.',
         },
       ],
     },

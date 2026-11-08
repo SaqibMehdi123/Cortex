@@ -3,7 +3,7 @@ import { CONTACT_EMAIL, SUPPORT_EMAIL } from '@/lib/site'
 
 export const metadata = legalMetadata(
   'Privacy Policy',
-  'How Cortex collects, uses, stores and protects your data — your library, notes, plans, Gmail import, AI processing and payment records.',
+  'How Cortex collects, uses, stores and protects your data (your library, notes, plans, Gmail import, AI processing and payment records).',
   '/privacy'
 )
 
@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <LegalShell
       title="Privacy Policy"
       updated="September 16, 2026"
-      intro="Cortex is a personal knowledge workspace — your reading, notes, plans, goals and career pipeline in one place. This policy explains, in plain language, what we collect, why we collect it, who touches it, and the controls you have. The short version: your workspace content is yours, we never sell it, and AI features only see it at the moment you ask for help with it."
+      intro="Cortex is a personal knowledge workspace: your reading, notes, plans, goals and career pipeline in one place. This policy explains, in plain language, what we collect, why we collect it, who touches it, and the controls you have. The short version: your workspace content is yours, we never sell it, and AI features only see it at the moment you ask for help with it."
     >
       <LegalSection n="01" title="Who we are">
         <p>
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
       <LegalSection n="03" title="What we deliberately do not do">
         <LegalList
           items={[
-            <span key="1">We do not sell, rent or trade your personal data — with anyone, ever.</span>,
+            <span key="1">We do not sell, rent or trade your personal data, with anyone, ever.</span>,
             <span key="2">We do not run advertising or third-party tracking pixels inside the app.</span>,
             <span key="3">
               We do not use your library content to train AI models. Model providers process your
@@ -84,7 +84,7 @@ export default function PrivacyPage() {
 
       <LegalSection n="05" title="Email and the morning briefing">
         <p>
-          We send transactional email — verification codes, password resets — and the optional daily
+          We send transactional email (verification codes, password resets) and the optional daily
           morning briefing that summarises your own deadlines, reminders and upcoming horizons. The
           briefing is generated from your workspace each morning and sent to your account email
           address only. Outgoing mail is delivered through reputable email providers (currently
@@ -99,13 +99,13 @@ export default function PrivacyPage() {
         <p>We rely on a small set of infrastructure providers. Each processes data only to deliver its function:</p>
         <LegalList
           items={[
-            <span key="1"><strong>Vercel</strong> — application hosting, serverless functions, cron scheduling and edge network.</span>,
-            <span key="2"><strong>Neon</strong> — managed PostgreSQL database where workspace data lives.</span>,
-            <span key="3"><strong>Cloudflare</strong> — R2 object storage for uploaded PDFs; also DNS and email routing for the scrutinies.dev domain.</span>,
-            <span key="4"><strong>Google</strong> — optional sign-in and read-only Gmail import, activated only by you.</span>,
-            <span key="5"><strong>AI model providers</strong> — ephemeral processing for AI features you invoke.</span>,
-            <span key="6"><strong>Email delivery providers</strong> — verification codes and briefings.</span>,
-            <span key="7"><strong>Lemon Squeezy (Merchant of Record) and Safepay</strong> — payment processing for Pro subscriptions; they receive your billing email and payment details, never your workspace content.</span>,
+            <span key="1"><strong>Vercel</strong>: application hosting, serverless functions, cron scheduling and edge network.</span>,
+            <span key="2"><strong>Neon</strong>: managed PostgreSQL database where workspace data lives.</span>,
+            <span key="3"><strong>Cloudflare</strong>: R2 object storage for uploaded PDFs; also DNS and email routing for the scrutinies.dev domain.</span>,
+            <span key="4"><strong>Google</strong>: optional sign-in and read-only Gmail import, activated only by you.</span>,
+            <span key="5"><strong>AI model providers</strong>: ephemeral processing for AI features you invoke.</span>,
+            <span key="6"><strong>Email delivery providers</strong>: verification codes and briefings.</span>,
+            <span key="7"><strong>Lemon Squeezy (Merchant of Record) and Safepay</strong>: payment processing for Pro subscriptions; they receive your billing email and payment details, never your workspace content.</span>,
           ]}
         />
       </LegalSection>
@@ -114,8 +114,8 @@ export default function PrivacyPage() {
         <p>
           Your workspace data is retained for as long as your account is active. Deleting an item
           (a document, note, task, or mind map) removes it and, where applicable, its stored file.
-          You can export your library data from the app at any time. When you delete your account —
-          or ask us to delete it via {SUPPORT_EMAIL} — workspace content, AI outputs and payment
+          You can export your library data from the app at any time. When you delete your account
+          or ask us to delete it via {SUPPORT_EMAIL}, workspace content, AI outputs and payment
           linkage on our side are removed within 30 days, except records we must keep for tax,
           fraud-prevention or legal-defence purposes (typically minimal billing identifiers held by
           our payment providers under their own policies).
@@ -136,17 +136,17 @@ export default function PrivacyPage() {
       <LegalSection n="09" title="Your rights and choices">
         <LegalList
           items={[
-            <span key="1"><strong>Access &amp; portability</strong> — export your library and data from the app, or ask us for a copy at {SUPPORT_EMAIL}.</span>,
-            <span key="2"><strong>Correction</strong> — edit any content in place; account email support at {SUPPORT_EMAIL}.</span>,
-            <span key="3"><strong>Deletion</strong> — delete items or your whole account (see section 07).</span>,
-            <span key="4"><strong>Objection to AI processing</strong> — AI features are opt-in per action; simply do not invoke them.</span>,
-            <span key="5"><strong>Disconnect Google</strong> — revoke from the app&apos;s settings and from your Google Account security page.</span>,
+            <span key="1"><strong>Access &amp; portability</strong>: export your library and data from the app, or ask us for a copy at {SUPPORT_EMAIL}.</span>,
+            <span key="2"><strong>Correction</strong>: edit any content in place; account email support at {SUPPORT_EMAIL}.</span>,
+            <span key="3"><strong>Deletion</strong>: delete items or your whole account (see section 07).</span>,
+            <span key="4"><strong>Objection to AI processing</strong>: AI features are opt-in per action; simply do not invoke them.</span>,
+            <span key="5"><strong>Disconnect Google</strong>: revoke from the app&apos;s settings and from your Google Account security page.</span>,
           ]}
         />
         <p>
           If you are in the EEA, UK or another jurisdiction with statutory data-protection rights,
           you may also lodge a complaint with your local supervisory authority. We would appreciate
-          the chance to fix things first — write to {SUPPORT_EMAIL}.
+          the chance to fix things first, write to {SUPPORT_EMAIL}.
         </p>
       </LegalSection>
 
@@ -162,8 +162,8 @@ export default function PrivacyPage() {
       <LegalSection n="11" title="Changes to this policy">
         <p>
           As the product grows (new AI features, new feed sources, new payment options) this policy
-          will be updated to match. Material changes — anything that reduces your control or adds a
-          new data category — will be announced in the app or by email before they take effect. The
+          will be updated to match. Material changes, anything that reduces your control or adds a
+          new data category, will be announced in the app or by email before they take effect. The
           &ldquo;Last updated&rdquo; date above always reflects the current version, and previous
           versions are available on request.
         </p>

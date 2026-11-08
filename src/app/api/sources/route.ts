@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 import { assertSafeUrl, SafeFetchError } from '@/lib/safe-fetch'
 
-// GET /api/sources — the signed-in user's custom news sources
+// GET /api/sources, the signed-in user's custom news sources
 export async function GET() {
   try {
     const user = await getSessionUser()
@@ -17,11 +17,11 @@ export async function GET() {
   }
 }
 
-// POST /api/sources — add custom source (blog / newsletter / X account)
+// POST /api/sources, add custom source (blog / newsletter / X account)
 //
 // The URL is validated against the same SSRF policy as every other
 // server-side fetch (src/lib/safe-fetch): http(s) only, no embedded
-// credentials, no loopback/private/link-local/metadata targets — this URL is
+// credentials, no loopback/private/link-local/metadata targets, this URL is
 // fetched by the daily news pull, so an unvalidated entry would turn the
 // server into an internal-network scanner (169.254.169.254, 10.x, .internal…).
 export async function POST(req: NextRequest) {

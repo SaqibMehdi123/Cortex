@@ -77,7 +77,7 @@ export function CommandBar() {
           <>
             <CommandGroup heading="Quick actions">
               <CommandItem onSelect={() => { setCommandOpen(false); setCaptureOpen(true, 'note') }}>
-                <FaPlus /> Quick capture — note
+                <FaPlus /> Quick capture, note
               </CommandItem>
               <CommandItem onSelect={() => { setCommandOpen(false); setCaptureOpen(true, 'task') }}>
                 <FaListCheck /> Add task
@@ -123,7 +123,7 @@ export function CommandBar() {
                   {item.icon} {item.label}
                 </CommandItem>
               ))}
-              {/* sub-pages behind the dropdown nav items — jump straight there */}
+              {/* sub-pages behind the dropdown nav items, jump straight there */}
               {NAV_ITEMS.filter((item) => item.children).flatMap((item) =>
                 (item.children ?? []).map((child) => (
                   <CommandItem
@@ -151,7 +151,7 @@ export function CommandBar() {
 
         {query.trim() !== '' && !searching && searchFailed && (
           <div className="flex items-center gap-2 px-4 py-3 text-sm text-destructive">
-            <FaTriangleExclamation className="h-4 w-4" /> Search failed — check your connection and try again.
+            <FaTriangleExclamation className="h-4 w-4" /> Search failed, check your connection and try again.
           </div>
         )}
 
@@ -231,7 +231,7 @@ export function CommandBar() {
           <CommandGroup heading="Career">
             {results.opportunities.map((o) => (
               <CommandItem key={o.id} onSelect={() => go('career')}>
-                <FaBriefcase /> {o.company} — {o.role} <span className="ml-auto text-xs text-muted-foreground">{o.status}</span>
+                <FaBriefcase /> {o.company}, {o.role} <span className="ml-auto text-xs text-muted-foreground">{o.status}</span>
               </CommandItem>
             ))}
           </CommandGroup>

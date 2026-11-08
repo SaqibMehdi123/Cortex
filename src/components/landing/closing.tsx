@@ -10,7 +10,7 @@ import { PricingCards } from '@/app/pricing/pricing-cards'
 import { FAQS } from '@/lib/faq'
 import { cn } from '@/lib/utils'
 
-/* ── Pricing — the free core, Pro for the metered AI ───────────── */
+/* ── Pricing, the free core, Pro for the metered AI ───────────── */
 // Reuses the exact card pair from /pricing (same checkout CTA behaviour:
 // logged-out → /signup, unconfigured providers → "launching soon" notice),
 // wrapped in the landing's section language so the page reads as one piece.
@@ -30,7 +30,7 @@ export function PricingSection() {
               <em className="font-display italic text-[var(--chart-3)]">Pro where it compounds.</em>
             </>
           }
-          lede="Tasks, plans, goals, the library, notes and every radar — free and unlimited, forever. Pro only lifts what costs real money to run. Students pay half."
+          lede="Tasks, plans, goals, the library, notes and every radar: free and unlimited, forever. Pro only lifts what costs real money to run. Students pay half."
         />
         <Reveal delay={80}>
           <PricingCards />
@@ -52,7 +52,7 @@ export function PricingSection() {
   )
 }
 
-/* ── FAQ — hairline rows with rotating plus, no accordion chrome ──────── */
+/* ── FAQ, hairline rows with rotating plus, no accordion chrome ──────── */
 // Q&A content lives in @/lib/faq (shared with the landing's FAQPage JSON-LD)
 
 function FaqRow({ q, a, open, onToggle, id }: { q: string; a: string; open: boolean; onToggle: () => void; id: string }) {
@@ -176,7 +176,7 @@ export function FinalCta({ authed }: { authed: boolean }) {
   )
 }
 
-/* ── Footer — dense, mono labels ──────────────────────────────────────── */
+/* ── Footer, dense, mono labels ──────────────────────────────────────── */
 
 const FOOTER_COLS = [
   {
@@ -219,7 +219,7 @@ export function LandingFooter() {
             </span>
           </span>
           <p className="mt-3 text-[12.5px] leading-relaxed text-muted-foreground">
-            Read, plan, learn and land the job — one workspace that keeps up with your field.
+            Read, plan, learn and land the job. One workspace that keeps up with your field.
           </p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-12 sm:gap-16 lg:gap-20">
