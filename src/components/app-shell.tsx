@@ -1,6 +1,6 @@
 'use client'
 
-import { FaBell, FaBullseye, FaChartLine, FaChevronDown, FaCircleCheck, FaClock, FaCrown, FaGear, FaIndent, FaLayerGroup, FaMagnifyingGlass, FaMoon, FaOutdent, FaPlus, FaRightFromBracket, FaShareNodes, FaSpinner, FaSun, FaTriangleExclamation, FaWandMagicSparkles, FaXmark } from 'react-icons/fa6'
+import { FaBell, FaBullseye, FaChartLine, FaChevronDown, FaChevronRight, FaCircleCheck, FaClock, FaCrown, FaGear, FaIndent, FaLayerGroup, FaMagnifyingGlass, FaMoon, FaOutdent, FaPlus, FaRightFromBracket, FaShareNodes, FaSpinner, FaSun, FaTriangleExclamation, FaWandMagicSparkles, FaXmark } from 'react-icons/fa6'
 import { cn, deadlineLabel } from '@/lib/utils'
 import { useUI, type ViewKey, type NavChild, NAV_ITEMS, MOBILE_TABS, NAV_GROUP_LABELS } from '@/lib/nav-config'
 import { useEffect, useState, useRef, useCallback } from 'react'
@@ -59,7 +59,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const careerTab = useUI((s) => s.careerTab)
   const newsTab = useUI((s) => s.newsTab)
   const [mobileNotifOpen, setMobileNotifOpen] = useState(false)
+  const [mobileAccountOpen, setMobileAccountOpen] = useState(false)
   const { resolvedTheme, setTheme } = useTheme()
+  // identity for the mobile top-bar avatar — the same shared /api/auth/me
+  // fetch the sidebar chip, the collapsed rail and the account sheet use
+  const { user: shellUser, pro: shellPro } = useUserProfile()
   const [online, setOnline] = useState(true)
   const [synced, setSynced] = useState(true)
   // "New since your last visit" — the mobile bottom bar mirrors the desktop
@@ -348,6 +352,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <FaMagnifyingGlass className="h-3.5 w-3.5" /> Search
           </button>
+          {/* Profile — the identity card the desktop sidebar footer shows,
+              opened as a bottom sheet on a phone (avatar, name, plan, sign
+              out). Shares the one /api/auth/me fetch with every surface. */}
+          <Sheet open={mobileAccountOpen} onOpenChange={setMobileAccountOpen}>
+            <SheetTrigger asChild>
+              <button
+                className="relative flex h-9 w-9 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                aria-label={shellUser ? `Account — ${shellUser.name}` : 'Account'}
+              >
+                {shellUser ? shellUser.name.charAt(0).toUpperCase() : 'A'}
+                {shellPro && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-background bg-chart-2 shadow-sm" title="Cortex Pro">
+                    <FaCrown className="h-2 w-2 text-primary-foreground" aria-hidden />
+                  </span>
+                )}
+              </button>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="rounded-t-2xl px-4 pb-8 [&>button]:hidden">
+              <SheetHeader className="flex-row items-center justify-between p-0 pb-2 pt-4">
+                <SheetTitle className="text-left">Account</SheetTitle>
+                <SheetClose
+                  aria-label="Close"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <FaXmark className="h-4.5 w-4.5" />
+                </SheetClose>
+              </SheetHeader>
+              <UserCardBody onNavigate={() => setMobileAccountOpen(false)} />
+            </SheetContent>
+          </Sheet>
         </header>
 
         {/* ── Mobile bottom tabs ── */}
@@ -809,36 +843,58 @@ function SidebarSyncRow({ collapsed, online, synced }: { collapsed: boolean; onl
   )
 }
 
-function UserChip({ collapsed }: { collapsed: boolean }) {
+// ─── User identity — one shared /api/auth/me request for every profile
+// ─── surface (desktop sidebar chip, collapsed-rail popover, mobile
+// ─── account sheet). A slow or failed response can no longer make the
+// ─── profile disappear: surfaces render a generic 'Account' avatar and
+// ─── the request silently retries once. Plan badge shares the cached
+// ─── /api/billing/status — one fetch, consistent badge everywhere ────────
+
+let meCache: Promise<{ name: string; email: string } | null> | null = null
+function fetchMe() {
+  if (!meCache) {
+    meCache = api
+      .get<{ user: { name: string; email: string } }>('/api/auth/me')
+      .then((d) => d.user)
+      .catch(() => null)
+  }
+  return meCache
+}
+
+function useUserProfile() {
   const router = useRouter()
-  const setView = useUI((s) => s.setView)
   const [user, setUser] = useState<{ name: string; email: string } | null>(null)
   const [busy, setBusy] = useState(false)
-  // Shares the module-level cache with SidebarSyncRow / Settings → Plan —
-  // one fetch, consistent plan everywhere. This chip is the sidebar's ONLY
-  // Pro surface (the sync row above stays a plain sync indicator for Pro
-  // users). Only a TRUE pro flag renders the badge — an in-flight or failed
-  // status check never badges a paying user down, it just hides it.
+  // Only a TRUE pro flag renders the crown — an in-flight or failed status
+  // check never badges a paying user down, it just hides it.
   const { data: billing } = useApi<{ pro?: boolean } | null>('/api/billing/status')
   const pro = billing?.pro === true
 
   useEffect(() => {
     let cancelled = false
-    api.get<{ user: { name: string; email: string } }>('/api/auth/me')
-      .then((d) => {
-        if (!cancelled) setUser(d.user)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // first attempt + one silent retry — the profile never vanishes because
+    // /api/auth/me hiccuped once; surfaces show the fallback meanwhile
+    const load = (allowRetry: boolean) => {
+      fetchMe().then((u) => {
+        if (cancelled) return
+        if (u) setUser(u)
+        else if (allowRetry) timer = setTimeout(() => load(false), 4000)
       })
-      .catch(() => {})
+    }
+    load(true)
     return () => {
       cancelled = true
+      if (timer) clearTimeout(timer)
     }
   }, [])
 
-  async function signOut(e: React.MouseEvent) {
-    e.stopPropagation()
+  async function signOut(e?: React.MouseEvent | React.KeyboardEvent) {
+    e?.stopPropagation()
     setBusy(true)
     try {
       await api.post('/api/auth/logout', {})
+      meCache = null // the next session fetches fresh
       // forget where this user left off (view, open book, scroll positions)
       try {
         useUI.persist.clearStorage()
@@ -855,8 +911,130 @@ function UserChip({ collapsed }: { collapsed: boolean }) {
     }
   }
 
-  if (!user) return null
-  const initial = user.name.charAt(0).toUpperCase()
+  return { user, busy, pro, signOut }
+}
+
+// Crown dot is opt-in: only for surfaces where the avatar is the ONLY Pro
+// signal (collapsed rail, mobile top bar). Where a Pro badge sits beside the
+// name (expanded chip, account card) the dot would double the crown.
+function Avatar({ name, showCrown, className }: { name: string; showCrown?: boolean; className?: string }) {
+  return (
+    <span
+      className={cn('relative flex shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground', className)}
+      aria-hidden
+    >
+      {name.charAt(0).toUpperCase()}
+      {showCrown && (
+        <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-background bg-chart-2 text-primary-foreground shadow-sm" title="Cortex Pro">
+          <FaCrown className="h-2 w-2" />
+        </span>
+      )}
+    </span>
+  )
+}
+
+function ProBadge() {
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-chart-2 px-1.5 py-[3px] text-[8.5px] font-bold uppercase leading-none tracking-[0.14em] text-primary-foreground shadow-sm"
+      title="Cortex Pro"
+    >
+      <FaCrown className="h-2 w-2" aria-hidden /> Pro
+    </span>
+  )
+}
+
+// ─── The account card shared by the mobile sheet and the collapsed-rail
+// ─── popover: identity (→ Settings), plan row (free → pricing, Pro →
+// ─── plan info) and sign out. The expanded sidebar chip shows the same
+// ─── identity inline — one mental model on every surface ─────────────────
+
+function UserCardBody({ onNavigate }: { onNavigate?: () => void }) {
+  const router = useRouter()
+  const setView = useUI((s) => s.setView)
+  const { user, busy, pro, signOut } = useUserProfile()
+  // 'Account' fallback keeps the card on screen even if /api/auth/me failed
+  const name = user?.name ?? 'Account'
+  const email = user?.email ?? ''
+
+  return (
+    <div className="flex flex-col gap-0.5">
+      <button
+        onClick={() => { onNavigate?.(); setView('settings') }}
+        className="flex items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-muted"
+        aria-label={email ? `${name} (${email}) — open settings` : `${name} — open settings`}
+      >
+        <Avatar name={name} className="h-10 w-10 text-sm" />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5">
+            <span className="truncate text-sm font-semibold">{name}</span>
+            {pro && <ProBadge />}
+          </span>
+          {email && <span className="block truncate text-xs text-muted-foreground">{email}</span>}
+        </span>
+        <FaChevronRight className="h-3 w-3 shrink-0 text-muted-foreground/60" aria-hidden />
+      </button>
+
+      <button
+        onClick={() => { onNavigate?.(); if (pro) { setView('settings') } else { router.push('/pricing') } }}
+        className={cn(
+          'flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors',
+          pro
+            ? 'bg-chart-2/[0.06] text-chart-2 hover:bg-chart-2/[0.12]'
+            : 'border bg-card text-foreground hover:bg-muted'
+        )}
+      >
+        <FaCrown className="h-3.5 w-3.5 shrink-0 text-chart-2" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-semibold">{pro ? 'Cortex Pro is active' : 'Upgrade to Cortex Pro'}</span>
+          <span className={cn('block truncate text-[10px]', pro ? 'text-chart-2/80' : 'text-muted-foreground')}>
+            {pro ? 'All features unlocked — thanks for the support' : 'Unlimited AI, summaries, cards & mind maps'}
+          </span>
+        </span>
+        <FaChevronRight className="h-3 w-3 shrink-0 text-muted-foreground/60" aria-hidden />
+      </button>
+
+      <div className="mx-1 my-1 border-t" />
+
+      <button
+        onClick={(e) => { onNavigate?.(); void signOut(e) }}
+        disabled={busy}
+        className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 py-2 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-60"
+      >
+        {busy ? <FaSpinner className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden /> : <FaRightFromBracket className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+        Sign out
+      </button>
+    </div>
+  )
+}
+
+function UserChip({ collapsed }: { collapsed: boolean }) {
+  const setView = useUI((s) => s.setView)
+  const { user, busy, pro, signOut } = useUserProfile()
+  // The profile is ALWAYS on screen: while /api/auth/me is in flight (or if
+  // it failed twice) the chip renders a generic 'Account' avatar instead of
+  // silently disappearing — a missing profile reads as broken auth.
+  const name = user?.name ?? 'Account'
+  const email = user?.email ?? ''
+
+  if (collapsed) {
+    // Collapsed rail: a bare avatar can't show the name, plan or sign out —
+    // tapping it opens the same account card the mobile sheet uses.
+    return (
+      <div className="mt-1 flex justify-center">
+        <Popover>
+          <PopoverTrigger asChild>
+            <button className="flex h-8 w-8 items-center justify-center rounded-full" aria-label="Account">
+              <Avatar name={name} showCrown={pro} className="h-8 w-8 text-xs" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent side="right" align="end" className="w-64 p-1.5">
+            <UserCardBody />
+          </PopoverContent>
+        </Popover>
+      </div>
+    )
+  }
 
   return (
     <div
@@ -872,44 +1050,26 @@ function UserChip({ collapsed }: { collapsed: boolean }) {
       className={cn(
         'group mt-1 flex cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors',
         pro ? 'border-chart-2/30 bg-chart-2/[0.05] hover:bg-chart-2/[0.09]' : 'bg-card hover:bg-muted',
-        collapsed && 'justify-center border-transparent bg-transparent px-0 hover:bg-transparent',
       )}
-      title={collapsed ? `${user.name} — sign out` : undefined}
+      title={`${name} — open settings`}
     >
-      <span className={cn('relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground')} aria-hidden>
-        {initial}
-        {collapsed && pro && (
-          <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-background bg-chart-2 text-primary-foreground shadow-sm" title="Cortex Pro">
-            <FaCrown className="h-2 w-2" />
-          </span>
-        )}
+      <Avatar name={name} className="h-8 w-8 text-xs" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5">
+          <span className="truncate text-xs font-semibold">{name}</span>
+          {pro && <ProBadge />}
+        </span>
+        {email && <span className="block truncate text-[10px] text-muted-foreground">{email}</span>}
       </span>
-      {!collapsed && (
-        <>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5">
-              <span className="truncate text-xs font-semibold">{user.name}</span>
-              {pro && (
-                <span
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-chart-2 px-1.5 py-[3px] text-[8.5px] font-bold uppercase leading-none tracking-[0.14em] text-primary-foreground shadow-sm"
-                  title="Cortex Pro"
-                >
-                  <FaCrown className="h-2 w-2" aria-hidden /> Pro
-                </span>
-              )}
-            </span>
-            <span className="block truncate text-[10px] text-muted-foreground">{user.email}</span>
-          </span>
-          <button
-            onClick={signOut}
-            disabled={busy}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-danger focus-visible:text-danger"
-            aria-label="Sign out"
-          >
-            {busy ? <FaSpinner className="h-3.5 w-3.5 animate-spin" /> : <FaRightFromBracket className="h-3.5 w-3.5" />}
-          </button>
-        </>
-      )}
+      <button
+        onClick={(e) => { void signOut(e) }}
+        disabled={busy}
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-danger focus-visible:text-danger"
+        aria-label="Sign out"
+      >
+        {busy ? <FaSpinner className="h-3.5 w-3.5 animate-spin" /> : <FaRightFromBracket className="h-3.5 w-3.5" />}
+      </button>
     </div>
   )
 }
+
