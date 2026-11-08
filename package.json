@@ -94,6 +94,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "bun-types": "^1.3.4",
+    "embedded-postgres": "^18.6.0-beta.19",
     "eslint": "^9",
     "eslint-config-next": "^16.1.1",
     "tailwindcss": "^4",
@@ -125,5 +126,8 @@
     "picomatch@<4": "^2.3.2",
     "picomatch@4": "^4.0.7",
     "postcss": "^8.5.32"
-  }
+  },
+  "trustedDependencies": [
+    "@embedded-postgres/linux-x64"
+  ]
 }
