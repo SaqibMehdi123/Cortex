@@ -371,7 +371,7 @@ export function DashboardView() {
                   </>
                 )}
                 <p className="hidden pt-1 text-center text-[10px] text-muted-foreground sm:block">
-                  Hover a task for focus &amp; snooze
+                  Drag a task sideways — right to complete, left to snooze
                 </p>
               </>
             )}

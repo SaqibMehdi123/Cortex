@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTheme } from 'next-themes'
 import { useToast } from '@/hooks/use-toast'
-import { cn } from '@/lib/utils'
+import { cn, displayName } from '@/lib/utils'
 import type { GoogleStatus } from '@/lib/types'
 import { AgentCard } from '@/components/views/settings-agent-card'
 
@@ -216,7 +216,8 @@ function ProfileCard({ data, save }: { data?: SettingsData; save: (patch: Record
             {/* keyed by the loaded name so the field fills in once /api/settings
                 resolves — an uncontrolled defaultValue set before data arrives
                 renders an empty field that looks like lost data */}
-            <Input key={data?.name ?? 'loading'} id="name" name="name" defaultValue={data?.name} className="mt-1" placeholder="Your name" disabled={!data} />
+            {/* displayName() hides legacy "there" rows from the schema-era bug — the field shows the real name or stays empty */}
+            <Input key={data?.name ?? 'loading'} id="name" name="name" defaultValue={displayName(data?.name)} className="mt-1" placeholder="Your name" disabled={!data} />
           </div>
           <Button type="submit" disabled={!data}>Save</Button>
         </form>

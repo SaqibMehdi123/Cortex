@@ -457,6 +457,7 @@ function MilestoneRow({ m, onToggle, onDeleted }: { m: Milestone; onToggle: () =
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(m.title)
   const [busy, setBusy] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const { toast } = useToast()
 
   async function save() {
@@ -511,19 +512,43 @@ function MilestoneRow({ m, onToggle, onDeleted }: { m: Milestone; onToggle: () =
         <FaPencil className="h-3 w-3" />
       </button>
       <button
-        onClick={async () => {
-          try {
-            await api.del(`/api/milestones/${m.id}`)
-            onDeleted()
-          } catch {
-            toast({ title: 'Could not delete milestone', variant: 'destructive' })
-          }
-        }}
+        onClick={() => setConfirming(true)}
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:text-danger focus-visible:opacity-100 group-hover:opacity-100"
         aria-label={`Delete milestone ${m.title}`}
       >
         <FaTrashCan className="h-3 w-3" />
       </button>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete “{m.title}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The milestone is removed from this goal. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-danger text-white hover:bg-danger/90"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true)
+                try {
+                  await api.del(`/api/milestones/${m.id}`)
+                  onDeleted()
+                } catch {
+                  toast({ title: 'Could not delete milestone', variant: 'destructive' })
+                } finally {
+                  setBusy(false)
+                }
+              }}
+            >
+              {busy ? <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" /> : <FaTrashCan className="mr-1.5 h-4 w-4" />}
+              Delete milestone
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

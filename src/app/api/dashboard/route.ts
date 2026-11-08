@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { getSessionUser, unauthorized } from '@/lib/auth-server'
 import { planActiveOnDay } from '@/lib/plan-span'
 import { reminderActiveOn } from '@/lib/reminder-span'
+import { displayName } from '@/lib/utils'
 import { docRetention } from '@/lib/checkpoints'
 
 // The signed-in user's local calendar day as UTC instants — `tzOffset` is
@@ -270,10 +271,10 @@ export async function GET(req: NextRequest) {
     const totalToday = todayTasks.length + doneTodayCount
 
     // greeting prefers the signed-in account, falls back to the profile setting
-    const firstName = user.name.split(' ')[0]
+    const firstName = user.name.trim().split(' ')[0] || displayName(setting?.name) || 'there'
 
     return NextResponse.json({
-      greetingName: firstName ?? setting?.name ?? 'there',
+      greetingName: firstName,
       todayTasks,
       todayPlans,
       todayReminders,

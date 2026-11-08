@@ -283,7 +283,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* ── Main content ── */}
         <main
           className={cn(
-            'overflow-x-clip px-4 pb-28 pt-16 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8 transition-[margin,padding] duration-200',
+            'overflow-x-clip px-4 pb-36 pt-16 sm:px-6 lg:px-8 lg:pb-40 lg:pt-8 transition-[margin,padding] duration-200',
             collapsed ? 'lg:ml-16' : 'lg:ml-[232px]',
             copilotOpen && 'xl:mr-[380px]'
           )}
@@ -894,7 +894,7 @@ function UserChip({ collapsed }: { collapsed: boolean }) {
           <button
             onClick={signOut}
             disabled={busy}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:text-danger focus-visible:opacity-100 group-hover:opacity-100"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-danger focus-visible:text-danger"
             aria-label="Sign out"
           >
             {busy ? <FaSpinner className="h-3.5 w-3.5 animate-spin" /> : <FaRightFromBracket className="h-3.5 w-3.5" />}

@@ -469,7 +469,7 @@ export function PlansView() {
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm">
             <FaBell className="h-4 w-4 text-primary" />
-            Reminders
+            <span className="whitespace-nowrap">Reminders</span>
             <span className="ml-1 text-xs font-normal text-muted-foreground">— appear only on the days they&apos;re for</span>
           </CardTitle>
         </CardHeader>

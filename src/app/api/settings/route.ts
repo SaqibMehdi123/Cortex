@@ -48,7 +48,7 @@ export async function PUT(req: NextRequest) {
 
     const body = await req.json()
     const data: Record<string, unknown> = {}
-    if ('name' in body) data.name = String(body.name || 'there').slice(0, 60)
+    if ('name' in body) data.name = String(body.name ?? '').trim().slice(0, 60)
     if ('theme' in body && ['light', 'dark', 'system'].includes(body.theme)) data.theme = body.theme
 
     const setting = await db.setting.upsert({

@@ -8,7 +8,11 @@ import type {
   ToastProps,
 } from "@/components/ui/toast"
 
-const TOAST_LIMIT = 1
+// 3 (not 1): toasts are the app's only feedback channel, and Undo actions
+// ride on them — a single-slot queue meant any follow-up toast (a save
+// confirmation, a sync notice) instantly erased an Undo the user was
+// about to click.
+const TOAST_LIMIT = 3
 const TOAST_REMOVE_DELAY = 1000000
 
 type ToasterToast = ToastProps & {

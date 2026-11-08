@@ -129,7 +129,10 @@ function NewsTab() {
     try {
       await api.patch(`/api/news/${a.id}`, { saved })
     } catch {
+      // roll the optimistic flip back AND say so — a silently re-flipping
+      // bookmark reads like the app ignored the tap
       reload()
+      toast({ title: 'Could not save that story', description: 'Check your connection and try again.', variant: 'destructive' })
     }
   }
 
@@ -139,7 +142,9 @@ function NewsTab() {
       await api.patch(`/api/news/${a.id}`, { read: true })
       logContentOpen('news', a.id)
       setData({ ...(data ?? { articles: [], sources: [] }), articles: articles.map((x) => (x.id === a.id ? { ...x, read: true } : x)) })
-    } catch {}
+    } catch {
+      toast({ title: 'Could not mark that story as read', description: 'Check your connection and try again.', variant: 'destructive' })
+    }
   }
 
   const unreadCount = articles.filter((a) => !a.read).length
@@ -445,7 +450,10 @@ function PaperCard({ paper, onUpdated }: { paper: Paper; onUpdated: (p: Paper) =
     onUpdated({ ...paper, saved })
     try {
       await api.patch(`/api/papers/${paper.id}`, { saved })
-    } catch {}
+    } catch {
+      onUpdated(paper)
+      toast({ title: 'Could not save that paper', description: 'Check your connection and try again.', variant: 'destructive' })
+    }
   }
 
   return (

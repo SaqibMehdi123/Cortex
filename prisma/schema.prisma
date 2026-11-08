@@ -646,7 +646,7 @@ model Setting {
   id          String   @id @default(cuid())
   userId      String   @unique
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String   @default("there")
+  name        String   @default("") // display name; empty = fall back to the account name. (Was @default("there") — the greeting fallback leaked into every new user's data.)
   theme       String   @default("system") // light | dark | system
   digestTime  String   @default("09:00") // legacy, unused — the briefing sends daily at a fixed 03:00 UTC (08:00 PKT); column kept to avoid a destructive migration
   lastDigestSentAt DateTime? // when the user last actually received the briefing — idempotency marker so repeated hits on the same local calendar day can never double-email an account
