@@ -120,6 +120,10 @@ export function Meter({ value, className }: { value: number; className?: string 
 }
 
 // ─── Progress ring (SVG) ───────────────────────────────────────────
+// Pass `sizeMobile` where the ring sits next to a page title (News, Goals
+// headers): phones render a smaller ring with a tighter caption so the
+// ambient stat doesn't outweigh the heading; ≥sm keeps the given size.
+// Exactly one variant is ever in the a11y tree (display:none on the other).
 export function ProgressRing({
   value,
   size = 64,
@@ -127,29 +131,32 @@ export function ProgressRing({
   color = 'var(--chart-1)',
   label,
   sublabel,
+  sizeMobile,
 }: {
   value: number
   size?: number
+  sizeMobile?: number
   stroke?: number
   color?: string
   label?: ReactNode
   sublabel?: ReactNode
 }) {
-  const r = (size - stroke) / 2
-  const c = 2 * Math.PI * r
   const pct = Math.min(100, Math.max(0, value))
-  return (
-    <div className="flex flex-col items-center gap-1.5">
-      <div className="relative" style={{ width: size, height: size }}>
-        <svg width={size} height={size} className="-rotate-90" role="img" aria-label={`Progress ${pct}%`}>
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--muted)" strokeWidth={stroke} />
+
+  const ring = (ringSize: number, ringStroke: number, compact: boolean) => {
+    const r = (ringSize - ringStroke) / 2
+    const c = 2 * Math.PI * r
+    return (
+      <div className="relative" style={{ width: ringSize, height: ringSize }}>
+        <svg width={ringSize} height={ringSize} className="-rotate-90" role="img" aria-label={`Progress ${pct}%`}>
+          <circle cx={ringSize / 2} cy={ringSize / 2} r={r} fill="none" stroke="var(--muted)" strokeWidth={ringStroke} />
           <circle
-            cx={size / 2}
-            cy={size / 2}
+            cx={ringSize / 2}
+            cy={ringSize / 2}
             r={r}
             fill="none"
             stroke={color}
-            strokeWidth={stroke}
+            strokeWidth={ringStroke}
             strokeLinecap="round"
             strokeDasharray={c}
             strokeDashoffset={c - (pct / 100) * c}
@@ -157,10 +164,35 @@ export function ProgressRing({
           />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
-          {label ?? <span className="text-sm font-semibold">{pct}%</span>}
+          {label ?? <span className={cn('font-semibold', compact ? 'text-[11px]' : 'text-sm')}>{pct}%</span>}
         </div>
       </div>
-      {sublabel && <div className="max-w-[96px] truncate text-center text-xs text-muted-foreground">{sublabel}</div>}
+    )
+  }
+
+  const caption = (textCls: string, maxCls: string) =>
+    sublabel && <div className={cn('truncate text-center text-muted-foreground', textCls, maxCls)}>{sublabel}</div>
+
+  if (sizeMobile !== undefined) {
+    const mobileStroke = Math.max(3, Math.round(stroke * (sizeMobile / size)))
+    return (
+      <>
+        <div className="flex flex-col items-center gap-1 sm:hidden">
+          {ring(sizeMobile, mobileStroke, true)}
+          {caption('text-[10px]', 'max-w-[110px]')}
+        </div>
+        <div className="hidden flex-col items-center gap-1.5 sm:flex">
+          {ring(size, stroke, false)}
+          {caption('text-xs', 'max-w-[96px]')}
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      {ring(size, stroke, false)}
+      {caption('text-xs', 'max-w-[96px]')}
     </div>
   )
 }

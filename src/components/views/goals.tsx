@@ -232,6 +232,7 @@ export function GoalsView() {
               <ProgressRing
                 value={(weekSteps / STEP_TARGET) * 100}
                 size={44}
+                sizeMobile={34}
                 stroke={5}
                 color="var(--chart-2)"
                 label={<span className="font-mono text-xs font-semibold">{weekSteps}</span>}

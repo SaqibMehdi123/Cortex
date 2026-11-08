@@ -895,6 +895,7 @@ export function NewsView() {
             <ProgressRing
               value={(week.opens / week.target) * 100}
               size={44}
+              sizeMobile={34}
               stroke={5}
               color="var(--chart-2)"
               label={<span className="font-mono text-xs font-semibold">{week.opens}</span>}
