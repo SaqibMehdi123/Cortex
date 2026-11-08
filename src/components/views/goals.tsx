@@ -221,7 +221,6 @@ export function GoalsView() {
     <div className="anim-fade-up space-y-4 pb-8">
       <PageHeader
         title="Goals"
-        description="This week’s steps, not someday lists — every goal shows its next step."
         actions={
           <>
             {active.length > 0 && (
@@ -249,8 +248,8 @@ export function GoalsView() {
           title={completed.length > 0 ? 'No active goals right now' : 'Set your first goal'}
           description={
             completed.length > 0
-              ? 'You completed everything — time to aim at something new. Break it into milestones and watch the progress ring build up.'
-              : 'Break a big ambition into milestones, check them off, and watch the progress ring and streak build up.'
+              ? 'You completed everything — time to aim at something new.'
+              : 'Break a big ambition into milestones and watch the ring fill.'
           }
           action={{ label: 'Create a goal', onClick: () => setCreateOpen(true) }}
         />

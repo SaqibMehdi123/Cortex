@@ -1,9 +1,10 @@
 'use client'
 
-import { FaCheck, FaClock } from 'react-icons/fa6'
+import { FaCheck, FaChevronDown, FaClock, FaMagnifyingGlass, FaRotate, FaSliders, FaXmark } from 'react-icons/fa6'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import { useRef, useState, useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { motion, useMotionValue, animate } from 'framer-motion'
@@ -179,13 +180,13 @@ export function EmptyState({
   secondaryAction?: { label: string; onClick: () => void }
 }) {
   return (
-    <div className="anim-fade-up flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-card/50 px-6 py-14 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:h-5 [&_svg]:w-5">
+    <div className="anim-fade-up flex flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center sm:py-14">
+      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:h-5 [&_svg]:w-5">
         {icon}
       </div>
       <div>
-        <p className="text-lg font-semibold tracking-[-0.01em]">{title}</p>
-        <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">{description}</p>
+        <p className="text-base font-semibold tracking-[-0.01em]">{title}</p>
+        <p className="mx-auto mt-1 max-w-xs text-[13px] leading-relaxed text-muted-foreground sm:max-w-sm sm:text-sm">{description}</p>
       </div>
       {(action || secondaryAction) && (
         <div className="mt-1 flex flex-col items-center gap-2 sm:flex-row">
@@ -219,7 +220,9 @@ export function PageHeader({
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 className="text-2xl font-semibold leading-tight tracking-[-0.02em] sm:text-[1.7rem]">{title}</h1>
-        {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+        {/* filler subtitles only earn their space on wide screens — on a
+            phone every line of gray text pushes content down */}
+        {description && <p className="mt-0.5 hidden text-sm text-muted-foreground sm:block">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -234,6 +237,100 @@ export function SkeletonCard({ className }: { className?: string }) {
       <Skeleton className="h-3 w-2/3" />
       <Skeleton className="h-3 w-1/2" />
     </div>
+  )
+}
+
+// ─── Mobile filter disclosure ──────────────────────────────────────
+// The resting page shows ONE control line on a phone: search grows to
+// fill, every remaining control collapses behind a "Filters" toggle
+// whose badge counts active filters (progressive disclosure — fewer
+// visible controls, nothing removed; a filtered view is never silent
+// because the count + tinted toggle keep the state legible). Desktop
+// (≥sm) keeps the full inline row it always had.
+export function FilterBar({
+  search,
+  activeCount = 0,
+  open,
+  onOpenChange,
+  onReset,
+  children,
+  desktop,
+  mobileTrailing,
+}: {
+  search: { value: string; onChange: (v: string) => void; placeholder: string; ariaLabel: string }
+  activeCount?: number
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onReset?: () => void
+  /** filter controls revealed by the toggle on mobile */
+  children: ReactNode
+  /** ≥sm: the existing inline control row, unchanged */
+  desktop?: ReactNode
+  /** icon tools that stay visible beside the Filters toggle on mobile */
+  mobileTrailing?: ReactNode
+}) {
+  return (
+    <>
+      <div className="flex items-center gap-1.5 sm:hidden">
+        <div className="relative min-w-0 flex-1">
+          <FaMagnifyingGlass className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={search.value}
+            onChange={(e) => search.onChange(e.target.value)}
+            placeholder={search.placeholder}
+            aria-label={search.ariaLabel}
+            className="h-8 rounded-[10px] bg-muted/50 pl-8 pr-7 text-xs"
+          />
+          {search.value && (
+            <button
+              type="button"
+              onClick={() => search.onChange('')}
+              aria-label="Clear search"
+              className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <FaXmark className="h-3 w-3" aria-hidden />
+            </button>
+          )}
+        </div>
+        {mobileTrailing}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={activeCount > 0 ? `Filters — ${activeCount} active` : 'Filters'}
+          onClick={() => onOpenChange(!open)}
+          className={cn(
+            'flex h-8 shrink-0 items-center gap-1.5 rounded-[10px] px-2.5 text-xs font-medium transition-colors',
+            open || activeCount > 0
+              ? 'bg-primary/[0.08] text-primary ring-1 ring-inset ring-primary/25'
+              : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
+          )}
+        >
+          <FaSliders className="h-3 w-3" aria-hidden />
+          Filters
+          {activeCount > 0 && (
+            <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-primary-foreground tabular-nums">
+              {activeCount}
+            </span>
+          )}
+          <FaChevronDown className={cn('h-3 w-3 transition-transform', open && 'rotate-180')} aria-hidden />
+        </button>
+      </div>
+
+      {open && (
+        <div className="anim-fade-up rounded-xl border bg-card p-2.5 shadow-soft sm:hidden">
+          <div className="flex flex-wrap items-center gap-1.5">{children}</div>
+          {onReset && activeCount > 0 && (
+            <div className="mt-2 flex justify-end border-t pt-2">
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground" onClick={onReset}>
+                <FaRotate className="mr-1 h-3 w-3" aria-hidden /> Reset filters
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {desktop && <div className="hidden sm:block">{desktop}</div>}
+    </>
   )
 }
 

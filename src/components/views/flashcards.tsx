@@ -168,10 +168,9 @@ export function FlashcardsView() {
     <div className="anim-fade-up space-y-4 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-[-0.02em]">
-            <FaLayerGroup className="h-6 w-6 text-primary" /> Flashcards
+          <h1 className="text-2xl font-semibold tracking-[-0.02em]">
+            Flashcards
           </h1>
-          <p className="text-sm text-muted-foreground">Spaced repetition — highlights become memory.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setCreateOpen(true)}>
@@ -188,7 +187,7 @@ export function FlashcardsView() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{due > 0 ? <>card{due === 1 ? '' : 's'} due today</> : 'All caught up!'}</p>
-            <p className="text-sm text-muted-foreground">{due > 0 ? 'Clear the queue to keep your memory curve healthy.' : 'New cards come from highlights in the Reader — reviews appear as intervals elapse.'}</p>
+            <p className="text-sm text-muted-foreground">{due > 0 ? 'Clear the queue to keep your memory curve healthy.' : 'New cards come from Reader highlights.'}</p>
           </div>
           {due > 0 && (
             <Button onClick={startReview}>
@@ -205,7 +204,7 @@ export function FlashcardsView() {
             <EmptyState
               icon={<FaLayerGroup className="h-5 w-5" />}
               title="No flashcards yet"
-              description="Open any document in the Reader, select text, and tap “Flashcard” — the AI writes the question and answer for you. You can also write cards by hand."
+              description="Highlight text in the Reader to make cards — or write your own."
               action={{ label: 'Write a card now', onClick: () => setCreateOpen(true) }}
             />
           </div>

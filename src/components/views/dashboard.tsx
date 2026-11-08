@@ -393,7 +393,7 @@ export function DashboardView() {
               <EmptyState
                 icon={<FaBullseye className="h-5 w-5" />}
                 title="No goals yet"
-                description="Set a goal with milestones and watch the rings fill as you progress."
+                description="Set a goal with milestones and watch the ring fill."
                 action={{ label: 'Create your first goal', onClick: () => setView('goals') }}
               />
             ) : (

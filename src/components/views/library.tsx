@@ -413,9 +413,30 @@ export function LibraryView() {
             </div>
           )}
 
-          {/* ONE quiet control row — status segmented left, search right. The
-              same filters-left / search-right order every other tab uses. */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* Mobile: the status lens scrolls on one line, search gets its own
+              quiet line below (no Filters toggle — the lens is already fully
+              visible, there is nothing left to disclose). ≥sm keeps the
+              single inline row. */}
+          <div className="sm:hidden space-y-1.5">
+            <Segmented
+              value={status}
+              onChange={setStatus}
+              ariaLabel="Filter by reading status"
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'queued', label: 'Read later' },
+                { value: 'reading', label: 'Reading' },
+                { value: 'finished', label: 'Finished' },
+                { value: 'paused', label: 'Paused' },
+              ]}
+              className="max-w-full"
+            />
+            <div className="relative">
+              <FaMagnifyingGlass className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search library…" className="h-8 w-full rounded-[10px] bg-muted/50 pl-8 text-xs" aria-label="Search documents" />
+            </div>
+          </div>
+          <div className="hidden sm:flex flex-wrap items-center gap-1.5">
             <Segmented
               value={status}
               onChange={setStatus}

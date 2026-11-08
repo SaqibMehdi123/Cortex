@@ -290,7 +290,6 @@ export function PlansView() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-[-0.02em]">Plans</h1>
-          <p className="text-sm text-muted-foreground">Year → Quarter → Month → Week → Day, with deadlines, tasks and focus.</p>
         </div>
         {/* full-width row on mobile; labels collapse to icons — four labeled
             controls + the view toggle can't fit a 390px viewport in one line */}

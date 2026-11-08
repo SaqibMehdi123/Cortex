@@ -491,16 +491,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             while a book is open), the AI chat toggle, quick capture at
             the bottom — one shared column, so the pill can never cover
             the capture “+” */}
-        <div className="fixed bottom-20 right-4 z-40 flex flex-col items-end gap-3 lg:hidden">
+        <div className="fixed bottom-20 right-3 z-40 flex flex-col items-end gap-2 lg:hidden">
           <PomodoroPill />
           {readerDocId && <ReaderMindmapButton />}
           <ChatToggleButton />
           <button
             onClick={() => setCaptureOpen(true)}
-            className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform active:scale-95"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 ring-1 ring-background/40 transition-transform active:scale-95"
             aria-label="Quick capture"
           >
-            <FaPlus className="h-6 w-6" />
+            <FaPlus className="h-5 w-5" />
           </button>
         </div>
 

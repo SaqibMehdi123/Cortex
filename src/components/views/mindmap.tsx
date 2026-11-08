@@ -310,7 +310,7 @@ export function MindmapView() {
         <EmptyState
           icon={<FaShareNodes className="h-5 w-5" />}
           title="Start your first mindmap"
-          description="Generate one with AI from a topic, a document or your notes — or start from a blank canvas and build it yourself."
+          description="Generate one with AI — or start from a blank canvas."
           action={{ label: 'Generate with AI', onClick: () => setGenOpen(true) }}
           secondaryAction={{ label: 'Custom map', onClick: () => setCreateOpen(true) }}
         />
@@ -616,7 +616,6 @@ function Header({ onCreate, onBlank, hasMaps }: { onCreate: () => void; onBlank:
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 className="text-2xl font-semibold tracking-[-0.02em]">Mindmaps</h1>
-        <p className="text-sm text-muted-foreground">Generate with AI, or build your own from scratch.</p>
       </div>
       {hasMaps && (
         <div className="flex items-center gap-2">
@@ -693,7 +692,7 @@ function CreateDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpen
               }}
             />
           </div>
-          <p className="text-xs text-muted-foreground">You can rename, recolor, drag and connect nodes anytime — everything is editable on the canvas.</p>
+          <p className="text-xs text-muted-foreground">Everything stays editable on the canvas — rename, recolor, drag, connect.</p>
         </div>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>

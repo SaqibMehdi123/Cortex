@@ -76,7 +76,6 @@ export function AnalyticsView() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-[-0.02em]">Analytics</h1>
-          <p className="text-sm text-muted-foreground">Reading, tasks, focus and goal velocity.</p>
         </div>
         <Segmented
           ariaLabel="Stats range"

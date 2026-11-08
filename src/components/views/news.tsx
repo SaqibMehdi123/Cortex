@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast'
 import { useAutoSync } from '@/hooks/use-auto-sync'
 import { cn } from '@/lib/utils'
-import { EmptyState, GhostSelect, PageHeader, ProgressRing, Segmented, ToggleChip } from '@/components/shared'
+import { EmptyState, FilterBar, GhostSelect, PageHeader, ProgressRing, Segmented, ToggleChip } from '@/components/shared'
 import { timeAgo } from '@/lib/timeago'
 import { logContentOpen, markViewVisited, useFresh } from '@/lib/fresh'
 
@@ -79,6 +79,7 @@ function NewsTab() {
   const [fetching, setFetching] = useState(false)
   const [sourcesOpen, setSourcesOpen] = useState(false)
   const [markingRead, setMarkingRead] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   // debounce the search box: the useApi URL embeds q, so per-keystroke state
   // would fire one GET per character (and evict entries from the shared cache)
@@ -219,66 +220,128 @@ function NewsTab() {
         </section>
       )}
 
-      {/* ONE quiet control row — segmented category left, borderless selects
-          and icon tools right; chrome stays muted so the hero and the stories
-          own the page */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      {/* One quiet control line on a phone — the category lens stays visible,
+          everything else collapses behind the Filters toggle. ≥sm keeps the
+          full inline row. */}
+      <div className="sm:hidden">
         <Segmented
           value={category}
           onChange={setCategory}
           options={CATEGORIES.map((c) => ({ value: c.key, label: c.label }))}
           ariaLabel="Story category"
+          className="max-w-full"
         />
-        <ToggleChip active={savedOnly} onClick={() => setSavedOnly((v) => !v)} ariaLabel="Saved stories only">
-          <FaBookmark /> Saved
-        </ToggleChip>
-
-        <div className="ml-auto flex flex-wrap items-center gap-1">
-          {data && data.sources.length > 1 && (
-            <GhostSelect
-              value={source}
-              onChange={setSource}
-              ariaLabel="Filter by source"
-              options={[
-                { value: 'all', label: 'All sources' },
-                ...data.sources.map((s) => ({ value: s.name, label: `${s.name} (${s.count})` })),
-              ]}
-            />
-          )}
-          <GhostSelect
-            value={range}
-            onChange={setRange}
-            ariaLabel="Time range"
-            options={RANGES.map((r) => ({ value: r.key, label: r.label }))}
-          />
-          <div className="relative w-full sm:w-44">
-            <FaMagnifyingGlass className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search stories…" className="h-8 rounded-[10px] bg-muted/50 pl-8 text-xs" aria-label="Search news" />
-          </div>
-          <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
-          {articles.length > 0 && unreadCount > 0 && (
-            <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={markAllRead} disabled={markingRead} title="Mark every story as read">
-              {markingRead ? <FaSpinner className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FaEnvelopeOpen className="mr-1 h-3.5 w-3.5" />}
-              Mark read · {unreadCount}
-            </Button>
-          )}
-          {articles.length > 0 && (
+      </div>
+      <FilterBar
+        search={{ value: qInput, onChange: setQInput, placeholder: 'Search stories…', ariaLabel: 'Search news' }}
+        activeCount={(savedOnly ? 1 : 0) + (source !== 'all' ? 1 : 0) + (range !== 'all' ? 1 : 0)}
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        onReset={() => { setSavedOnly(false); setSource('all'); setRange('all') }}
+        mobileTrailing={
+          articles.length > 0 ? (
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-muted-foreground"
+              className="h-8 w-8 shrink-0 text-muted-foreground"
               onClick={fetchNews}
               disabled={fetching || autoFetching}
               title={lastFetchedAt && !fetching && !autoFetching ? `Pull fresh stories now · updated ${timeAgo(lastFetchedAt)}` : 'Pull fresh stories now'}
             >
               {(fetching || autoFetching) ? <FaSpinner className="animate-spin" /> : <FaRotate />}
             </Button>
-          )}
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={() => setSourcesOpen(true)} title="Manage sources">
-            <FaSliders />
+          ) : undefined
+        }
+        desktop={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Segmented
+              value={category}
+              onChange={setCategory}
+              options={CATEGORIES.map((c) => ({ value: c.key, label: c.label }))}
+              ariaLabel="Story category"
+            />
+            <ToggleChip active={savedOnly} onClick={() => setSavedOnly((v) => !v)} ariaLabel="Saved stories only">
+              <FaBookmark /> Saved
+            </ToggleChip>
+
+            <div className="ml-auto flex flex-wrap items-center gap-1">
+              {data && data.sources.length > 1 && (
+                <GhostSelect
+                  value={source}
+                  onChange={setSource}
+                  ariaLabel="Filter by source"
+                  options={[
+                    { value: 'all', label: 'All sources' },
+                    ...data.sources.map((s) => ({ value: s.name, label: `${s.name} (${s.count})` })),
+                  ]}
+                />
+              )}
+              <GhostSelect
+                value={range}
+                onChange={setRange}
+                ariaLabel="Time range"
+                options={RANGES.map((r) => ({ value: r.key, label: r.label }))}
+              />
+              <div className="relative w-full sm:w-44">
+                <FaMagnifyingGlass className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search stories…" className="h-8 rounded-[10px] bg-muted/50 pl-8 text-xs" aria-label="Search news" />
+              </div>
+              <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
+              {articles.length > 0 && unreadCount > 0 && (
+                <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={markAllRead} disabled={markingRead} title="Mark every story as read">
+                  {markingRead ? <FaSpinner className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FaEnvelopeOpen className="mr-1 h-3.5 w-3.5" />}
+                  Mark read · {unreadCount}
+                </Button>
+              )}
+              {articles.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-muted-foreground"
+                  onClick={fetchNews}
+                  disabled={fetching || autoFetching}
+                  title={lastFetchedAt && !fetching && !autoFetching ? `Pull fresh stories now · updated ${timeAgo(lastFetchedAt)}` : 'Pull fresh stories now'}
+                >
+                  {(fetching || autoFetching) ? <FaSpinner className="animate-spin" /> : <FaRotate />}
+                </Button>
+              )}
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={() => setSourcesOpen(true)} title="Manage sources">
+                <FaSliders />
+              </Button>
+            </div>
+          </div>
+        }
+      >
+        <ToggleChip active={savedOnly} onClick={() => setSavedOnly((v) => !v)} ariaLabel="Saved stories only">
+          <FaBookmark /> Saved
+        </ToggleChip>
+        {data && data.sources.length > 1 && (
+          <GhostSelect
+            value={source}
+            onChange={setSource}
+            ariaLabel="Filter by source"
+            options={[
+              { value: 'all', label: 'All sources' },
+              ...data.sources.map((s) => ({ value: s.name, label: `${s.name} (${s.count})` })),
+            ]}
+          />
+        )}
+        <GhostSelect
+          value={range}
+          onChange={setRange}
+          ariaLabel="Time range"
+          options={RANGES.map((r) => ({ value: r.key, label: r.label }))}
+        />
+        {articles.length > 0 && unreadCount > 0 && (
+          <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={markAllRead} disabled={markingRead} title="Mark every story as read">
+            {markingRead ? <FaSpinner className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FaEnvelopeOpen className="mr-1 h-3.5 w-3.5" />}
+            Mark read · {unreadCount}
           </Button>
-        </div>
-      </div>
+        )}
+        <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={() => setSourcesOpen(true)} title="Manage sources">
+          <FaSliders className="mr-1 h-3.5 w-3.5" /> Sources
+        </Button>
+      </FilterBar>
 
       {/* The feed — one calm hairline list: titles aligned, read stories fade,
           actions revealed on hover. Scanning one column beats zig-zagging
@@ -309,8 +372,8 @@ function NewsTab() {
             q || savedOnly || source !== 'all'
               ? 'Try widening the time range or clearing filters.'
               : autoFetching
-                ? 'Pulling your first stories from curated AI labs & newsletters — first visit only, then automatic.'
-                : 'Your feed refreshes automatically every few hours — or hit “Fetch” for a fresh pull right now.'
+                ? 'Fetching fresh stories — from here on it happens automatically.'
+                : 'The feed fills itself automatically — or pull fresh stories now.'
           }
           action={q || savedOnly || source !== 'all' || autoFetching ? undefined : { label: 'Fetch latest now', onClick: fetchNews }}
         />
@@ -555,6 +618,7 @@ function PapersTab() {
   const [qInput, setQInput] = useState('')
   const [q, setQ] = useState('')
   const [syncing, setSyncing] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   // same debounce as the news search — the URL embeds q
   useEffect(() => {
@@ -685,46 +749,91 @@ function PapersTab() {
         </section>
       )}
 
-      {/* ONE quiet control row — same register as the news tab */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      {/* Same mobile contract as the news tab: lens row + one control line. */}
+      <div className="sm:hidden">
         <Segmented
           value={range}
           onChange={setRange}
           options={RANGES.map((r) => ({ value: r.key, label: r.label }))}
           ariaLabel="Time range"
+          className="max-w-full"
         />
-        <ToggleChip active={savedOnly} onClick={() => setSavedOnly((v) => !v)} ariaLabel="Saved papers only">
-          <FaBookmark /> Saved
-        </ToggleChip>
-
-        <div className="ml-auto flex flex-wrap items-center gap-1">
-          <GhostSelect
-            value={sort}
-            onChange={setSort}
-            ariaLabel="Sort papers"
-            options={[
-              { value: 'date', label: 'Newest first' },
-              { value: 'upvotes', label: 'Top upvoted' },
-            ]}
-          />
-          <div className="relative w-full sm:w-44">
-            <FaMagnifyingGlass className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search papers…" className="h-8 rounded-[10px] bg-muted/50 pl-8 text-xs" aria-label="Search papers" />
-          </div>
-          {papers.length > 0 && (
+      </div>
+      <FilterBar
+        search={{ value: qInput, onChange: setQInput, placeholder: 'Search papers…', ariaLabel: 'Search papers' }}
+        activeCount={(savedOnly ? 1 : 0) + (sort !== 'date' ? 1 : 0)}
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        onReset={() => { setSavedOnly(false); setSort('date') }}
+        mobileTrailing={
+          papers.length > 0 ? (
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-muted-foreground"
+              className="h-8 w-8 shrink-0 text-muted-foreground"
               onClick={syncPapers}
               disabled={syncing || autoSyncing}
               title={papersLastFetchedAt && !syncing && !autoSyncing ? `Pull fresh papers now · updated ${timeAgo(papersLastFetchedAt)}` : 'Pull fresh papers now'}
             >
               {(syncing || autoSyncing) ? <FaSpinner className="animate-spin" /> : <FaRotate />}
             </Button>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+        desktop={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Segmented
+              value={range}
+              onChange={setRange}
+              options={RANGES.map((r) => ({ value: r.key, label: r.label }))}
+              ariaLabel="Time range"
+            />
+            <ToggleChip active={savedOnly} onClick={() => setSavedOnly((v) => !v)} ariaLabel="Saved papers only">
+              <FaBookmark /> Saved
+            </ToggleChip>
+
+            <div className="ml-auto flex flex-wrap items-center gap-1">
+              <GhostSelect
+                value={sort}
+                onChange={setSort}
+                ariaLabel="Sort papers"
+                options={[
+                  { value: 'date', label: 'Newest first' },
+                  { value: 'upvotes', label: 'Top upvoted' },
+                ]}
+              />
+              <div className="relative w-full sm:w-44">
+                <FaMagnifyingGlass className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search papers…" className="h-8 rounded-[10px] bg-muted/50 pl-8 text-xs" aria-label="Search papers" />
+              </div>
+              {papers.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-muted-foreground"
+                  onClick={syncPapers}
+                  disabled={syncing || autoSyncing}
+                  title={papersLastFetchedAt && !syncing && !autoSyncing ? `Pull fresh papers now · updated ${timeAgo(papersLastFetchedAt)}` : 'Pull fresh papers now'}
+                >
+                  {(syncing || autoSyncing) ? <FaSpinner className="animate-spin" /> : <FaRotate />}
+                </Button>
+              )}
+            </div>
+          </div>
+        }
+      >
+        <ToggleChip active={savedOnly} onClick={() => setSavedOnly((v) => !v)} ariaLabel="Saved papers only">
+          <FaBookmark /> Saved
+        </ToggleChip>
+        <GhostSelect
+          value={sort}
+          onChange={setSort}
+          ariaLabel="Sort papers"
+          options={[
+            { value: 'date', label: 'Newest first' },
+            { value: 'upvotes', label: 'Top upvoted' },
+          ]}
+        />
+      </FilterBar>
 
       {loading ? (
         <div className="divide-y overflow-hidden rounded-[10px] border bg-card shadow-soft">

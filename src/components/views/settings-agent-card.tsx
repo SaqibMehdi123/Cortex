@@ -2,14 +2,15 @@
 
 // Settings → Apply Agent card: default CV picker, preference editor, and the
 // one-click "delete my agent data" control required by the privacy rules.
+// Same quiet row language as the rest of Settings — labels left, controls
+// right, one hint line only where a decision needs it.
 
 import { useEffect, useState } from 'react'
-import { FaFileLines, FaRobot, FaShieldHalved, FaSpinner, FaTrashCan } from 'react-icons/fa6'
+import { FaFileLines, FaSpinner, FaTrashCan } from 'react-icons/fa6'
 import { api } from '@/lib/client'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { Switch } from '@/components/ui/switch'
@@ -40,6 +41,35 @@ const FAMILY_OPTIONS = [
   { key: 'research', label: 'Research' },
   { key: 'other', label: 'Other' },
 ]
+
+// One settings row: label (+ optional one-line hint) left, control right.
+// `stack` keeps the control under the label at full width (chip groups).
+// Rows stack on mobile, split on ≥sm, and sit inside a divide-y card.
+function Row({
+  label,
+  hint,
+  children,
+  className,
+  stack,
+}: {
+  label: React.ReactNode
+  hint?: React.ReactNode
+  children?: React.ReactNode
+  className?: string
+  stack?: boolean
+}) {
+  return (
+    <div className={cn('flex flex-col gap-2 px-4 py-3', !stack && 'sm:flex-row sm:items-center sm:justify-between sm:gap-4', className)}>
+      <div className="min-w-0">
+        <p className="text-[13px] font-medium leading-tight">{label}</p>
+        {hint && <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{hint}</p>}
+      </div>
+      {children && <div className={cn('flex flex-wrap items-center gap-2', !stack && 'shrink-0')}>{children}</div>}
+    </div>
+  )
+}
+
+const chipBase = 'rounded-full border px-2.5 py-1 text-xs font-medium transition-colors'
 
 export function AgentCard() {
   const { toast } = useToast()
@@ -107,38 +137,23 @@ export function AgentCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <FaRobot className="h-4 w-4 text-primary" /> Apply Agent
-        </CardTitle>
-        <CardDescription>Grounds every application the agent prepares. Upload or replace CVs from the agent chat&apos;s paperclip.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {/* status line */}
-        <div className="rounded-lg border bg-muted/40 p-3 text-xs">
-          {profile ? (
-            <>
-              <p className="font-medium">{profile.headline || 'Profile saved'}</p>
-              <p className="mt-0.5 text-muted-foreground">
-                {(profile.skills ?? []).slice(0, 8).join(' · ') || 'No skills parsed yet'}
-              </p>
-            </>
-          ) : (
-            <p className="text-muted-foreground">
-              No profile yet — open the Copilot dock, switch to <span className="font-medium text-foreground">Apply Agent</span> and attach your CV.
-            </p>
-          )}
-        </div>
+      <CardContent className="divide-y p-0">
+        <Row
+          label="Apply Agent"
+          hint={
+            profile
+              ? <span className="line-clamp-1">{profile.headline || 'Profile saved'} · {(profile.skills ?? []).slice(0, 8).join(' · ') || 'No skills parsed yet'}</span>
+              : 'No profile yet — attach a CV in the Copilot dock\'s Apply Agent tab.'
+          }
+        />
 
-        {/* default CV */}
         {resumes.length > 0 && (
-          <div className="space-y-1.5">
-            <Label className="text-xs">Default CV</Label>
+          <Row label="Default CV">
             <Select
               value={defaultResume?.id ?? ''}
               onValueChange={(id) => save({ defaultResumeId: id }, 'Default CV updated')}
             >
-              <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Pick a CV" /></SelectTrigger>
+              <SelectTrigger className="h-8 w-full text-xs sm:w-52" aria-label="Default CV"><SelectValue placeholder="Pick a CV" /></SelectTrigger>
               <SelectContent>
                 {resumes.map((r) => (
                   <SelectItem key={r.id} value={r.id}>
@@ -147,87 +162,103 @@ export function AgentCard() {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Row>
         )}
 
-        {/* preferences */}
-        <div className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <Label className="text-xs" htmlFor="agent-salary">Salary expectation</Label>
-              <Input id="agent-salary" value={salary} onChange={(e) => setSalary(e.target.value)} placeholder="e.g. 80k PKR" className="mt-1 h-9 text-xs" />
-            </div>
-            <div>
-              <Label className="text-xs" htmlFor="agent-locations">Locations (comma separated)</Label>
-              <Input id="agent-locations" value={locations} onChange={(e) => setLocations(e.target.value)} placeholder="Islamabad, Remote" className="mt-1 h-9 text-xs" />
-            </div>
-          </div>
-          <div>
-            <Label className="text-xs">Work setting</Label>
-            <div className="mt-1 flex flex-wrap gap-1.5">
-              {(['remote', 'hybrid_onsite', 'any'] as const).map((k) => (
-                <button
-                  key={k}
-                  onClick={() => setPrefs((p) => ({ ...p, remote: k }))}
-                  className={cn(
-                    'rounded-full border px-3 py-1 text-xs font-medium',
-                    (prefs.remote ?? 'any') === k ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-                  )}
-                >
-                  {k === 'remote' ? 'Remote only' : k === 'hybrid_onsite' ? 'Hybrid/onsite OK' : 'Any'}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <Label className="text-xs">Target role families</Label>
-            <div className="mt-1 flex flex-wrap gap-1.5">
-              {FAMILY_OPTIONS.map((f) => (
-                <button
-                  key={f.key}
-                  onClick={() => toggleFamily(f.key)}
-                  className={cn(
-                    'rounded-full border px-3 py-1 text-xs font-medium',
-                    (prefs.roleFamilies ?? []).includes(f.key) ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-                  )}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          {/* Tier B opt-in — honest experimental copy per the plan's guardrails */}
-          <div className="flex items-start gap-2.5 rounded-lg border p-3 text-xs">
-            <Switch
-              checked={atsOptIn}
-              onCheckedChange={(checked) => {
-                setAtsOptIn(checked)
-                save({ prefs: { atsOptIn: checked } }, checked ? 'Direct submissions enabled' : 'Direct submissions disabled')
-              }}
-              aria-label="Allow direct submissions to Greenhouse and Lever boards"
-              className="mt-0.5"
-            />
-            <span>
-              <span className="font-medium">Allow direct submissions to Greenhouse &amp; Lever boards</span>
-              <span className="mt-0.5 block text-muted-foreground">
-                Experimental. Still only after you approve each application — but the agent fills and submits the form itself. Max 5/day; every submission is logged with a full audit snapshot; failures fall back to the manual package.
-              </span>
-            </span>
-          </div>
-          <Button size="sm" onClick={() => save({ salaryTarget: salary, prefs: { locations: locations.split(',').map((s) => s.trim()).filter(Boolean) } })} disabled={saving}>
-            {saving && <FaSpinner className="mr-1.5 h-3.5 w-3.5 animate-spin" />} Save preferences
-          </Button>
-        </div>
+        <Row label="Salary expectation">
+          <Input
+            id="agent-salary"
+            value={salary}
+            onChange={(e) => setSalary(e.target.value)}
+            placeholder="e.g. 80k PKR"
+            className="h-8 w-full text-xs sm:w-44"
+            aria-label="Salary expectation"
+          />
+        </Row>
 
-        {/* danger zone */}
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-xs font-medium"><FaShieldHalved className="h-3.5 w-3.5 text-destructive" /> Delete my agent data</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">Removes every CV, your profile, all drafts and the agent chat. Pipeline entries stay.</p>
+        <Row label="Locations" hint="Comma separated.">
+          <Input
+            id="agent-locations"
+            value={locations}
+            onChange={(e) => setLocations(e.target.value)}
+            placeholder="Islamabad, Remote"
+            className="h-8 w-full text-xs sm:w-52"
+            aria-label="Locations, comma separated"
+          />
+        </Row>
+
+        <Row label="Work setting">
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Work setting">
+            {(['remote', 'hybrid_onsite', 'any'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={(prefs.remote ?? 'any') === k}
+                onClick={() => setPrefs((p) => ({ ...p, remote: k }))}
+                className={cn(
+                  chipBase,
+                  (prefs.remote ?? 'any') === k ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                )}
+              >
+                {k === 'remote' ? 'Remote only' : k === 'hybrid_onsite' ? 'Hybrid/onsite OK' : 'Any'}
+              </button>
+            ))}
           </div>
+        </Row>
+
+        <Row label="Target role families" stack>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Target role families">
+            {FAMILY_OPTIONS.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                aria-pressed={(prefs.roleFamilies ?? []).includes(f.key)}
+                onClick={() => toggleFamily(f.key)}
+                className={cn(
+                  chipBase,
+                  (prefs.roleFamilies ?? []).includes(f.key) ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </Row>
+
+        {/* Tier B opt-in — honest experimental copy, one line */}
+        <Row
+          label={
+            <span className="flex items-center gap-2.5">
+              <Switch
+                checked={atsOptIn}
+                onCheckedChange={(checked) => {
+                  setAtsOptIn(checked)
+                  save({ prefs: { atsOptIn: checked } }, checked ? 'Direct submissions enabled' : 'Direct submissions disabled')
+                }}
+                aria-label="Allow direct submissions to Greenhouse and Lever boards"
+              />
+              Direct submissions (Greenhouse &amp; Lever)
+            </span>
+          }
+          hint="Experimental — you still approve every submission. Max 5/day, fully audited, failures fall back to the manual package."
+        />
+
+        <Row label="These apply to new applications" className="!py-3">
+          <Button size="sm" className="h-8 text-xs" onClick={() => save({ salaryTarget: salary, prefs: { locations: locations.split(',').map((s) => s.trim()).filter(Boolean) } })} disabled={saving}>
+            {saving && <FaSpinner className="mr-1.5 h-3.5 w-3.5 animate-spin" />} Save
+          </Button>
+        </Row>
+
+        {/* danger zone — same card, quiet destructive row */}
+        <Row
+          label={<span className="text-danger">Delete my agent data</span>}
+          hint="Removes every CV, your profile, drafts and the agent chat. Pipeline entries stay."
+          className="sm:items-center"
+        >
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="sm" disabled={deleting || (!profile && resumes.length === 0)}>
+              <Button variant="outline" size="sm" className="h-8 border-danger/40 text-xs text-danger hover:bg-danger/10" disabled={deleting || (!profile && resumes.length === 0)}>
                 {deleting ? <FaSpinner className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FaTrashCan className="mr-1.5 h-3.5 w-3.5" />} Delete
               </Button>
             </AlertDialogTrigger>
@@ -244,7 +275,7 @@ export function AgentCard() {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        </div>
+        </Row>
       </CardContent>
     </Card>
   )
