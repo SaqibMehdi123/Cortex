@@ -1,15 +1,16 @@
 'use client'
 
-// Settings → Apply Agent card: default CV picker, preference editor, and the
-// one-click "delete my agent data" control required by the privacy rules.
-// Same quiet row language as the rest of Settings — labels left, controls
-// right, one hint line only where a decision needs it.
+// Settings → Apply Agent card: default CV picker, job preferences, the ATS
+// opt-in, and the one-click "delete my agent data" control required by the
+// privacy rules. ONE save model, same as the rest of Settings: every change
+// PATCHes immediately (the server merges prefs slices) and an inline
+// "Saved" mark confirms. No save buttons — the old save-a-subset row was
+// the least intuitive element on the page.
 
-import { useEffect, useState } from 'react'
-import { FaFileLines, FaSpinner, FaTrashCan } from 'react-icons/fa6'
+import { useEffect, useRef, useState } from 'react'
+import { FaCheck, FaChevronDown, FaFileLines, FaSpinner, FaTrashCan } from 'react-icons/fa6'
 import { api } from '@/lib/client'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
@@ -69,13 +70,30 @@ function Row({
   )
 }
 
+// Inline save confirmation (same language as Settings rows). Reserved width,
+// opacity fade — no layout shift.
+function SavedMark({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'flex w-14 shrink-0 items-center justify-center gap-1 text-[11px] font-medium text-chart-2 transition-opacity duration-300',
+        on ? 'opacity-100' : 'opacity-0'
+      )}
+    >
+      <FaCheck className="h-3 w-3" /> Saved
+    </span>
+  )
+}
+
 const chipBase = 'rounded-full border px-2.5 py-1 text-xs font-medium transition-colors'
 
 export function AgentCard() {
   const { toast } = useToast()
   const [data, setData] = useState<AgentProfilePayload | null>(null)
-  const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [flash, setFlash] = useState<string | null>(null)
+  const flashTimer = useRef<number | null>(null)
 
   const profile = data?.profile ?? null
   const resumes = data?.resumes ?? []
@@ -86,6 +104,15 @@ export function AgentCard() {
   const [locations, setLocations] = useState('')
   const [prefs, setPrefs] = useState<ProfilePrefs>({})
   const [atsOptIn, setAtsOptIn] = useState(false)
+  // loaded mirrors — so blur handlers only PATCH when the value actually changed
+  const [loadedSalary, setLoadedSalary] = useState('')
+  const [loadedLocations, setLoadedLocations] = useState('')
+
+  function ping(key: string) {
+    setFlash(key)
+    if (flashTimer.current) window.clearTimeout(flashTimer.current)
+    flashTimer.current = window.setTimeout(() => setFlash(null), 1800)
+  }
 
   useEffect(() => {
     api
@@ -93,30 +120,58 @@ export function AgentCard() {
       .then((d) => {
         setData(d)
         setSalary(d.profile?.salaryTarget ?? '')
+        setLoadedSalary(d.profile?.salaryTarget ?? '')
         setLocations((d.profile?.prefs?.locations ?? []).join(', '))
+        setLoadedLocations((d.profile?.prefs?.locations ?? []).join(', '))
         setPrefs(d.profile?.prefs ?? {})
         setAtsOptIn(Boolean((d.profile?.prefs as { atsOptIn?: boolean } | null)?.atsOptIn))
       })
       .catch(() => setData({ profile: null, resumes: [] }))
   }, [])
 
-  async function save(patch: Record<string, unknown>, message = 'Agent settings saved') {
-    setSaving(true)
+  // PATCH one slice; optimistic UI already applied by the caller, reverted
+  // here on failure. `key` drives the inline Saved mark.
+  async function patch(body: Record<string, unknown>, key: string, revert?: () => void): Promise<boolean> {
     try {
-      const updated = await api.patch<AgentProfilePayload>('/api/agent/profile', patch)
+      const updated = await api.patch<AgentProfilePayload>('/api/agent/profile', body)
       setData((prev) => (updated?.profile !== undefined ? { ...prev, profile: updated.profile, resumes: updated.resumes ?? prev?.resumes ?? [] } : prev))
-      toast({ title: message })
+      ping(key)
+      return true
     } catch (e) {
+      revert?.()
       toast({ title: (e as Error).message || 'Could not save', variant: 'destructive' })
-    } finally {
-      setSaving(false)
+      return false
     }
+  }
+
+  function chooseRemote(k: 'remote' | 'hybrid_onsite' | 'any') {
+    const prev = prefs.remote
+    setPrefs((p) => ({ ...p, remote: k }))
+    patch({ prefs: { remote: k } }, 'remote', () => setPrefs((p) => ({ ...p, remote: prev })))
   }
 
   function toggleFamily(key: string) {
     const current = prefs.roleFamilies ?? []
     const next = current.includes(key) ? current.filter((k) => k !== key) : [...current, key]
     setPrefs((p) => ({ ...p, roleFamilies: next }))
+    patch({ prefs: { roleFamilies: next } }, 'families', () => setPrefs((p) => ({ ...p, roleFamilies: current })))
+  }
+
+  function chooseAts(checked: boolean) {
+    setAtsOptIn(checked)
+    patch({ prefs: { atsOptIn: checked } }, 'ats', () => setAtsOptIn(!checked))
+  }
+
+  function blurSalary() {
+    const next = salary.trim()
+    if (next === loadedSalary) return
+    patch({ salaryTarget: next }, 'salary', () => setSalary(loadedSalary)).then((ok) => ok && setLoadedSalary(next))
+  }
+
+  function blurLocations() {
+    if (locations === loadedLocations) return
+    const arr = locations.split(',').map((s) => s.trim()).filter(Boolean)
+    patch({ prefs: { locations: arr } }, 'locations', () => setLocations(loadedLocations)).then((ok) => ok && setLoadedLocations(locations))
   }
 
   async function deleteAgentData() {
@@ -125,8 +180,11 @@ export function AgentCard() {
       await api.del('/api/agent/data')
       setData({ profile: null, resumes: [] })
       setSalary('')
+      setLoadedSalary('')
       setLocations('')
+      setLoadedLocations('')
       setPrefs({})
+      setAtsOptIn(false)
       toast({ title: 'Agent data deleted', description: 'CVs, profile, drafts and the agent chat were removed.' })
     } catch {
       toast({ title: 'Could not delete agent data', variant: 'destructive' })
@@ -135,23 +193,36 @@ export function AgentCard() {
     }
   }
 
-  return (
-    <Card>
-      <CardContent className="divide-y p-0">
-        <Row
-          label="Apply Agent"
-          hint={
-            profile
-              ? <span className="line-clamp-1">{profile.headline || 'Profile saved'} · {(profile.skills ?? []).slice(0, 8).join(' · ') || 'No skills parsed yet'}</span>
-              : 'No profile yet — attach a CV in the Copilot dock\'s Apply Agent tab.'
-          }
-        />
+  // Progressive disclosure: for a user without a parsed profile the seven
+  // preference rows are noise — collapse them behind one line; once a CV is
+  // attached they render open (open is the initial state, user toggles win).
+  const hasProfile = Boolean(profile)
 
+  return (
+    <>
+      <Row
+        label="Profile"
+        hint={
+          profile
+            ? <span className="line-clamp-1">{profile.headline || 'Profile saved'} · {(profile.skills ?? []).slice(0, 8).join(' · ') || 'No skills parsed yet'}</span>
+            : 'No profile yet — attach a CV in the Copilot dock\'s Apply Agent tab.'
+        }
+      />
+
+      <details open={hasProfile} className="group">
+        <summary className="flex cursor-pointer select-none list-none items-center justify-between gap-4 px-4 py-3 text-[13px] font-medium [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2">
+            <FaChevronDown className="h-3 w-3 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+            Job preferences
+          </span>
+          <span className="hidden text-xs font-normal text-muted-foreground sm:block">Salary · locations · work setting · roles</span>
+        </summary>
+        <div className="divide-y border-t">
         {resumes.length > 0 && (
           <Row label="Default CV">
             <Select
               value={defaultResume?.id ?? ''}
-              onValueChange={(id) => save({ defaultResumeId: id }, 'Default CV updated')}
+              onValueChange={(id) => patch({ defaultResumeId: id }, 'cv')}
             >
               <SelectTrigger className="h-8 w-full text-xs sm:w-52" aria-label="Default CV"><SelectValue placeholder="Pick a CV" /></SelectTrigger>
               <SelectContent>
@@ -162,6 +233,7 @@ export function AgentCard() {
                 ))}
               </SelectContent>
             </Select>
+            <SavedMark on={flash === 'cv'} />
           </Row>
         )}
 
@@ -170,21 +242,27 @@ export function AgentCard() {
             id="agent-salary"
             value={salary}
             onChange={(e) => setSalary(e.target.value)}
+            onBlur={blurSalary}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur() } }}
             placeholder="e.g. 80k PKR"
             className="h-8 w-full text-xs sm:w-44"
             aria-label="Salary expectation"
           />
+          <SavedMark on={flash === 'salary'} />
         </Row>
 
-        <Row label="Locations" hint="Comma separated.">
+        <Row label="Locations">
           <Input
             id="agent-locations"
             value={locations}
             onChange={(e) => setLocations(e.target.value)}
+            onBlur={blurLocations}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur() } }}
             placeholder="Islamabad, Remote"
             className="h-8 w-full text-xs sm:w-52"
             aria-label="Locations, comma separated"
           />
+          <SavedMark on={flash === 'locations'} />
         </Row>
 
         <Row label="Work setting">
@@ -195,7 +273,7 @@ export function AgentCard() {
                 type="button"
                 role="radio"
                 aria-checked={(prefs.remote ?? 'any') === k}
-                onClick={() => setPrefs((p) => ({ ...p, remote: k }))}
+                onClick={() => chooseRemote(k)}
                 className={cn(
                   chipBase,
                   (prefs.remote ?? 'any') === k ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -205,6 +283,7 @@ export function AgentCard() {
               </button>
             ))}
           </div>
+          <SavedMark on={flash === 'remote'} />
         </Row>
 
         <Row label="Target role families" stack>
@@ -224,6 +303,7 @@ export function AgentCard() {
               </button>
             ))}
           </div>
+          <SavedMark on={flash === 'families'} />
         </Row>
 
         {/* Tier B opt-in — honest experimental copy, one line */}
@@ -232,26 +312,23 @@ export function AgentCard() {
             <span className="flex items-center gap-2.5">
               <Switch
                 checked={atsOptIn}
-                onCheckedChange={(checked) => {
-                  setAtsOptIn(checked)
-                  save({ prefs: { atsOptIn: checked } }, checked ? 'Direct submissions enabled' : 'Direct submissions disabled')
-                }}
+                onCheckedChange={chooseAts}
                 aria-label="Allow direct submissions to Greenhouse and Lever boards"
               />
               Direct submissions (Greenhouse &amp; Lever)
             </span>
           }
-          hint="Experimental — you still approve every submission. Max 5/day, fully audited, failures fall back to the manual package."
-        />
-
-        <Row label="These apply to new applications" className="!py-3">
-          <Button size="sm" className="h-8 text-xs" onClick={() => save({ salaryTarget: salary, prefs: { locations: locations.split(',').map((s) => s.trim()).filter(Boolean) } })} disabled={saving}>
-            {saving && <FaSpinner className="mr-1.5 h-3.5 w-3.5 animate-spin" />} Save
-          </Button>
+          hint="Experimental — you approve every submission. Max 5/day, fully audited."
+        >
+          <SavedMark on={flash === 'ats'} />
         </Row>
 
-        {/* danger zone — same card, quiet destructive row */}
-        <Row
+        <p className="px-4 py-2.5 text-xs text-muted-foreground">Changes save automatically and apply to new applications.</p>
+        </div>
+      </details>
+
+      {/* danger — quiet destructive row, kept away from the preference rows */}
+      <Row
           label={<span className="text-danger">Delete my agent data</span>}
           hint="Removes every CV, your profile, drafts and the agent chat. Pipeline entries stay."
           className="sm:items-center"
@@ -276,7 +353,6 @@ export function AgentCard() {
             </AlertDialogContent>
           </AlertDialog>
         </Row>
-      </CardContent>
-    </Card>
+    </>
   )
 }
