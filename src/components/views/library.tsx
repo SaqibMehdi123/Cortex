@@ -112,12 +112,15 @@ function CoverStack({ docs }: { docs: DocumentItem[] }) {
 
 export function LibraryView() {
   const openReader = useUI((s) => s.openReader)
+  // the Reading/Notes tab lives in the shared UI store (persisted + URL-synced)
+  // so ⌘K note results and shareable ?view=library&tab=notes links land here
+  const libTab = useUI((s) => s.libTab)
+  const setLibTab = useUI((s) => s.setLibTab)
   const { toast } = useToast()
   const [status, setStatus] = useState('all')
   const [qInput, setQInput] = useState('')
   const [q, setQ] = useState('')
   const [layout, setLayout] = useState<'grid' | 'list'>('grid')
-  const [libTab, setLibTab] = useState<'documents' | 'notes'>('documents')
   const [importOpen, setImportOpen] = useState(false)
   const [notes, setNotes] = useState<Note[] | null>(null)
   const [viewNote, setViewNote] = useState<Note | null>(null)

@@ -1,7 +1,7 @@
 'use client'
 
 import { FaBookOpen, FaLayerGroup, FaPlay, FaPlus, FaRotateLeft, FaSpinner, FaTrashCan, FaTriangleExclamation } from 'react-icons/fa6'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, fmtDate } from '@/lib/client'
 import type { Flashcard } from '@/lib/types'
 import { useApi } from '@/lib/client'
@@ -102,8 +102,20 @@ export function FlashcardsView() {
     }
   }
 
-  // keyboard review: Space flips, 1–4 grade — the Anki convention, and the
-  // only path for keyboard users (the overlay is pointer-first otherwise)
+  // keyboard review: Space flips, 1–4 grade — the Anki convention. The overlay
+  // is a real modal now: focus enters it on open and returns on close.
+  const reviewRef = useRef<HTMLDivElement>(null)
+  const reviewReturnFocus = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (reviewing) {
+      reviewReturnFocus.current = document.activeElement as HTMLElement
+      // focus lands after the overlay mounts
+      requestAnimationFrame(() => reviewRef.current?.focus())
+    } else {
+      reviewReturnFocus.current?.focus()
+      reviewReturnFocus.current = null
+    }
+  }, [reviewing])
   useEffect(() => {
     if (!reviewing) return
     const onKey = (e: KeyboardEvent) => {
@@ -239,10 +251,29 @@ export function FlashcardsView() {
       <AnimatePresence>
         {reviewing && current && (
           <motion.div
+            ref={reviewRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Flashcard review"
+            tabIndex={-1}
+            onKeyDown={(e) => {
+              // keep Tab cycling INSIDE the overlay — the page underneath is
+              // inert while reviewing, and Tab escaping to it is disorienting
+              if (e.key !== 'Tab') return
+              const nodes = reviewRef.current?.querySelectorAll<HTMLElement>(
+                'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+              )
+              if (!nodes?.length) return
+              const list = Array.from(nodes)
+              const i = list.indexOf(document.activeElement as HTMLElement)
+              const dir = e.shiftKey ? -1 : 1
+              e.preventDefault()
+              list[(i + dir + list.length) % list.length]?.focus()
+            }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex flex-col bg-background"
+            className="fixed inset-0 z-50 flex flex-col bg-background outline-none"
           >
             <div className="flex items-center gap-3 px-5 py-4">
               <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Exit review" onClick={() => { setReviewing(false); setCurrent(null); reload() }}>

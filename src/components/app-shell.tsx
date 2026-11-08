@@ -127,6 +127,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // badge = everything that needs attention today (the same rows the
   // notification panel lists first) — not the whole day agenda
   const notifCount = dueFlashcards + urgentDeadlines + remindersToday + dueTodayCount
+  // a bare number hides WHAT needs attention — screen readers get the breakdown
+  const notifAria = notifCount > 0
+    ? `Notifications: ${[
+        dueTodayCount > 0 && `${dueTodayCount} task${dueTodayCount === 1 ? '' : 's'} due today`,
+        remindersToday > 0 && `${remindersToday} reminder${remindersToday === 1 ? '' : 's'}`,
+        urgentDeadlines > 0 && `${urgentDeadlines} deadline${urgentDeadlines === 1 ? '' : 's'} within 2 days`,
+        dueFlashcards > 0 && `${dueFlashcards} flashcard${dueFlashcards === 1 ? '' : 's'} due`,
+      ].filter(Boolean).join(', ')}`
+    : 'Notifications — nothing needs attention today'
   const collapsed = sidebarCollapsed
   // platform-aware shortcut hint (⌘ on Apple devices, Ctrl elsewhere)
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent)
@@ -233,7 +242,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="space-y-1 border-t px-2 py-3">
             <Popover>
               <PopoverTrigger asChild>
-                <button aria-label={`Notifications${notifCount > 0 ? ` (${notifCount})` : ''}`} className={cn('relative flex min-h-[36px] w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', collapsed && 'justify-center px-0')}>
+                <button aria-label={notifAria} className={cn('relative flex min-h-[36px] w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', collapsed && 'justify-center px-0')}>
                   <FaBell className="h-4 w-4" />
                   {!collapsed && 'Notifications'}
                   {notifCount > 0 && (
@@ -305,7 +314,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <SheetTrigger asChild>
               <button
                 className="relative flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                aria-label={`Notifications${notifCount > 0 ? ` (${notifCount})` : ''}`}
+                aria-label={notifAria}
               >
                 <FaBell className="h-4 w-4" />
                 {notifCount > 0 && <span className="absolute right-1 top-1 flex h-2 w-2"><span className="h-2 w-2 rounded-full bg-danger" /></span>}

@@ -194,6 +194,20 @@ export function ReaderView() {
   // The popup reuses the rail's chat body — one conversation, every host.
   const [pdfFullscreen, setPdfFullscreen] = useState(false)
   const readerChatOpen = useUI((s) => s.readerChatOpen)
+  // focus enters the AI popup when it opens (SR users hear "AI chat" instead
+  // of silence) and returns to the toggle that opened it on close. It stays
+  // NON-modal on purpose — Tab may still leave into the PDF for selection.
+  const aiChatRef = useRef<HTMLDivElement>(null)
+  const aiChatReturnFocus = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (readerChatOpen) {
+      aiChatReturnFocus.current = document.activeElement as HTMLElement
+      requestAnimationFrame(() => aiChatRef.current?.focus())
+    } else if (aiChatReturnFocus.current) {
+      aiChatReturnFocus.current.focus()
+      aiChatReturnFocus.current = null
+    }
+  }, [readerChatOpen])
   const setReaderChatOpen = useUI((s) => s.setReaderChatOpen)
   // The floating vertical icon stack (app shell) hosts the mindmap entry —
   // it flips this one-shot store flag; the mounted reader opens the dialog.
@@ -1413,8 +1427,10 @@ export function ReaderView() {
       {doc && readerChatOpen && createPortal(
         <div className={cn('pointer-events-none fixed inset-0', pdfFullscreen ? 'z-[70]' : 'z-40')}>
           <div
+            ref={aiChatRef}
+            tabIndex={-1}
             className={cn(
-              'anim-pop pointer-events-auto absolute flex w-[min(420px,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border bg-popover shadow-xl',
+              'anim-pop pointer-events-auto absolute flex w-[min(420px,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border bg-popover shadow-xl outline-none',
               // normal view: clear the floating vertical icon stack
               // (mindmap / Copilot / Quick capture); fullscreen: sit just
               // above the in-overlay toggle

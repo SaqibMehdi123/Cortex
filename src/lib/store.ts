@@ -7,12 +7,14 @@ import type { ViewKey } from './nav-config'
 export type CareerTab = 'pipeline' | 'discover' | 'scholarships'
 export type NewsTab = 'news' | 'papers'
 
-interface UIState {
+export interface UIState {
   view: ViewKey
   /** which sub-page of the Career view is open (sidebar dropdown jumps straight here) */
   careerTab: CareerTab
   /** which sub-page of the News & Papers view is open */
   newsTab: NewsTab
+  /** Library's inner tab (Reading grid vs quick-capture Notes) */
+  libTab: 'documents' | 'notes'
   readerDocId: string | null
   copilotOpen: boolean
   captureOpen: boolean
@@ -37,6 +39,7 @@ interface UIState {
   setView: (v: ViewKey) => void
   setCareerTab: (t: CareerTab) => void
   setNewsTab: (t: NewsTab) => void
+  setLibTab: (t: 'documents' | 'notes') => void
   openReader: (docId: string) => void
   closeReader: () => void
   setCopilotOpen: (open: boolean) => void
@@ -51,17 +54,19 @@ interface UIState {
   setReaderMemoryHint: (v: boolean) => void
 }
 
-// `view` + `readerDocId` + sidebarCollapsed survive a reload so the workspace
-// reopens exactly where the user left it (same section, same open book).
-// Transient overlays (copilot, capture, command bar, mobile sheet…) stay
-// session-only. Rehydration is manual (skipHydration) so SSR markup always
-// matches the first client render — page.tsx triggers it in an effect.
+// `view` + the sub-tabs + `readerDocId` + sidebarCollapsed survive a reload so
+// the workspace reopens exactly where the user left it (same section, same
+// sub-page, same open book). Transient overlays (copilot, capture, command
+// bar, mobile sheet…) stay session-only. Rehydration is manual
+// (skipHydration) so SSR markup always matches the first client render —
+// page.tsx triggers it in an effect.
 export const useUI = create<UIState>()(
   persist(
     (set) => ({
       view: 'dashboard',
       careerTab: 'pipeline',
       newsTab: 'news',
+      libTab: 'documents',
       readerDocId: null,
       copilotOpen: false,
       captureOpen: false,
@@ -78,6 +83,7 @@ export const useUI = create<UIState>()(
       setView: (v) => set({ view: v, mobileMoreOpen: false, readerDocId: null, readerChatOpen: false, readerMindmapOpen: false, readerMemoryHint: false }),
       setCareerTab: (t) => set({ careerTab: t }),
       setNewsTab: (t) => set({ newsTab: t }),
+      setLibTab: (t) => set({ libTab: t }),
       openReader: (docId) => set({ readerDocId: docId }),
       closeReader: () => set({ readerDocId: null, readerChatOpen: false, readerMindmapOpen: false, readerMemoryHint: false }),
       setCopilotOpen: (open) => set({ copilotOpen: open }),
@@ -97,6 +103,9 @@ export const useUI = create<UIState>()(
       skipHydration: true,
       partialize: (s) => ({
         view: s.view,
+        careerTab: s.careerTab,
+        newsTab: s.newsTab,
+        libTab: s.libTab,
         readerDocId: s.readerDocId,
         sidebarCollapsed: s.sidebarCollapsed,
       }),

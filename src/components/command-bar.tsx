@@ -17,6 +17,7 @@ export function CommandBar() {
   const setView = useUI((s) => s.setView)
   const setCareerTab = useUI((s) => s.setCareerTab)
   const setNewsTab = useUI((s) => s.setNewsTab)
+  const setLibTab = useUI((s) => s.setLibTab)
   const setCaptureOpen = useUI((s) => s.setCaptureOpen)
   const openReader = useUI((s) => s.openReader)
   const { resolvedTheme, setTheme } = useTheme()
@@ -171,7 +172,15 @@ export function CommandBar() {
         {results?.notes.length ? (
           <CommandGroup heading="Notes">
             {results.notes.map((n) => (
-              <CommandItem key={n.id} onSelect={() => go('library')}>
+              <CommandItem
+                key={n.id}
+                onSelect={() => {
+                  // land ON the notes tab instead of dropping the user in the
+                  // reading grid to hunt for it
+                  setLibTab('notes')
+                  go('library')
+                }}
+              >
                 <FaFileLines /> {n.title ?? n.content.slice(0, 60)}
               </CommandItem>
             ))}

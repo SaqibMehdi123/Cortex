@@ -337,10 +337,33 @@ export function Segmented({
   ariaLabel?: string
   className?: string
 }) {
+  const listRef = useRef<HTMLDivElement>(null)
+
+  // WAI-ARIA tabs pattern: arrows move (and activate) the selection with
+  // wrap-around; Home/End jump. Without this the roving tabindex locks
+  // keyboard users onto a single tab.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return
+    e.preventDefault()
+    const tabs = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])
+    if (!tabs.length) return
+    const active = document.activeElement as HTMLButtonElement | null
+    let i = active ? tabs.indexOf(active) : -1
+    if (e.key === 'Home') i = 0
+    else if (e.key === 'End') i = tabs.length - 1
+    else i = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length
+    const next = tabs[i]
+    next?.focus()
+    const v = next?.getAttribute('data-value')
+    if (v) onChange(v)
+  }
+
   return (
     <div
+      ref={listRef}
       role="tablist"
       aria-label={ariaLabel}
+      onKeyDown={onKeyDown}
       className={cn(
         'inline-flex h-8 max-w-full items-center gap-0.5 overflow-x-auto rounded-[10px] bg-muted/70 p-[3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         className
@@ -353,10 +376,12 @@ export function Segmented({
             key={o.value}
             type="button"
             role="tab"
+            data-value={o.value}
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
-              'flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors [&_svg]:h-3 [&_svg]:w-3',
+              'flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/60 [&_svg]:h-3 [&_svg]:w-3',
               active ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
             )}
           >

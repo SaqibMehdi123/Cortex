@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { AppShell } from '@/components/app-shell'
 import { CommandBar } from '@/components/command-bar'
 import { CopilotDock } from '@/components/copilot-dock'
@@ -18,12 +18,16 @@ import { FlashcardsView } from '@/components/views/flashcards'
 import { AnalyticsView } from '@/components/views/analytics'
 import { SettingsView } from '@/components/views/settings'
 import { useUI, NAV_ITEMS, type ViewKey } from '@/lib/nav-config'
+import type { UIState } from '@/lib/store'
 import { useViewScroll } from '@/hooks/use-view-scroll'
 import { useToast } from '@/hooks/use-toast'
 import { clearApiCache } from '@/lib/client'
 
 export default function Home() {
   const view = useUI((s) => s.view)
+  const careerTab = useUI((s) => s.careerTab)
+  const newsTab = useUI((s) => s.newsTab)
+  const libTab = useUI((s) => s.libTab)
   const readerDocId = useUI((s) => s.readerDocId)
   const hydrated = useUI((s) => s.hydrated)
   const { toast } = useToast()
@@ -38,24 +42,71 @@ export default function Home() {
       .then(() => useUI.persist.rehydrate())
       .catch(() => {})
       .finally(() => {
-        // Apply Agent / briefing deep links: /app?view=career&tab=discover
-        // lands the user straight on the referenced section. Runs inside the
-        // rehydrate chain so the persisted view is overridden intentionally.
-        const params = new URLSearchParams(window.location.search)
-        const deepView = params.get('view')
+        // Shareable deep links: /app?view=career&tab=discover (or
+        // ?view=library&tab=notes, ?view=news&tab=papers) land the user
+        // straight on the referenced section — and STAY in the URL now, so
+        // Back/Forward work and the link can be re-sent.
+        const p = new URLSearchParams(window.location.search)
+        const deepView = p.get('view')
         if (deepView && NAV_ITEMS.some((n) => n.key === deepView)) {
-          useUI.setState({ view: deepView as ViewKey })
-          const tab = params.get('tab')
-          if (deepView === 'career' && (tab === 'pipeline' || tab === 'discover' || tab === 'scholarships')) {
-            useUI.setState({ careerTab: tab })
-          }
-          window.history.replaceState({}, '', window.location.pathname)
+          const tab = p.get('tab')
+          const patch: Partial<UIState> = { view: deepView as ViewKey }
+          if (deepView === 'career' && (tab === 'pipeline' || tab === 'discover' || tab === 'scholarships')) patch.careerTab = tab
+          if (deepView === 'news' && (tab === 'news' || tab === 'papers')) patch.newsTab = tab
+          if (deepView === 'library' && (tab === 'documents' || tab === 'notes')) patch.libTab = tab
+          useUI.setState(patch)
         }
         const v = useUI.getState().view
         // guard against a stale/unknown view key from an older build
         if (!NAV_ITEMS.some((n) => n.key === v)) useUI.setState({ view: 'dashboard' })
         useUI.setState({ hydrated: true })
       })
+  }, [])
+
+  // ── URL ⇄ store bridge ──
+  // Every view/tab/book change is pushed as a real ?view=&tab=&doc= entry, so
+  // the browser Back button moves BETWEEN SECTIONS instead of leaving the app
+  // (the SPA's biggest navigation lie). popstate restores the state; the first
+  // sync after (re)hydration REPLACES the current entry instead of adding one.
+  const firstUrlSync = useRef(true)
+  useEffect(() => {
+    if (!hydrated) return
+    const params = new URLSearchParams()
+    if (view !== 'dashboard') params.set('view', view)
+    if (view === 'career' && careerTab !== 'pipeline') params.set('tab', careerTab)
+    if (view === 'news' && newsTab !== 'news') params.set('tab', newsTab)
+    if (view === 'library' && libTab !== 'documents') params.set('tab', libTab)
+    if (readerDocId) params.set('doc', readerDocId)
+    const qs = params.toString()
+    const target = `${window.location.pathname}${qs ? `?${qs}` : ''}`
+    const wasFirst = firstUrlSync.current
+    firstUrlSync.current = false
+    // nothing to do (e.g. a deep link already in the URL) — but the flag still
+    // consumed, so the NEXT real change pushes instead of replacing
+    if (`${window.location.pathname}${window.location.search}` === target) return
+    if (wasFirst) window.history.replaceState({}, '', target)
+    else window.history.pushState({}, '', target)
+  }, [hydrated, view, careerTab, newsTab, libTab, readerDocId])
+
+  useEffect(() => {
+    const onPop = () => {
+      const p = new URLSearchParams(window.location.search)
+      const v = p.get('view')
+      const tab = p.get('tab')
+      const doc = p.get('doc')
+      const patch: Partial<UIState> = {
+        view: NAV_ITEMS.some((n) => n.key === v) ? (v as ViewKey) : 'dashboard',
+        readerDocId: doc ?? null,
+        readerChatOpen: false,
+        readerMindmapOpen: false,
+      }
+      if (v === 'career' && (tab === 'pipeline' || tab === 'discover' || tab === 'scholarships')) patch.careerTab = tab
+      if (v === 'news' && (tab === 'news' || tab === 'papers')) patch.newsTab = tab
+      if (v === 'library' && (tab === 'documents' || tab === 'notes')) patch.libTab = tab
+      useUI.setState(patch)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
   }, [])
 
   // Landing back from a payment provider's hosted checkout (success_url is
