@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -24,7 +24,7 @@ import { useToast } from '@/hooks/use-toast'
 import { ToastAction } from '@/components/ui/toast'
 import { useUI } from '@/lib/nav-config'
 import { cn } from '@/lib/utils'
-import { PriorityDot, EmptyState, SkeletonCard } from '@/components/shared'
+import { PriorityDot, EmptyState, Segmented, SkeletonCard } from '@/components/shared'
 import { motion, AnimatePresence } from 'framer-motion'
 
 type PlanNode = Plan & { children: Plan[] }
@@ -295,14 +295,15 @@ export function PlansView() {
         {/* full-width row on mobile; labels collapse to icons — four labeled
             controls + the view toggle can't fit a 390px viewport in one line */}
         <div className="flex w-full items-center gap-2 sm:w-auto">
-          <div className="flex overflow-hidden rounded-lg border">
-            <button onClick={() => setMode('outline')} className={cn('flex h-9 items-center gap-1.5 whitespace-nowrap px-3 text-xs font-medium transition-colors', mode === 'outline' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')} aria-label="Outline view">
-              <FaList className="h-4 w-4" /> Outline
-            </button>
-            <button onClick={() => setMode('kanban')} className={cn('flex h-9 items-center gap-1.5 whitespace-nowrap border-l px-3 text-xs font-medium transition-colors', mode === 'kanban' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')} aria-label="Kanban view">
-              <FaTableColumns className="h-4 w-4" /> Kanban
-            </button>
-          </div>
+          <Segmented
+            ariaLabel="Plan view"
+            value={mode}
+            onChange={(v) => setMode(v as 'outline' | 'kanban')}
+            options={[
+              { value: 'outline', label: <> <FaList className="h-3 w-3" aria-hidden /> Outline</> },
+              { value: 'kanban', label: <> <FaTableColumns className="h-3 w-3" aria-hidden /> Kanban</> },
+            ]}
+          />
           <Button variant="outline" className="px-2.5" onClick={() => usePomodoro.getState().open()} aria-label="Open Pomodoro timer">
             <FaStopwatch className="h-4 w-4" /> <span className="hidden sm:inline">Pomodoro</span>
           </Button>
@@ -1042,9 +1043,9 @@ function DayQuickAdd({ selectedDay, onAdd }: { selectedDay: string; onAdd: (titl
   )
 }
 
-// ─── Reminder row: complete (current occurrence), edit, two-step delete ──
+// ─── Reminder row: complete (current occurrence), edit, confirm-delete ──
 function ReminderRow({ reminder, onDone, onDelete, onEdit }: { reminder: Reminder; onDone: (r: Reminder) => void; onDelete: (r: Reminder) => void; onEdit: (r: Reminder) => void }) {
-  const [armed, setArmed] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   return (
     <div className="group flex items-center gap-2.5 rounded-lg border bg-background px-3 py-2 transition-all hover:bg-muted/40">
       <Checkbox checked={false} onCheckedChange={() => onDone(reminder)} aria-label={`Done with ${reminder.title}`} />
@@ -1067,21 +1068,32 @@ function ReminderRow({ reminder, onDone, onDelete, onEdit }: { reminder: Reminde
         <FaPencil className="h-3.5 w-3.5" />
       </button>
       <button
-        onClick={() => {
-          // two-step confirm: first click arms, second (or blur-away) deletes
-          if (armed) onDelete(reminder)
-          else setArmed(true)
-        }}
-        onBlur={() => setArmed(false)}
-        className={cn(
-          'flex h-7 w-7 shrink-0 items-center justify-center rounded transition-opacity focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100',
-          armed ? 'bg-danger/10 text-danger opacity-100' : 'text-muted-foreground opacity-100 hover:bg-muted hover:text-danger'
-        )}
-        aria-label={armed ? `Click again to permanently delete ${reminder.title}` : `Delete ${reminder.title}`}
-        title={armed ? 'Click again to delete' : 'Delete reminder'}
+        onClick={() => setConfirming(true)}
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground opacity-100 transition-colors hover:bg-muted hover:text-danger sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+        aria-label={`Delete ${reminder.title}`}
+        title="Delete reminder"
       >
         <FaTrashCan className="h-3.5 w-3.5" />
       </button>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete “{reminder.title}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the reminder and all its future occurrences. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-danger text-white hover:bg-danger/90"
+              onClick={() => onDelete(reminder)}
+            >
+              <FaTrashCan className="mr-1.5 h-4 w-4" /> Delete reminder
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
@@ -1305,7 +1317,6 @@ function EditTaskDialog({ open, task, plans, onClose, onSaved }: {
   const [estimate, setEstimate] = useState(30)
   const [planId, setPlanId] = useState('none')
   const [busy, setBusy] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
   const { toast } = useToast()
 
   // prefill from the task each time the dialog opens
@@ -1447,17 +1458,32 @@ function EditTaskDialog({ open, task, plans, onClose, onSaved }: {
           </div>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <Button
-            variant="ghost"
-            className={cn('hover:bg-danger/10', confirmDelete ? 'bg-danger/10 font-semibold text-danger hover:text-danger' : 'text-danger hover:text-danger')}
-            onClick={() => (confirmDelete ? remove() : setConfirmDelete(true))}
-            onBlur={() => setConfirmDelete(false)}
-            disabled={busy}
-            aria-label={confirmDelete ? 'Click again to permanently delete this task' : 'Delete task'}
-          >
-            <FaTrashCan className="mr-1.5 h-3.5 w-3.5" />
-            {confirmDelete ? 'Really delete?' : 'Delete'}
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" className="text-danger hover:bg-danger/10 hover:text-danger" disabled={busy} aria-label="Delete task">
+                <FaTrashCan className="mr-1.5 h-3.5 w-3.5" /> Delete
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete “{title}”?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  The task is removed from this day. This cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-danger text-white hover:bg-danger/90"
+                  disabled={busy}
+                  onClick={() => remove()}
+                >
+                  {busy ? <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" /> : <FaTrashCan className="mr-1.5 h-4 w-4" />}
+                  Delete task
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={onClose}>Cancel</Button>
             <Button onClick={save} disabled={busy || !title.trim()}>
@@ -1803,6 +1829,7 @@ function TemplatesDialog({ open, onOpenChange, onApplied }: { open: boolean; onO
   const [userTemplates, setUserTemplates] = useState<UserTemplate[] | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [editing, setEditing] = useState<UserTemplate | null>(null)
+  const [deletingTpl, setDeletingTpl] = useState<UserTemplate | null>(null)
   const { toast } = useToast()
 
   async function fetchAll() {
@@ -1883,7 +1910,7 @@ function TemplatesDialog({ open, onOpenChange, onApplied }: { open: boolean; onO
                     {busyId === `user:${t.id}` ? <FaSpinner className="h-4 w-4 animate-spin" /> : 'Apply'}
                   </Button>
                   <button
-                    onClick={() => remove(t)}
+                    onClick={() => setDeletingTpl(t)}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-danger/10 hover:text-danger"
                     aria-label={`Delete template ${t.name}`}
                   >
@@ -1919,6 +1946,28 @@ function TemplatesDialog({ open, onOpenChange, onApplied }: { open: boolean; onO
           </section>
         </div>
       </DialogContent>
+      <AlertDialog open={deletingTpl !== null} onOpenChange={(v) => !v && setDeletingTpl(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete “{deletingTpl?.name}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The template is removed from your library. Plans already created from it keep their copies. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-danger text-white hover:bg-danger/90"
+              onClick={() => {
+                if (deletingTpl) void remove(deletingTpl)
+                setDeletingTpl(null)
+              }}
+            >
+              <FaTrashCan className="mr-1.5 h-4 w-4" /> Delete template
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <EditTemplateDialog template={editing} onClose={() => setEditing(null)} onSaved={fetchAll} />
     </Dialog>
   )
@@ -2022,7 +2071,7 @@ function TplPlanRow({ node, depth, isRoot, onChanged }: { node: TemplatePlanNode
   const { toast } = useToast()
   const [renaming, setRenaming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [tplArmed, setTplArmed] = useState(false)
+  const [tplConfirming, setTplConfirming] = useState(false)
 
   async function saveRename(title: string) {
     const t = title.trim()
@@ -2078,23 +2127,38 @@ function TplPlanRow({ node, depth, isRoot, onChanged }: { node: TemplatePlanNode
           <button onClick={() => setRenaming(true)} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100" aria-label={`Rename ${node.title}`}><FaPencil className="h-3 w-3" /></button>
         )}
         {!isRoot && (
-          <button
-            onClick={() => {
-              // two-step confirm replaces the old native window.confirm
-              if (tplArmed) removePlan()
-              else setTplArmed(true)
-            }}
-            onBlur={() => setTplArmed(false)}
-            disabled={busy}
-            className={cn(
-              'flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-opacity',
-              tplArmed ? 'bg-danger/10 text-danger opacity-100' : 'text-muted-foreground opacity-0 hover:text-danger group-hover:opacity-100'
-            )}
-            aria-label={tplArmed ? `Click again to remove ${node.title} and its sub-plans and tasks from the template` : `Remove ${node.title} from template`}
-            title={tplArmed ? 'Click again to remove' : 'Remove from template'}
-          >
-            {busy ? <FaSpinner className="h-3 w-3 animate-spin" /> : <FaTrashCan className="h-3 w-3" />}
-          </button>
+          <>
+            <button
+              onClick={() => setTplConfirming(true)}
+              disabled={busy}
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-colors hover:text-danger group-hover:opacity-100 group-focus-within:opacity-100"
+              aria-label={`Remove ${node.title} from template`}
+              title="Remove from template"
+            >
+              {busy ? <FaSpinner className="h-3 w-3 animate-spin" /> : <FaTrashCan className="h-3 w-3" />}
+            </button>
+            <AlertDialog open={tplConfirming} onOpenChange={setTplConfirming}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Remove “{node.title}” from the template?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This deletes the node, its sub-plans and their tasks from the stored blueprint. Plans already applied keep their copies. This cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-danger text-white hover:bg-danger/90"
+                    disabled={busy}
+                    onClick={() => removePlan()}
+                  >
+                    {busy ? <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" /> : <FaTrashCan className="mr-1.5 h-4 w-4" />}
+                    Remove from template
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </>
         )}
       </div>
       <div className={cn(isRoot ? 'pl-3' : 'pl-4')}>
@@ -2114,6 +2178,7 @@ function TplTaskRow({ task, onChanged }: { task: TemplateTaskLite; onChanged: ()
   const { toast } = useToast()
   const [renaming, setRenaming] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [taskConfirming, setTaskConfirming] = useState(false)
 
   async function saveRename(title: string) {
     const t = title.trim()
@@ -2166,9 +2231,30 @@ function TplTaskRow({ task, onChanged }: { task: TemplateTaskLite; onChanged: ()
       ) : (
         <>
           <button onClick={() => setRenaming(true)} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100" aria-label={`Rename task ${task.title}`}><FaPencil className="h-3 w-3" /></button>
-          <button onClick={removeTask} disabled={busy} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:text-danger group-hover:opacity-100" aria-label={`Remove task ${task.title}`}>
+          <button onClick={() => setTaskConfirming(true)} disabled={busy} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:text-danger group-hover:opacity-100" aria-label={`Remove task ${task.title}`}>
             {busy ? <FaSpinner className="h-3 w-3 animate-spin" /> : <FaTrashCan className="h-3 w-3" />}
           </button>
+          <AlertDialog open={taskConfirming} onOpenChange={setTaskConfirming}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Remove “{task.title}” from the template?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  The task is deleted from the stored blueprint. Plans already applied keep their copies. This cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-danger text-white hover:bg-danger/90"
+                  disabled={busy}
+                  onClick={() => removeTask()}
+                >
+                  {busy ? <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" /> : <FaTrashCan className="mr-1.5 h-4 w-4" />}
+                  Remove task
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </>
       )}
     </div>

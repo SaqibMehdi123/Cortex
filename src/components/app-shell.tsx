@@ -1,7 +1,7 @@
 'use client'
 
 import { FaBell, FaBullseye, FaChartLine, FaChevronDown, FaCircleCheck, FaClock, FaCrown, FaGear, FaIndent, FaLayerGroup, FaMagnifyingGlass, FaMoon, FaOutdent, FaPlus, FaRightFromBracket, FaShareNodes, FaSpinner, FaSun, FaTriangleExclamation, FaWandMagicSparkles, FaXmark } from 'react-icons/fa6'
-import { cn } from '@/lib/utils'
+import { cn, deadlineLabel } from '@/lib/utils'
 import { useUI, type ViewKey, type NavChild, NAV_ITEMS, MOBILE_TABS, NAV_GROUP_LABELS } from '@/lib/nav-config'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
@@ -606,7 +606,7 @@ function NotificationPanel({ data, failed, onRetry, onNavigate }: { data: Dashbo
           <span className="min-w-0">
             <span className="block truncate font-medium">{d.title}</span>
             <span className={cn('text-xs', d.daysLeft < 0 ? 'font-medium text-danger' : 'text-muted-foreground')}>
-              {d.daysLeft < 0 ? `${-d.daysLeft}d overdue` : d.daysLeft === 0 ? 'Due today' : `in ${d.daysLeft} days`}
+              {deadlineLabel(d.daysLeft)}
               {d.subtitle ? ` · ${d.subtitle}` : ''}
             </span>
           </span>

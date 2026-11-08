@@ -8,6 +8,7 @@ import { useUI } from '@/lib/nav-config'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
@@ -854,30 +855,46 @@ function SourcesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
                 <b>{s.name}</b> <span className="text-xs text-muted-foreground">({s.type})</span>
               </span>
               <button
-                onClick={async () => {
-                  // two-step inline confirm: first click arms, second deletes
-                  if (confirmDel !== s.id) {
-                    setConfirmDel(s.id)
-                    return
-                  }
-                  setConfirmDel(null)
-                  try {
-                    await api.del(`/api/sources/${s.id}`)
-                    reload()
-                    toast({ title: `Removed “${s.name}”` })
-                  } catch {
-                    toast({ title: 'Could not remove the source', variant: 'destructive' })
-                  }
-                }}
-                className={cn('text-muted-foreground transition-colors hover:text-danger', confirmDel === s.id && 'font-semibold text-danger')}
-                aria-label={confirmDel === s.id ? `Click again to permanently remove ${s.name}` : `Remove source ${s.name}`}
-                title={confirmDel === s.id ? 'Click again to remove' : 'Remove'}
+                onClick={() => setConfirmDel(s.id)}
+                className="text-muted-foreground transition-colors hover:text-danger"
+                aria-label={`Remove source ${s.name}`}
+                title="Remove"
               >
                 <FaTrashCan className="h-4 w-4" />
               </button>
             </div>
           ))}
         </div>
+        <AlertDialog open={confirmDel !== null} onOpenChange={(v) => !v && setConfirmDel(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Remove “{data?.sources.find((s) => s.id === confirmDel)?.name}”?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Stories already fetched stay in your feed; the source just stops being polled. This cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-danger text-white hover:bg-danger/90"
+                onClick={async () => {
+                  const id = confirmDel
+                  setConfirmDel(null)
+                  if (!id) return
+                  try {
+                    await api.del(`/api/sources/${id}`)
+                    reload()
+                    toast({ title: 'Source removed' })
+                  } catch {
+                    toast({ title: 'Could not remove the source', variant: 'destructive' })
+                  }
+                }}
+              >
+                Remove source
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogContent>
     </Dialog>
   )

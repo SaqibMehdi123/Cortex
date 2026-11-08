@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useUI } from '@/lib/nav-config'
 import { useUI as useUIStore } from '@/lib/store'
-import { useMediaQuery } from '@/components/shared'
+import { useMediaQuery, Segmented } from '@/components/shared'
 import { api } from '@/lib/client'
 import { splitCitationParts } from '@/lib/citations'
 import type { ChatMessage, Citation } from '@/lib/types'
@@ -286,30 +286,18 @@ export function CopilotDock() {
           {thread === 'copilot' ? <FaWandMagicSparkles className="h-4 w-4" /> : <FaRobot className="h-4 w-4" />}
         </div>
         {/* thread switcher — Copilot (second brain) / Apply Agent */}
-        <div className="flex rounded-lg bg-muted p-0.5" role="tablist" aria-label="Assistant threads">
-          {(
-            [
-              { key: 'copilot', label: 'Copilot' },
-              { key: 'agent', label: 'Apply Agent' },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.key}
-              role="tab"
-              aria-selected={thread === t.key}
-              onClick={() => {
-                setThread(t.key)
-                setSendError(null)
-              }}
-              className={cn(
-                'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                thread === t.key ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          ariaLabel="Assistant threads"
+          value={thread}
+          onChange={(v) => {
+            setThread(v as 'copilot' | 'agent')
+            setSendError(null)
+          }}
+          options={[
+            { value: 'copilot', label: 'Copilot' },
+            { value: 'agent', label: 'Apply Agent' },
+          ]}
+        />
         <div className="flex-1" />
         <AlertDialog>
           <AlertDialogTrigger asChild>

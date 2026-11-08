@@ -362,7 +362,7 @@ function CreateCardDialog({ open, onOpenChange, onCreated }: { open: boolean; on
               }
             }}
           >
-            {busy && <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" />} Create
+            {busy && <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" />} Create card
           </Button>
         </div>
       </DialogContent>

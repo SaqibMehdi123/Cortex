@@ -333,7 +333,7 @@ export function Segmented({
 }: {
   value: string
   onChange: (v: string) => void
-  options: Array<{ value: string; label: string; count?: number }>
+  options: Array<{ value: string; label: ReactNode; count?: number }>
   ariaLabel?: string
   className?: string
 }) {
@@ -356,7 +356,7 @@ export function Segmented({
             aria-selected={active}
             onClick={() => onChange(o.value)}
             className={cn(
-              'flex h-[26px] shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors',
+              'flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors [&_svg]:h-3 [&_svg]:w-3',
               active ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
             )}
           >

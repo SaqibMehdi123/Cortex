@@ -4,6 +4,7 @@ import { FaLink, FaListCheck, FaMicrophone, FaNoteSticky, FaSpinner, FaSquare, F
 import { useState, useRef, useEffect } from 'react'
 import { useUI } from '@/lib/nav-config'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
@@ -92,21 +93,29 @@ export function QuickCapture() {
     setListening(true)
   }
 
+  // inline validation: flag the empty field itself instead of a toast that
+  // appears only after submit — cleared as soon as the user types again
+  const [fieldError, setFieldError] = useState<string | null>(null)
+
   const submit = async () => {
+    if (type === 'url') {
+      if (!url.trim()) { setFieldError('Paste a link first'); return }
+    } else if (type !== 'voice' && !content.trim()) {
+      setFieldError(type === 'task' ? 'What is the task?' : 'Write something first')
+      return
+    }
+    setFieldError(null)
     setBusy(true)
     try {
       if (type === 'url') {
-        if (!url.trim()) throw new Error('Paste a link first')
         await api.post('/api/capture', { type: 'url', content: url.trim() })
       } else if (type === 'task') {
-        if (!content.trim()) throw new Error('What is the task?')
         // Compose a real instant: `date + T + time` parses in the BROWSER's
         // timezone, toISOString() pins it — the server would otherwise parse
         // the bare string as UTC and shift the time for non-UTC users.
         const due = dueDate ? new Date(`${dueDate}T${dueTime || '09:00'}:00`).toISOString() : undefined
         await api.post('/api/capture', { type: 'task', content: content.trim(), dueDate: due })
       } else {
-        if (!content.trim()) throw new Error('Write something first')
         await api.post('/api/capture', { type, content: content.trim() })
       }
       reset()
@@ -124,20 +133,38 @@ export function QuickCapture() {
   }
 
   const hasDraft = content.trim().length > 0 || url.trim().length > 0
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false)
 
-  const cancelCapture = () => {
-    // a dictated/typed draft shouldn't vanish on a stray click — warn once
-    if (hasDraft && !busy) {
-      const ok = window.confirm('Discard this capture? What you wrote so far will be lost.')
-      if (!ok) return
-    }
+  const closeCapture = () => {
     recognitionRef.current?.stop()
     reset()
+    setFieldError(null)
+    setConfirmingDiscard(false)
     setCaptureOpen(false)
   }
 
+  const cancelCapture = () => {
+    // a dictated/typed draft shouldn't vanish on a stray click — confirm once
+    if (hasDraft && !busy) {
+      setConfirmingDiscard(true)
+      return
+    }
+    closeCapture()
+  }
+
   return (
-    <Dialog open={captureOpen} onOpenChange={(open) => { if (!open) { recognitionRef.current?.stop(); setCaptureOpen(false) } }}>
+    <Dialog open={captureOpen} onOpenChange={(open) => {
+      if (!open) {
+        // intercept EVERY close path (Esc, outside click, X) while a draft
+        // exists — ask before throwing away what the user dictated or typed
+        if (hasDraft && !busy) {
+          setConfirmingDiscard(true)
+          return
+        }
+        recognitionRef.current?.stop()
+        setCaptureOpen(false)
+      }
+    }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Quick capture</DialogTitle>
@@ -155,22 +182,30 @@ export function QuickCapture() {
 
         <div className="min-h-[120px]">
           {type === 'url' ? (
-            <Input
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://example.com/great-article"
-              aria-label="URL to read later"
-              autoFocus
-            />
+            <>
+              <Input
+                value={url}
+                onChange={(e) => { setUrl(e.target.value); if (fieldError) setFieldError(null) }}
+                placeholder="https://example.com/great-article"
+                aria-label="URL to read later"
+                aria-invalid={!!fieldError}
+                autoFocus
+              />
+              {fieldError && <p className="mt-1.5 text-[11px] text-danger">{fieldError}</p>}
+            </>
           ) : (
-            <Textarea
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder={type === 'task' ? 'e.g. Finish resume draft' : type === 'voice' ? 'Your transcript appears here — or type' : 'Write a note…'}
-              className="min-h-[110px]"
-              aria-label="Capture content"
-              autoFocus
-            />
+            <>
+              <Textarea
+                value={content}
+                onChange={(e) => { setContent(e.target.value); if (fieldError) setFieldError(null) }}
+                placeholder={type === 'task' ? 'e.g. Finish resume draft' : type === 'voice' ? 'Your transcript appears here — or type' : 'Write a note…'}
+                className="min-h-[110px]"
+                aria-label="Capture content"
+                aria-invalid={!!fieldError}
+                autoFocus
+              />
+              {fieldError && <p className="mt-1.5 text-[11px] text-danger">{fieldError}</p>}
+            </>
           )}
           {type === 'task' && (
             <div className="mt-2">
@@ -219,6 +254,26 @@ export function QuickCapture() {
             {type === 'url' ? 'Save to read later' : 'Capture'}
           </Button>
         </div>
+
+        <AlertDialog open={confirmingDiscard} onOpenChange={setConfirmingDiscard}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Discard this capture?</AlertDialogTitle>
+              <AlertDialogDescription>
+                What you wrote (or dictated) so far will be lost.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep editing</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-danger text-white hover:bg-danger/90"
+                onClick={closeCapture}
+              >
+                Discard
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogContent>
     </Dialog>
   )

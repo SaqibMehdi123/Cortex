@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useApi } from '@/lib/client'
 import type { AnalyticsData } from '@/lib/types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { SkeletonCard, EmptyState, StatCard, StatRow } from '@/components/shared'
+import { SkeletonCard, EmptyState, Segmented, StatCard, StatRow } from '@/components/shared'
 import { cn } from '@/lib/utils'
 import {
   AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip as ReTooltip, CartesianGrid,
@@ -78,17 +78,15 @@ export function AnalyticsView() {
           <h1 className="text-2xl font-semibold tracking-[-0.02em]">Analytics</h1>
           <p className="text-sm text-muted-foreground">Reading, tasks, focus and goal velocity.</p>
         </div>
-        <div className="overflow-hidden rounded-md border">
-          {(['week', 'month'] as const).map((r) => (
-            <button
-              key={r}
-              onClick={() => setRange(r)}
-              className={cn('min-h-[32px] px-4 text-xs font-medium capitalize transition-colors', r === 'month' && 'border-l', range === r ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          ariaLabel="Stats range"
+          value={range}
+          onChange={(v) => setRange(v as 'week' | 'month')}
+          options={[
+            { value: 'week', label: 'Week' },
+            { value: 'month', label: 'Month' },
+          ]}
+        />
       </div>
 
       {/* stat row — mono numerals, no icon noise */}

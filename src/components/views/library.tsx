@@ -344,24 +344,15 @@ export function LibraryView() {
               ]}
             />
             {libTab === 'documents' && (
-              <div className="hidden items-center gap-0.5 rounded-[10px] bg-muted/70 p-[3px] sm:flex" role="group" aria-label="Layout">
-                <button
-                  onClick={() => setLayout('grid')}
-                  className={cn('flex h-[26px] w-7 items-center justify-center rounded-lg transition-colors', layout === 'grid' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
-                  aria-label="Grid view"
-                  aria-pressed={layout === 'grid'}
-                >
-                  <FaBorderAll className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  onClick={() => setLayout('list')}
-                  className={cn('flex h-[26px] w-7 items-center justify-center rounded-lg transition-colors', layout === 'list' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
-                  aria-label="List view"
-                  aria-pressed={layout === 'list'}
-                >
-                  <FaList className="h-3.5 w-3.5" />
-                </button>
-              </div>
+              <Segmented
+                ariaLabel="Layout"
+                value={layout}
+                onChange={(v) => setLayout(v as 'grid' | 'list')}
+                options={[
+                  { value: 'grid', label: <><span className="sr-only">Grid view</span><FaBorderAll aria-hidden /></> },
+                  { value: 'list', label: <><span className="sr-only">List view</span><FaList aria-hidden /></> },
+                ]}
+              />
             )}
             <Button onClick={() => setImportOpen(true)}>
               <FaPlus className="mr-1.5 h-4 w-4" /> Import
@@ -1069,6 +1060,7 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
   const [content, setContent] = useState('')
   const [busy, setBusy] = useState(false)
   const [uploadPct, setUploadPct] = useState<number | null>(null)
+  const [importErrors, setImportErrors] = useState<{ url?: string; title?: string; content?: string }>({})
   const [file, setFile] = useState<File | null>(null)
   const [dragOver, setDragOver] = useState(false)
   // Where does this book go? 'none' = the common space every book shares.
@@ -1363,6 +1355,15 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
   }
 
   async function submit() {
+    // inline validation — flag the field itself instead of a vanishing toast
+    const errs: { url?: string; title?: string; content?: string } = {}
+    if (mode === 'url' && !url.trim()) errs.url = 'Paste a link first'
+    if (mode === 'paste') {
+      if (!title.trim()) errs.title = 'Give it a title'
+      if (!content.trim()) errs.content = 'Paste some content'
+    }
+    setImportErrors(errs)
+    if (errs.url || errs.title || errs.content) return
     setBusy(true)
     try {
       let shelfName: string | null = null
@@ -1374,7 +1375,6 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
           : `${r.pages} pages — opens with its original layout in the viewer${r.chars ? ` · ${Math.round(r.chars / 1000)}k characters extracted for highlights & AI` : ''}.`
         toast({ title: 'PDF imported', description: shelfName ? `${detail} Put on the “${shelfName}” shelf.` : detail })
       } else if (mode === 'url') {
-        if (!url.trim()) throw new Error('Paste a link first')
         const d = await api.post<{ document: { id: string }; extractPending?: boolean }>('/api/documents', { title: url, source: url.trim(), autoExtract: true, status: 'queued', type: 'url' })
         // Large PDFs from URLs are stored unparsed — kick the background
         // extractor exactly like the file-upload path does.
@@ -1389,8 +1389,6 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
         }
         shelfName = await assignToShelf(d.document.id)
       } else if (mode === 'paste') {
-        if (!title.trim()) throw new Error('Give it a title')
-        if (!content.trim()) throw new Error('Paste some content')
         const d = await api.post<{ document: { id: string } }>('/api/documents', { title, author, type, tags, content, status: 'reading' })
         shelfName = await assignToShelf(d.document.id)
       }
@@ -1464,15 +1462,40 @@ function ImportDialog({ open, onOpenChange, onImported, shelves, onShelfCreated 
             </>
           ) : mode === 'url' ? (
             <>
-              <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://arxiv.org/pdf/1706.03762 or any article URL" aria-label="Article URL" autoFocus />
+              <Input
+                value={url}
+                onChange={(e) => { setUrl(e.target.value); if (importErrors.url) setImportErrors((p) => ({ ...p, url: undefined })) }}
+                placeholder="https://arxiv.org/pdf/1706.03762 or any article URL"
+                aria-label="Article URL"
+                aria-invalid={!!importErrors.url}
+                className={importErrors.url ? 'border-danger focus-visible:ring-danger/40' : undefined}
+                autoFocus
+              />
+              {importErrors.url && <p className="text-[11px] text-danger">{importErrors.url}</p>}
               <p className="text-xs text-muted-foreground">
                 Direct PDF links keep their original layout in the embedded viewer; other links become clean reading text.
               </p>
             </>
           ) : (
             <>
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" aria-label="Title" />
-              <Textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="Paste the full text here — the AI will use it to answer questions." className="min-h-[140px]" aria-label="Content" />
+              <Input
+                value={title}
+                onChange={(e) => { setTitle(e.target.value); if (importErrors.title) setImportErrors((p) => ({ ...p, title: undefined })) }}
+                placeholder="Title"
+                aria-label="Title"
+                aria-invalid={!!importErrors.title}
+                className={importErrors.title ? 'border-danger focus-visible:ring-danger/40' : undefined}
+              />
+              {importErrors.title && <p className="text-[11px] text-danger">{importErrors.title}</p>}
+              <Textarea
+                value={content}
+                onChange={(e) => { setContent(e.target.value); if (importErrors.content) setImportErrors((p) => ({ ...p, content: undefined })) }}
+                placeholder="Paste the full text here — the AI will use it to answer questions."
+                className="min-h-[140px]"
+                aria-label="Content"
+                aria-invalid={!!importErrors.content}
+              />
+              {importErrors.content && <p className="text-[11px] text-danger">{importErrors.content}</p>}
             </>
           )}
           {mode === 'url' && (

@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
-import { cn } from '@/lib/utils'
+import { cn, deadlineLabel } from '@/lib/utils'
 import { SkeletonCard, EmptyState, GhostSelect, PageHeader, Segmented, ToggleChip } from '@/components/shared'
 import { useUI } from '@/lib/nav-config'
 import { useAutoSync } from '@/hooks/use-auto-sync'
@@ -505,7 +505,7 @@ function PipelineTab() {
                             }}
                           >
                             <SelectTrigger
-                              className="mt-2 h-7 w-full text-[11px] xl:hidden"
+                              className="mt-2 h-7 w-full text-[11px] lg:hidden"
                               aria-label={`Stage for ${o.company} — ${o.role}`}
                               onClick={(e) => e.stopPropagation()}
                             >
@@ -520,7 +520,7 @@ function PipelineTab() {
                           {o.deadline && (
                             <p className={cn('mt-2 flex items-center gap-1 text-[10px] font-medium', dl !== null && dl < 0 ? 'text-danger' : dl !== null && dl <= 7 ? 'text-warning' : 'text-muted-foreground')}>
                               <FaClock className="h-3 w-3" />
-                              {dl !== null && dl < 0 ? `${-dl}d overdue` : dl === 0 ? 'due today' : `${dl}d left`}
+                              {dl !== null && deadlineLabel(dl)}
                               {fmtDate(o.deadline, { month: 'short', day: 'numeric' }) ? ` · ${fmtDate(o.deadline, { month: 'short', day: 'numeric' })}` : ''}
                             </p>
                           )}
@@ -554,7 +554,7 @@ function PipelineTab() {
       <AlertDialog open={!!confirmDelete} onOpenChange={(v) => !v && setConfirmDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove “{confirmDelete?.company} — {confirmDelete?.role}”?</AlertDialogTitle>
+            <AlertDialogTitle>Delete “{confirmDelete?.company} — {confirmDelete?.role}”?</AlertDialogTitle>
             <AlertDialogDescription>
               This deletes the application card and its notes from your pipeline. This can’t be undone.
             </AlertDialogDescription>
@@ -566,7 +566,7 @@ function PipelineTab() {
               disabled={deleteBusy}
               onClick={() => confirmDelete && deleteApplication(confirmDelete)}
             >
-              Remove
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -588,6 +588,7 @@ function AddApplicationDialog({ open, onOpenChange, onCreated }: { open: boolean
   const [resume, setResume] = useState('')
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState<{ company?: string; role?: string }>({})
   const { toast } = useToast()
 
   async function parseEmail() {
@@ -614,10 +615,13 @@ function AddApplicationDialog({ open, onOpenChange, onCreated }: { open: boolean
   }
 
   async function save() {
-    if (!company.trim() || !role.trim()) {
-      toast({ title: 'Company and role are required', variant: 'destructive' })
-      return
-    }
+    // inline validation — flag the fields themselves instead of a toast that
+    // vanishes; clears as soon as the user edits either field
+    const errs: { company?: string; role?: string } = {}
+    if (!company.trim()) errs.company = 'Required'
+    if (!role.trim()) errs.role = 'Required'
+    setFieldErrors(errs)
+    if (errs.company || errs.role) return
     setBusy(true)
     try {
       await api.post('/api/opportunities', {
@@ -643,14 +647,16 @@ function AddApplicationDialog({ open, onOpenChange, onCreated }: { open: boolean
           <DialogDescription>Paste a job/internship email and let AI fill the form — or enter it manually.</DialogDescription>
         </DialogHeader>
 
-        <div className="flex gap-1.5">
-          <button onClick={() => setMode('email')} className={cn('flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-lg border text-xs font-medium transition-colors', mode === 'email' ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}>
-            <FaTriangleExclamation className="h-3.5 w-3.5" /> Parse an email
-          </button>
-          <button onClick={() => setMode('manual')} className={cn('flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-lg border text-xs font-medium transition-colors', mode === 'manual' ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}>
-            Manual entry
-          </button>
-        </div>
+        <Segmented
+          ariaLabel="Entry mode"
+          className="w-full justify-center"
+          value={mode}
+          onChange={(v) => setMode(v as 'email' | 'manual')}
+          options={[
+            { value: 'email', label: 'Parse an email' },
+            { value: 'manual', label: 'Manual entry' },
+          ]}
+        />
 
         {mode === 'email' && (
           <div className="space-y-2">
@@ -675,23 +681,51 @@ function AddApplicationDialog({ open, onOpenChange, onCreated }: { open: boolean
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor="co">Company</Label>
-            <Input id="co" value={company} onChange={(e) => setCompany(e.target.value)} className="mt-1" />
+            <Input
+              id="co"
+              value={company}
+              onChange={(e) => {
+                setCompany(e.target.value)
+                if (fieldErrors.company) setFieldErrors((p) => ({ ...p, company: undefined }))
+              }}
+              aria-invalid={!!fieldErrors.company}
+              className={cn('mt-1', fieldErrors.company && 'border-danger focus-visible:ring-danger/40')}
+            />
+            {fieldErrors.company && <p className="mt-1 text-[11px] text-danger">Company is required</p>}
           </div>
           <div>
             <Label htmlFor="ro">Role</Label>
-            <Input id="ro" value={role} onChange={(e) => setRole(e.target.value)} className="mt-1" />
+            <Input
+              id="ro"
+              value={role}
+              onChange={(e) => {
+                setRole(e.target.value)
+                if (fieldErrors.role) setFieldErrors((p) => ({ ...p, role: undefined }))
+              }}
+              aria-invalid={!!fieldErrors.role}
+              className={cn('mt-1', fieldErrors.role && 'border-danger focus-visible:ring-danger/40')}
+            />
+            {fieldErrors.role && <p className="mt-1 text-[11px] text-danger">Role is required</p>}
           </div>
           <div>
             <Label>Type</Label>
-            <select value={type} onChange={(e) => setType(e.target.value)} className="mt-1 h-9 w-full rounded-md border bg-background px-2 text-sm" aria-label="Type">
-              {['internship', 'job', 'research', 'scholarship', 'event', 'referral'].map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
+            <Select value={type} onValueChange={setType}>
+              <SelectTrigger className="mt-1" aria-label="Type"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {['internship', 'job', 'research', 'scholarship', 'event', 'referral'].map((t) => (
+                  <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div>
             <Label>Stage</Label>
-            <select value={status} onChange={(e) => setStatus(e.target.value)} className="mt-1 h-9 w-full rounded-md border bg-background px-2 text-sm" aria-label="Stage">
-              {STAGES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-            </select>
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger className="mt-1" aria-label="Stage"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {STAGES.map((s) => <SelectItem key={s.key} value={s.key}>{s.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
           <div>
             <Label htmlFor="dl">Deadline</Label>
@@ -707,7 +741,7 @@ function AddApplicationDialog({ open, onOpenChange, onCreated }: { open: boolean
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button onClick={save} disabled={busy}>
-            {busy && <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" />} Save
+            {busy && <FaSpinner className="mr-1.5 h-4 w-4 animate-spin" />} Add application
           </Button>
         </div>
       </DialogContent>
@@ -825,6 +859,8 @@ function DiscoverTab() {
       setBusyId(null)
     }
   }
+
+  const [confirmNotInterested, setConfirmNotInterested] = useState<JobListing | null>(null)
 
   // Start an application draft — the checklist lands in the agent chat
   async function prepareApplication(l: JobListing) {
@@ -972,7 +1008,7 @@ function DiscoverTab() {
                     {l.saved ? <FaBookmark className="h-3.5 w-3.5" /> : <FaRegBookmark className="h-3.5 w-3.5" />}
                   </button>
                   <button
-                    onClick={() => notInterested(l)}
+                    onClick={() => setConfirmNotInterested(l)}
                     disabled={busyId === l.id}
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"
                     aria-label="Not interested"
@@ -1041,6 +1077,29 @@ function DiscoverTab() {
           ))}
         </div>
       )}
+      <AlertDialog open={confirmNotInterested !== null} onOpenChange={(v) => !v && setConfirmNotInterested(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Not interested in “{confirmNotInterested?.role} at {confirmNotInterested?.company}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The card leaves your board and the agent will never shortlist this listing again. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-danger text-white hover:bg-danger/90"
+              disabled={confirmNotInterested ? busyId === confirmNotInterested.id : false}
+              onClick={() => {
+                if (confirmNotInterested) void notInterested(confirmNotInterested)
+                setConfirmNotInterested(null)
+              }}
+            >
+              Not interested
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

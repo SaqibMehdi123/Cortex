@@ -13,7 +13,7 @@ import { ProgressRing, SwipeTaskRow, PriorityDot, EmptyState, SkeletonCard, colo
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Progress } from '@/components/ui/progress'
-import { cn } from '@/lib/utils'
+import { cn, deadlineLabel } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { useAutoSync } from '@/hooks/use-auto-sync'
 import { fireConfetti } from '@/lib/confetti'
@@ -501,7 +501,7 @@ export function DashboardView() {
                     <p className="break-words text-xs text-muted-foreground">{d.subtitle ?? (d.kind === 'task' ? 'Task' : d.kind === 'goal' ? 'Goal' : 'Application')}</p>
                   </div>
                   <Badge variant="outline" className={cn('shrink-0 text-[10px]', d.daysLeft < 0 && 'border-danger/50 text-danger', d.daysLeft >= 0 && d.daysLeft <= 2 && 'border-warning/50 text-warning')}>
-                    {d.daysLeft < 0 ? `${-d.daysLeft}d overdue` : d.daysLeft === 0 ? 'Due today' : `${d.daysLeft}d`}
+                    {deadlineLabel(d.daysLeft)}
                   </Badge>
                 </div>
               ))

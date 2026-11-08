@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import type { ProfilePrefs, ReusableAnswer } from '@/lib/agent/types'
@@ -196,15 +197,15 @@ export function AgentCard() {
             </div>
           </div>
           {/* Tier B opt-in — honest experimental copy per the plan's guardrails */}
-          <label className="flex items-start gap-2.5 rounded-lg border p-3 text-xs">
-            <input
-              type="checkbox"
+          <div className="flex items-start gap-2.5 rounded-lg border p-3 text-xs">
+            <Switch
               checked={atsOptIn}
-              onChange={(e) => {
-                setAtsOptIn(e.target.checked)
-                save({ prefs: { atsOptIn: e.target.checked } }, e.target.checked ? 'Direct submissions enabled' : 'Direct submissions disabled')
+              onCheckedChange={(checked) => {
+                setAtsOptIn(checked)
+                save({ prefs: { atsOptIn: checked } }, checked ? 'Direct submissions enabled' : 'Direct submissions disabled')
               }}
-              className="mt-0.5 h-3.5 w-3.5"
+              aria-label="Allow direct submissions to Greenhouse and Lever boards"
+              className="mt-0.5"
             />
             <span>
               <span className="font-medium">Allow direct submissions to Greenhouse &amp; Lever boards</span>
@@ -212,7 +213,7 @@ export function AgentCard() {
                 Experimental. Still only after you approve each application — but the agent fills and submits the form itself. Max 5/day; every submission is logged with a full audit snapshot; failures fall back to the manual package.
               </span>
             </span>
-          </label>
+          </div>
           <Button size="sm" onClick={() => save({ salaryTarget: salary, prefs: { locations: locations.split(',').map((s) => s.trim()).filter(Boolean) } })} disabled={saving}>
             {saving && <FaSpinner className="mr-1.5 h-3.5 w-3.5 animate-spin" />} Save preferences
           </Button>
