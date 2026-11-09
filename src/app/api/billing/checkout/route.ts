@@ -116,7 +116,7 @@ async function createLemonSqueezyCheckout(
 }
 
 // Polar, Merchant of Record (like LS: they invoice the buyer, remit sales
-// tax/VAT and pay us out; see POLAR-SETUP.md). A checkout session is created
+// tax/VAT and pay us out; see docs/POLAR-SETUP.md). A checkout session is created
 // against a PRODUCT (the dashboard price is the single source of truth).
 // metadata.userId + customer_email let the webhook bind the payment back to
 // the account even if metadata is ever missing.

@@ -147,7 +147,7 @@ function ForgotPasswordForm() {
                   <div className="rounded-lg bg-amber-500/10 px-3 py-2.5 text-xs leading-relaxed text-amber-600 dark:text-amber-400">
                     <span className="font-semibold">Heads up, email isn't set up on this server yet.</span> The reset
                     code can't be delivered until a mail provider is configured (see{' '}
-                    <span className="font-mono">EMAIL-SETUP.md</span> on the server). For local testing the code is
+                    <span className="font-mono">docs/EMAIL-SETUP.md</span> on the server). For local testing the code is
                     printed in the server log.
                   </div>
                 )}
@@ -216,7 +216,7 @@ function ForgotPasswordForm() {
                     <span className="font-semibold">Email isn't set up on this server yet.</span> No code can arrive
                     until a mail provider is added, put <span className="font-mono">RESEND_API_KEY</span> or SMTP
                     credentials in the server's <span className="font-mono">.env</span> (see{' '}
-                    <span className="font-mono">EMAIL-SETUP.md</span>) and then send a new code. For local testing the
+                    <span className="font-mono">docs/EMAIL-SETUP.md</span>) and then send a new code. For local testing the
                     code is printed in the server log.
                   </div>
                 )}

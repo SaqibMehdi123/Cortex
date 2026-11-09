@@ -14,7 +14,7 @@ export const SITE_TAGLINE = 'Knowledge work, without the chaos.'
 /**
  * Brand mailboxes on the scrutinies.dev domain. Outgoing mail (verification
  * codes, briefings) is sent FROM hello@ (set RESEND_FROM in Vercel once the
- * Resend domain is verified, see EMAIL-SETUP.md); anything users are told
+ * Resend domain is verified, see docs/EMAIL-SETUP.md); anything users are told
  * to write to points at support@. Both exist as name.com Email Forwarding
  * destinations (→ owner's Gmail) so replies land in a real inbox.
  */
