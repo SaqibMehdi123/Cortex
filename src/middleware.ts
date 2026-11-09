@@ -33,6 +33,15 @@ const PUBLIC_APIS = [
   '/api/billing/webhook',
 ]
 
+// Known search/social crawlers never receive the login redirect. Search
+// Console flags gated pages (like /app, linked from the landing nav) as
+// "Page with redirect", and such URLs can only clear from that report if
+// crawlers stop seeing a 3xx on them. Private pages do not exist on the
+// public web, so bots get an honest 404 with noindex instead, while real
+// users keep the redirect and lose nothing.
+const CRAWLER_UA =
+  /Googlebot|Bingbot|DuckDuckBot|YandexBot|Baiduspider|Applebot|Slurp|facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|TelegramBot|Discordbot|Pinterestbot|Slackbot|SemrushBot|AhrefsBot|MJ12bot|dotbot/i
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
 
@@ -47,6 +56,13 @@ export async function middleware(req: NextRequest) {
     return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
   }
   if (PUBLIC_PAGES.has(pathname)) return NextResponse.next()
+
+  if (CRAWLER_UA.test(req.headers.get('user-agent') ?? '')) {
+    return new NextResponse(
+      '<!doctype html><html><head><meta name="robots" content="noindex"><title>404</title></head><body><p>This page requires signing in and is not part of the public web.</p></body></html>',
+      { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } },
+    )
+  }
 
   const login = new URL('/login', req.url)
   if (pathname !== '/') {

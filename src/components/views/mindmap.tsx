@@ -221,6 +221,51 @@ export function MindmapView() {
     updateNodes(nodes.map((n) => (n.id === selected ? { ...n, color } : n)))
   }
 
+  // delete the selected node and its whole subtree. The old delete only
+  // removed direct children, so grandchildren lingered as floating roots.
+  function deleteNode(id: string) {
+    const doomed = new Set<string>([id])
+    let grew = true
+    while (grew) {
+      grew = false
+      for (const n of nodes) {
+        if (n.parentId && doomed.has(n.parentId) && !doomed.has(n.id)) {
+          doomed.add(n.id)
+          grew = true
+        }
+      }
+    }
+    if (doomed.size === nodes.length) {
+      toast({ title: 'A mindmap needs at least one node' })
+      return
+    }
+    const subs = doomed.size - 1
+    updateNodes(nodes.filter((n) => !doomed.has(n.id)))
+    setSelected(null)
+    if (subs > 0) toast({ title: `Node removed, ${subs} sub-node${subs === 1 ? '' : 's'} deleted with it` })
+  }
+
+  // keyboard deletion: Delete or Backspace removes the selected subtree,
+  // Escape deselects (even while typing, Escape means cancel there).
+  // Delete/Backspace is skipped while in a text field so backspacing a
+  // label never nukes the node.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelected(null)
+        return
+      }
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      if (selected && (e.key === 'Delete' || e.key === 'Backspace')) {
+        e.preventDefault()
+        deleteNode(selected)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   function handleNodeClick(node: MindmapNode) {
     if (node.linkType === 'document' && node.linkId) {
       openReader(node.linkId)
@@ -485,6 +530,24 @@ export function MindmapView() {
                 {n.linkType && (
                   <circle cx={NODE_W - 6} cy={6} r={3.5} fill="var(--chart-1)" />
                 )}
+                {selected === n.id && (
+                  // delete affordance on the node itself: an unmistakable X
+                  // badge floating off the top right corner, so removal does
+                  // not depend on finding the action bar above
+                  <g
+                    transform={`translate(${NODE_W + 12} 0)`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      deleteNode(n.id)
+                    }}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <circle r={12} fill="transparent" />
+                    <circle r={9} fill="var(--danger)" stroke="var(--card)" strokeWidth={1.5} />
+                    <path d="M -3.5 -3.5 L 3.5 3.5 M 3.5 -3.5 L -3.5 3.5" stroke="white" strokeWidth={1.75} strokeLinecap="round" fill="none" />
+                  </g>
+                )}
               </g>
             ))}
           </g>
@@ -519,11 +582,7 @@ export function MindmapView() {
               size="sm"
               variant="ghost"
               className="h-7 text-xs text-danger"
-              onClick={() => {
-                if (nodes.length <= 1) return
-                updateNodes(nodes.filter((n) => n.id !== selected && n.parentId !== selected))
-                setSelected(null)
-              }}
+              onClick={() => selected && deleteNode(selected)}
             >
               <FaTrashCan className="mr-1 h-3 w-3" /> Delete
             </Button>
@@ -533,16 +592,23 @@ export function MindmapView() {
           </div>
         )}
 
-        {/* rename input for selected */}
+        {/* rename editor: solid high contrast card, the old transparent input
+            melted into the canvas and was nearly impossible to spot */}
         {selected && (
-          <div className="anim-pop absolute bottom-3 left-1/2 w-[280px] -translate-x-1/2">
-            <Input
-              value={nodes.find((n) => n.id === selected)?.label ?? ''}
-              onChange={(e) => updateNodes(nodes.map((n) => (n.id === selected ? { ...n, label: e.target.value } : n)))}
-              placeholder="Node label"
-              className="h-9 text-center text-sm shadow-lg"
-              aria-label="Rename node"
-            />
+          <div key={selected} className="anim-pop absolute bottom-14 left-1/2 w-[300px] -translate-x-1/2 sm:bottom-3">
+            <div className="overflow-hidden rounded-xl border border-primary/50 bg-primary shadow-xl">
+              <div className="flex items-center gap-1.5 px-3 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-primary-foreground/60">
+                <FaPenNib className="h-2.5 w-2.5" /> Edit node
+              </div>
+              <input
+                value={nodes.find((n) => n.id === selected)?.label ?? ''}
+                onChange={(e) => updateNodes(nodes.map((n) => (n.id === selected ? { ...n, label: e.target.value } : n)))}
+                placeholder="Node label"
+                className="h-9 w-full bg-transparent px-3 pb-1 text-center text-sm font-semibold text-primary-foreground outline-none placeholder:text-primary-foreground/40"
+                aria-label="Rename node"
+                autoFocus
+              />
+            </div>
           </div>
         )}
 
@@ -587,12 +653,16 @@ export function MindmapView() {
           </div>
         )}
 
-        {/* gesture hints: one quiet glass pill per gesture, stacked top right */}
-        <div className="pointer-events-none absolute right-3 top-3 flex max-w-full flex-wrap justify-end gap-1.5">
-          <CanvasHint icon={<FaHandPointer className="h-3 w-3" />}>drag to pan</CanvasHint>
-          <CanvasHint icon={<FaMagnifyingGlassPlus className="h-3 w-3" />}>pinch or <KeyCap>⌘</KeyCap> scroll to zoom</CanvasHint>
-          <CanvasHint icon={<FaPlus className="h-3 w-3" />}>double-click adds a node</CanvasHint>
-        </div>
+        {/* gesture hints: one quiet glass pill per gesture, stacked top right.
+            Hidden while a node is selected, the editing chrome owns the top edge then. */}
+        {!selected && (
+          <div className="pointer-events-none absolute right-3 top-3 flex max-w-full flex-wrap justify-end gap-1.5">
+            <CanvasHint icon={<FaHandPointer className="h-3 w-3" />}>drag to pan</CanvasHint>
+            <CanvasHint icon={<FaMagnifyingGlassPlus className="h-3 w-3" />}>pinch or <KeyCap>⌘</KeyCap> scroll to zoom</CanvasHint>
+            <CanvasHint icon={<FaPlus className="h-3 w-3" />}>double-click adds a node</CanvasHint>
+            <CanvasHint icon={<FaTrashCan className="h-3 w-3" />}>select a node, <KeyCap>Del</KeyCap> removes it</CanvasHint>
+          </div>
+        )}
       </div>
 
       <GenerateDialog open={genOpen} onOpenChange={setGenOpen} onCreated={(id) => { reload(); setActiveId(id); setTimeout(fitView, 400) }} />
