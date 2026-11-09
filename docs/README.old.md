@@ -10,7 +10,7 @@
 
 Cortex is a personal knowledge and productivity workspace. Reading, planning, review and career tracking live in one place — and each part feeds the next: what you read becomes highlights, highlights become flashcards, documents become mindmaps, and plans point at goals you actually care about. An apply agent closes the career loop: it reads your CV, shortlists real openings, and drafts the applications for your approval.
 
-![Cortex landing page](docs/screenshots/landing.png)
+![Cortex landing page](screenshots/landing.png)
 
 ## Why it exists
 
@@ -28,7 +28,7 @@ The dashboard opens with a briefing — flashcards due, unread stories, today's 
 
 The same briefing goes out as a **morning email** — deadlines, reminders, and what the apply agent did overnight — for the days you never open the app. In-app notifications (the bell) cover reminders and everything due today.
 
-![Dashboard](docs/screenshots/dashboard.png)
+![Dashboard](screenshots/dashboard.png)
 
 ## Reading — library and reader
 
@@ -36,9 +36,9 @@ The same briefing goes out as a **morning email** — deadlines, reminders, and 
 
 The library holds everything you read. Import happens three ways: pick a local file, paste a URL (an arXiv link like `arxiv.org/pdf/1706.03762` is fetched as a binary and stored properly), or paste raw text. The reader renders PDFs with pdf.js on a `<canvas>` — pixels, not iframes — so page geometry is identical on every device, including phones where the canvas stretches to fill the screen.
 
-![Library](docs/screenshots/library.png)
+![Library](screenshots/library.png)
 
-![Reader](docs/screenshots/reader.png)
+![Reader](screenshots/reader.png)
 
 How the details are handled:
 
@@ -52,7 +52,7 @@ How the details are handled:
 
 The reader carries a chat panel that answers strictly from the document's extracted text. Every claim gets a numbered citation chip; clicking one jumps the PDF to the exact page the answer came from — the viewer flips to `original` mode and scrolls there. The same chat stays available in fullscreen as a floating popup, so fact-checking never breaks the reading flow.
 
-![Ask AI with citations](docs/screenshots/reader-chat.png)
+![Ask AI with citations](screenshots/reader-chat.png)
 
 Documents also get an AI summary with key takeaways, generated from the extracted text.
 
@@ -62,7 +62,7 @@ Documents also get an AI summary with key takeaways, generated from the extracte
 
 Select any passage in the reader, pick a highlight color, and tap *Flashcard* — the AI writes the question and answer from the selected text. Review uses **SM-2**, the spaced-repetition algorithm behind Anki: each card gets an ease factor and an interval, due cards queue up daily, and honest grading ("again" through "easy") reschedules them. Cards keep a link back to the document and highlight they came from.
 
-![Flashcards](docs/screenshots/flashcards.png)
+![Flashcards](screenshots/flashcards.png)
 
 ## Mindmaps
 
@@ -72,7 +72,7 @@ Any document, topic, or your collected notes can be turned into a mindmap: the A
 
 One map per document: regenerating a map for a document that already has one returns the existing map instead of silently creating a duplicate (enforced in the database by a `sourceDocId` link, so rapid double-clicks cannot create copies).
 
-![Mindmaps](docs/screenshots/mindmaps.png)
+![Mindmaps](screenshots/mindmaps.png)
 
 ## Plans and goals
 
@@ -80,7 +80,7 @@ One map per document: regenerating a map for a document that already has one ret
 
 Plans nest from year down to day with an outline view and a Kanban board, plus starter templates. A plan can be linked to a goal — "linear algebra in October" points at "ML/DL architect role by 2027" — and the goal's progress ring is *computed* from its milestones and the tasks underneath them, never entered manually. The dashboard timeline and the plans week strip keep the near term visible: three day states (selected, today, past), drag a task onto a day to reschedule it.
 
-![Plans](docs/screenshots/plans.png)
+![Plans](screenshots/plans.png)
 
 ## Radar — news and papers
 
@@ -88,7 +88,7 @@ Plans nest from year down to day with an outline view and a Kanban board, plus s
 
 Radar aggregates real sources — no seed data. News pulls live RSS from OpenAI, Google DeepMind, Hugging Face, Microsoft Research, NVIDIA, TechCrunch AI, TLDR AI, Import AI and Ahead of AI, with source and time filters and a saved list. Papers fetch from arXiv and the Hugging Face daily list; for any paper, the AI writes a structured breakdown: the problem it solves, what is actually new, key results, and why it matters.
 
-![News and papers](docs/screenshots/news.png)
+![News and papers](screenshots/news.png)
 
 ## Career
 
@@ -96,7 +96,7 @@ Radar aggregates real sources — no seed data. News pulls live RSS from OpenAI,
 
 Three tabs. *Discover* pulls live jobs, internships and research positions from official company boards (Anthropic, Mistral AI, Databricks, Together AI, Scale AI, Figure AI, Imbue via the Greenhouse/Lever public APIs), the RemoteOK and Remotive APIs, and Pakistani employers on Workable/JazzHR/Zoho/WP boards plus rotating LinkedIn searches — every card links straight to the real posting, filterable by type, source and role family. A *Scholarships* tab aggregates masters/PhD funding feeds the same way. Anything interesting is saved into the *Pipeline* Kanban (saved → applied → interview → offer) in one click, and pasting a job email lets the AI extract company, role and deadline into a structured entry. Gmail import runs through real Google OAuth — your email goes through your own Google project.
 
-![Career discover](docs/screenshots/career.png)
+![Career discover](screenshots/career.png)
 
 ## The apply agent
 
@@ -110,7 +110,7 @@ The apply agent lives in Career and closes the loop from *discovered job* → *s
 4. **Drafts** — it assembles the package: tailored answers for every form field, plus a cover letter. Greenhouse and Lever boards can be submitted directly (strictly opt-in, rate-capped, and every submission is logged); everything else gets a copy-paste-ready package.
 5. **Learns** — outcomes (interview, offer, rejection, silence) feed back into the shortlist, and the agent reports its overnight progress in the morning briefing.
 
-![Career discover](docs/screenshots/career.png)
+![Career discover](screenshots/career.png)
 
 ## Pro plan
 
@@ -124,7 +124,7 @@ The core workspace — tasks, plans, kanban, pomodoro, reminders, goals, notes, 
 
 Analytics charts reading time, tasks completed, focus hours, cards reviewed and goal velocity (milestones completed per week) over the week or month — all computed from real sessions: opening a book logs reading time, the Pomodoro timer logs focus, reviews log cards.
 
-![Analytics](docs/screenshots/analytics.png)
+![Analytics](screenshots/analytics.png)
 
 ## The rest of the loop
 
@@ -136,13 +136,13 @@ Analytics charts reading time, tasks completed, focus hours, cards reviewed and 
 - **Export** — full JSON, per-document Markdown and PDF.
 - **Dark mode** — the same quiet palette, rebuilt for the dark, not an inverted afterthought.
 
-![Dark mode](docs/screenshots/dashboard-dark.png)
+![Dark mode](screenshots/dashboard-dark.png)
 
 ## Mobile
 
 The workspace reflows for phones: bottom tab bar, a floating action stack (mindmap, AI chat, quick capture) that follows you into the reader, and a PDF canvas that fills the screen down to the tab bar.
 
-![Mobile reader](docs/screenshots/mobile-reader.png)
+![Mobile reader](screenshots/mobile-reader.png)
 
 ---
 
@@ -204,7 +204,7 @@ Open http://localhost:3000. You land on the signup page — create an account an
 
 **Session secret.** Development works without it, but if you deploy Cortex anywhere, set `AUTH_SECRET` in `.env` (for example `openssl rand -base64 32`) so session cookies are signed with your own key.
 
-**PDF storage.** Optional and automatic: set the four `R2_*` vars to use Cloudflare R2 (recommended), connect a Vercel Blob store and it just works, or leave both off and PDFs land on local disk (dev/VPS). Setup: [docs/R2-SETUP.md](docs/R2-SETUP.md).
+**PDF storage.** Optional and automatic: set the four `R2_*` vars to use Cloudflare R2 (recommended), connect a Vercel Blob store and it just works, or leave both off and PDFs land on local disk (dev/VPS). Setup: [R2-SETUP.md](R2-SETUP.md).
 
 **Billing.** Optional: with no payment provider configured the pricing page shows "launching soon" and everything else works. Walkthroughs: [POLAR-SETUP.md](POLAR-SETUP.md) and [LEMON-SQUEEZY-SETUP.md](LEMON-SQUEEZY-SETUP.md).
 

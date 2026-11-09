@@ -222,13 +222,13 @@ Everything below is read from `.env`; see `.env.example` for the commented walkt
 
 ## Optional integrations
 
-- Email (verification codes, resets, morning briefing): [EMAIL-SETUP.md](EMAIL-SETUP.md)
-- AI key (Gemini recommended, free tier): [GEMINI-SETUP.md](GEMINI-SETUP.md)
+- Email (verification codes, resets, morning briefing): [EMAIL-SETUP.md](docs/EMAIL-SETUP.md)
+- AI key (Gemini recommended, free tier): [GEMINI-SETUP.md](docs/GEMINI-SETUP.md)
 - Cloudflare R2 storage: [docs/R2-SETUP.md](docs/R2-SETUP.md)
-- Polar billing: [POLAR-SETUP.md](POLAR-SETUP.md) · Lemon Squeezy: [LEMON-SQUEEZY-SETUP.md](LEMON-SQUEEZY-SETUP.md)
-- Deployment (VPS, Vercel + Neon + R2, containers): [DEPLOYMENT.md](DEPLOYMENT.md)
-- Nightly database backups to R2: [BACKUPS.md](BACKUPS.md)
-- Turning payments on (provider accounts → env → first real charge): [BILLING-GO-LIVE.md](BILLING-GO-LIVE.md)
+- Polar billing: [POLAR-SETUP.md](docs/POLAR-SETUP.md) · Lemon Squeezy: [LEMON-SQUEEZY-SETUP.md](docs/LEMON-SQUEEZY-SETUP.md)
+- Deployment (VPS, Vercel + Neon + R2, containers): [DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- Nightly database backups to R2: [BACKUPS.md](docs/BACKUPS.md)
+- Turning payments on (provider accounts → env → first real charge): [BILLING-GO-LIVE.md](docs/BILLING-GO-LIVE.md)
 - Operator error alerts: no doc needed, set `OPERATOR_ALERT_EMAIL` and the site emails you when it breaks
 
 **Google integrations** (Gmail import, Calendar sync) deliberately run through your own OAuth credentials:
@@ -246,7 +246,7 @@ Everything below is read from `.env`; see `.env.example` for the commented walkt
 - Payment webhooks verify provider signatures; crons authenticate with `CRON_SECRET`; operator diagnostics expose booleans only.
 - Dependencies are audited and pinned; the whole surface passed a full security audit (account takeover, SSRF, IDOR, headers, crypto) in October 2026.
 
-The long version lives in [SECURITY.md](SECURITY.md).
+The long version lives in [SECURITY.md](docs/SECURITY.md).
 
 ## Mobile and dark mode
 

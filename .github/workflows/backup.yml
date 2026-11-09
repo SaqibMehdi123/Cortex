@@ -12,7 +12,7 @@ name: Nightly DB backup
 #                      shared demo workspace after the dump
 #
 # Retention is handled by an R2 object-lifecycle rule (delete backups/ after
-# 30 days), see BACKUPS.md. Neon's own point-in-time recovery stays enabled;
+# 30 days), see docs/BACKUPS.md. Neon's own point-in-time recovery stays enabled;
 # this job is the second, independent copy.
 
 on:

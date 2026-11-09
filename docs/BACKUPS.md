@@ -20,7 +20,7 @@ A GitHub Actions schedule (`.github/workflows/backup.yml`) runs `pg_dump` once a
    | --- | --- |
    | `DATABASE_URL` | The Neon **direct** (non-pooled, no `pgbouncer=true`) connection string |
    | `R2_ACCOUNT_ID` | Cloudflare account id (dashboard home) |
-   | `R2_ACCESS_KEY_ID` | The R2 token's access key, same one the app uses (docs/R2-SETUP.md) |
+   | `R2_ACCESS_KEY_ID` | The R2 token's access key, same one the app uses (R2-SETUP.md) |
    | `R2_SECRET_ACCESS_KEY` | The matching secret key |
    | `R2_BUCKET` | The bucket name, same as the app's `R2_BUCKET` |
    | `CRON_SECRET` | Optional, same value as Vercel's `CRON_SECRET`; lets the job re-seed the shared demo workspace after the dump (Vercel's Hobby plan runs at most 2 cron jobs and the app defines 3) |

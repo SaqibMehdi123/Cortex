@@ -36,7 +36,7 @@
 //                             changes the From for EVERY provider including
 //                             the SMTP fallback, to brand Resend mail as
 //                             hello@scrutinies.dev set RESEND_FROM instead and
-//                             leave MAIL_FROM unset (see EMAIL-SETUP.md)
+//                             leave MAIL_FROM unset (see docs/EMAIL-SETUP.md)
 //   RESEND_FROM               RFC form From used by the Resend sender only,
 //                             e.g. "Cortex <hello@scrutinies.dev>" (needs the
 //                             domain verified in Resend; defaults to
