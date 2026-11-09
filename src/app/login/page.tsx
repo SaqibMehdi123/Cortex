@@ -5,6 +5,7 @@ import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { CortexLogo } from '@/components/logo'
+import { DemoButton } from '@/components/demo-button'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -130,6 +131,11 @@ function LoginForm() {
             Create an account
           </Link>
         </p>
+
+        <div className="mt-3 rounded-xl border border-dashed bg-card/50 p-3 text-center">
+          <p className="text-xs text-muted-foreground">Just exploring? No account needed.</p>
+          <DemoButton className="mt-2 h-9 w-full text-[13px]" />
+        </div>
       </div>
     </div>
   )

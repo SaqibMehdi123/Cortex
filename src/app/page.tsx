@@ -78,7 +78,13 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <Landing authed={!!user} firstName={user?.name?.split(' ')[0] ?? null} />
+      <Landing
+        authed={!!user}
+        firstName={user?.name?.split(' ')[0] ?? null}
+        // The demo surface is on unless explicitly turned off; the button
+        // itself still fails softly when the account is not seeded yet.
+        demoEnabled={(process.env.DEMO_MODE || '').trim().toLowerCase() !== 'false'}
+      />
     </>
   )
 }

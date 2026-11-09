@@ -4,6 +4,7 @@ import { FaArrowRight, FaBookOpen, FaBullseye, FaCalendarWeek, FaChartLine, FaFi
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { CortexMark } from '@/components/logo'
+import { DemoButton } from '@/components/demo-button'
 import { Reveal } from './landing'
 import { useTilt } from './motion'
 import type { IconType } from 'react-icons'
@@ -318,7 +319,15 @@ function MockWindow() {
   )
 }
 
-export function LandingHero({ authed, firstName }: { authed: boolean; firstName: string | null }) {
+export function LandingHero({
+  authed,
+  firstName,
+  demoEnabled,
+}: {
+  authed: boolean
+  firstName: string | null
+  demoEnabled: boolean
+}) {
   const tiltRef = useTilt<HTMLDivElement>(2.6)
 
   return (
@@ -366,8 +375,9 @@ export function LandingHero({ authed, firstName }: { authed: boolean; firstName:
                 <>Welcome back, {firstName}. Your radar kept working while you were away.</>
               ) : (
                 <>
-                  Cortex pulls your reading, notes, plans and goals into one fast workspace, and
-                  keeps an AI radar running over 97+ sources, so nothing that matters slips past you.
+                  Cortex pulls your reading, notes, plans and goals into one fast workspace,
+                  keeps an AI radar running over 97+ sources, and its apply agent turns your CV
+                  into drafted job applications, so nothing that matters slips past you.
                 </>
               )}
             </p>
@@ -387,6 +397,9 @@ export function LandingHero({ authed, firstName }: { authed: boolean; firstName:
             >
               <Link href={authed ? '/app' : '/login'}>{authed ? 'Jump back in' : 'Sign in'}</Link>
             </Button>
+            {!authed && demoEnabled ? (
+              <DemoButton className="h-10 rounded-lg px-5 text-[14px] bg-card/50 backdrop-blur" />
+            ) : null}
           </Reveal>
 
           <Reveal delay={310}>

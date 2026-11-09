@@ -64,8 +64,8 @@ const TOOLS: Tool[] = [
   },
   {
     icon: <FaBriefcase className="h-[22px] w-[22px]" />,
-    title: 'Career radar',
-    desc: 'Jobs matched to your profile, plus a live masters & PhD scholarship feed.',
+    title: 'Career radar & apply agent',
+    desc: 'Your CV shortlisted against live job boards, applications drafted for your approval, scholarships tracked on the side.',
     tag: 'match',
     accent: 'var(--chart-3)',
     span: 'sm:col-span-2 lg:col-span-3',

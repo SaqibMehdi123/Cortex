@@ -19,6 +19,10 @@ const PUBLIC_APIS = [
   '/api/auth/reset-password',
   // pre-login code screens check whether the server can deliver email at all
   '/api/auth/mail-status',
+  // one-click demo session (DEMO user, rate-limited inside the route)
+  '/api/auth/demo',
+  // browser error reports, length-capped and rate-limited inside the route
+  '/api/client-error',
   // operator diagnostic, booleans only, never secrets (see src/app/api/ops/health)
   '/api/ops/health',
   // operator diagnostic, fixed public URL, no user input, rate-limited
@@ -29,6 +33,8 @@ const PUBLIC_APIS = [
   '/api/cron/morning',
   // daily feed sync (scholarships & exchange programmes), same CRON_SECRET contract
   '/api/cron/feeds',
+  // daily demo-content reset, same CRON_SECRET contract
+  '/api/cron/reset-demo',
   // payment webhooks authenticate via provider signatures, not sessions
   '/api/billing/webhook',
 ]

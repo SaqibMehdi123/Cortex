@@ -11,6 +11,8 @@
 ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat&logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)
 ![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-000000?style=flat&logo=shadcnui&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat)
+![CI](https://img.shields.io/badge/CI-typecheck%20·%20lint%20·%20build%20·%20e2e-blue?style=flat)
 
 [Live demo](https://cortex.scrutinies.dev) &nbsp;|&nbsp; [Docs](docs/FEATURES.md) &nbsp;|&nbsp; [Report a bug](https://github.com/SaqibMehdi123/Cortex/issues)
 
@@ -121,7 +123,7 @@ The core workspace (tasks, plans, kanban, pomodoro, reminders, goals, notes, fee
 
 ## Architecture
 
-One Next.js app serves the UI and the API, so there is no separate backend to deploy or keep in sync. Every table carries an owner id and Prisma scopes every query by the session; the middleware gates every page and route (35 API route groups, 112 route handlers at the time of writing).
+One Next.js app serves the UI and the API, so there is no separate backend to deploy or keep in sync. Every table carries an owner id and Prisma scopes every query by the session; the middleware gates every page and route (36 API route groups, 115 route handlers at the time of writing).
 
 ```mermaid
 flowchart LR
@@ -142,7 +144,7 @@ src/
 │   ├── pricing/            # Pro plan checkout (Polar / Lemon Squeezy / Safepay)
 │   ├── login|signup|verify|forgot-password/   # the auth surfaces
 │   ├── app/                # the workspace itself (client app under /app)
-│   └── api/                # 35 route groups, 112 route handlers
+│   └── api/                # 36 route groups, 115 route handlers
 ├── middleware.ts           # session gate for every page and API route
 ├── components/
 │   ├── views/              # one file per screen (dashboard, library, plans, ...)
@@ -195,7 +197,7 @@ npx prisma db push
 npm run dev            # or: bun run dev
 ```
 
-Open http://localhost:3000. You land on the signup page: create an account and the workspace is yours alone, empty on purpose (no demo content). In production the build syncs additive schema changes automatically via `scripts/db-push.mjs`, so deploys stay one step.
+Open http://localhost:3000. You land on the signup page: create an account and the workspace is yours alone, empty on purpose (no demo content). Want to look around first? Click **Try the demo** for a pre-filled workspace, or seed your own with `bun scripts/demo-seed.ts`. In production the build syncs additive schema changes automatically via `scripts/db-push.mjs`, so deploys stay one step.
 
 ## Configuration
 
@@ -214,7 +216,9 @@ Everything below is read from `.env`; see `.env.example` for the commented walkt
 | `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID`, `LEMONSQUEEZY_ANNUAL_VARIANT_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET` | Optional | Fallback checkout |
 | `SAFEPAY_SECRET_KEY`, `SAFEPAY_MODE`, `SAFEPAY_WEBHOOK_SECRET` | Optional | Local PKR payments (cards, JazzCash, Easypaisa) |
 | `BILLING_TEST_MODE` | Optional, dev only | Fake checkout URL for local UI testing |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Optional | Gmail import and Calendar sync via your own Google project. (TODO: add these to `.env.example`) |
+| `OPERATOR_ALERT_EMAIL` | Optional | Where error alerts go. Any unhandled server or browser error emails this address through the mail chain, throttled to one email per unique error per 10 minutes and 20/day. Without it, errors land in the server logs only |
+| `DEMO_MODE` | Optional | Set `false` to hide the "Try the demo" buttons and refuse the demo endpoint (self-hosters who do not want the shared demo account). The account itself only exists after seeding (`bun scripts/demo-seed.ts`, then re-seeded nightly) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Optional | Gmail import and Calendar sync via your own Google project (walkthrough in `.env.example`) |
 
 ## Optional integrations
 
@@ -223,6 +227,9 @@ Everything below is read from `.env`; see `.env.example` for the commented walkt
 - Cloudflare R2 storage: [docs/R2-SETUP.md](docs/R2-SETUP.md)
 - Polar billing: [POLAR-SETUP.md](POLAR-SETUP.md) · Lemon Squeezy: [LEMON-SQUEEZY-SETUP.md](LEMON-SQUEEZY-SETUP.md)
 - Deployment (VPS, Vercel + Neon + R2, containers): [DEPLOYMENT.md](DEPLOYMENT.md)
+- Nightly database backups to R2: [BACKUPS.md](BACKUPS.md)
+- Turning payments on (provider accounts → env → first real charge): [BILLING-GO-LIVE.md](BILLING-GO-LIVE.md)
+- Operator error alerts: no doc needed, set `OPERATOR_ALERT_EMAIL` and the site emails you when it breaks
 
 **Google integrations** (Gmail import, Calendar sync) deliberately run through your own OAuth credentials:
 
@@ -265,6 +272,10 @@ Working and used daily:
 - [x] Pro billing with metered AI limits and signed webhooks
 - [x] Morning briefing email and in-app notifications
 - [x] Analytics, export, dark mode, a first-class mobile layout
+- [x] Quality gate on every push: typecheck, lint, production build and a Playwright smoke suite (signup → verify → login, demo, flashcard review, mindmap edits, reader) running in CI
+- [x] Nightly `pg_dump` backups to R2 with restore docs, on top of Neon point-in-time recovery
+- [x] Operator error alerts (server + browser) through the existing mail chain, throttled
+- [x] One-click demo workspace with sample content, reset nightly
 
 Known rough edges, in the order they get attention:
 
@@ -274,11 +285,16 @@ Known rough edges, in the order they get attention:
 
 ## Contributing
 
-TODO: define contributing rules (issue triage, PR process, code style). Until then, fork and PR freely; issues are read.
+Small and honest rules, so a PR is never a surprise:
+
+- **Bugs**: open an issue with what you did, what you expected, what happened, and the browser/OS. A screenshot helps.
+- **Feature ideas**: open an issue first and make the case; the app has a strong opinion about scope (one workspace, features that feed each other), and a discussion beats a rejected PR.
+- **PRs**: one concern per PR, small enough to review in one sitting. Run `node scripts/typecheck.mjs`, `npm run lint` and `npx playwright test` locally, CI runs the same three. Keep the code's habits: owner id on every table, session-scoped queries, graceful degradation when an optional integration is missing, and no em/en dashes anywhere in user-facing copy.
+- Everything you need to run the stack is in Quick start and Configuration above.
 
 ## License
 
-TODO: pick a license and add a LICENSE file. The repository currently ships without one, which means all rights are reserved by default.
+MIT, see [LICENSE](LICENSE). Fork it, self-host it, learn from it, build on it.
 
 ## Contact
 

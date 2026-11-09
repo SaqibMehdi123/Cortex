@@ -99,6 +99,15 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${geistMono.variable} ${literata.variable} ${newsreader.variable} antialiased bg-background text-foreground`}
       >
+        {/* Client error reporting: uncaught errors and rejections POST to
+            /api/client-error, which emails the operator (throttled, capped;
+            see src/lib/error-alert.ts). Capped at 5 reports per page load so
+            a broken page can never loop. No-ops when nothing is configured. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var n=0;function p(d){if(n>=5)return;n++;try{fetch('/api/client-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d),keepalive:true}).catch(function(){})}catch(e){}}window.addEventListener('error',function(e){p({message:(e&&e.message)||'script error',stack:e&&e.error&&e.error.stack,path:location.pathname})});window.addEventListener('unhandledrejection',function(e){var r=e&&e.reason;p({message:(r&&(r.message||String(r)))||'unhandled rejection',stack:r&&r.stack,path:location.pathname})})})();`,
+          }}
+        />
         <ThemeProvider>
           {children}
           <Toaster />

@@ -85,3 +85,8 @@ scripts/pg-embed/pgdata
 
 # QA embedded-postgres data dir
 /.qa-pg/
+
+# Playwright e2e artifacts (screenshots, traces, reports)
+/test-results/
+/playwright-report/
+/blob-report/
