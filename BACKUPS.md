@@ -23,6 +23,7 @@ A GitHub Actions schedule (`.github/workflows/backup.yml`) runs `pg_dump` once a
    | `R2_ACCESS_KEY_ID` | The R2 token's access key, same one the app uses (docs/R2-SETUP.md) |
    | `R2_SECRET_ACCESS_KEY` | The matching secret key |
    | `R2_BUCKET` | The bucket name, same as the app's `R2_BUCKET` |
+   | `CRON_SECRET` | Optional, same value as Vercel's `CRON_SECRET`; lets the job re-seed the shared demo workspace after the dump (Vercel's Hobby plan runs at most 2 cron jobs and the app defines 3) |
 
 2. Repo → Actions → "Nightly DB backup" → Run workflow (manual dispatch) once to prove the plumbing works.
 3. R2 console → your bucket → Settings → Object lifecycle rules → add a rule for the `backups/` prefix: expire objects after **30 days**. R2 storage is free up to 10 GB, and 30 daily dumps of a text-heavy database stay comfortably inside that.

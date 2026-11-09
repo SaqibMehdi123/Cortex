@@ -1,0 +1,71 @@
+name: Nightly DB backup
+
+# One logical backup per day, uploaded to Cloudflare R2 under
+# backups/YYYY-MM-DD/. Add these repository secrets (Settings → Secrets and
+# variables → Actions), all already used by the deployment:
+#   DATABASE_URL       the Neon DIRECT (non-pooled) connection string
+#   R2_ACCOUNT_ID      Cloudflare account id (forms the endpoint URL)
+#   R2_ACCESS_KEY_ID   R2 token access key (docs/R2-SETUP.md)
+#   R2_SECRET_ACCESS_KEY
+#   R2_BUCKET          the same bucket the app stores PDFs in
+#   CRON_SECRET        same secret Vercel uses; lets this job re-seed the
+#                      shared demo workspace after the dump
+#
+# Retention is handled by an R2 object-lifecycle rule (delete backups/ after
+# 30 days), see BACKUPS.md. Neon's own point-in-time recovery stays enabled;
+# this job is the second, independent copy.
+
+on:
+  schedule:
+    - cron: '20 4 * * *' # daily 04:20 UTC, after the app's own crons
+  workflow_dispatch: {} # manual runs for testing the plumbing
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pg_dump client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+
+      - name: Dump the database
+        run: |
+          mkdir -p backup
+          pg_dump "$DATABASE_URL" --no-owner --no-privileges --clean --if-exists \
+            | gzip > "backup/cortex-$(date -u +%F).sql.gz"
+          ls -lh backup/
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Upload to Cloudflare R2
+        run: |
+          aws configure set aws_access_key_id "$R2_ACCESS_KEY_ID"
+          aws configure set aws_secret_access_key "$R2_SECRET_ACCESS_KEY"
+          aws s3 cp "backup/cortex-$(date -u +%F).sql.gz" \
+            "s3://$R2_BUCKET/backups/$(date -u +%F).sql.gz" \
+            --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          AWS_DEFAULT_REGION: auto
+
+      # Vercel's Hobby plan runs at most 2 cron jobs and this app defines 3,
+      # so /api/cron/reset-demo may never fire there. Running it here keeps
+      # "Try the demo" fresh every night regardless of the Vercel plan. If
+      # the secret is missing or the call fails, the backup itself is still
+      # done, so this only warns instead of failing the run.
+      - name: Re-seed the shared demo workspace
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::CRON_SECRET not set, demo workspace stays as-is"
+          else
+            curl -sf "https://cortex.scrutinies.dev/api/cron/reset-demo?key=$CRON_SECRET" \
+              || echo "::warning::demo re-seed call failed; the Vercel cron may still cover it"
+          fi
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
