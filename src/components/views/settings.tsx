@@ -28,6 +28,7 @@ interface SettingsData {
   id: string
   name: string
   theme: string
+  lastDigestSentAt: string | null
 }
 
 interface BillingStatus {
@@ -98,6 +99,18 @@ export function SettingsView() {
   const { data: me } = useApi<{ user: { id: string; name: string; email: string } } | null>('/api/auth/me')
   const { data: billing, loading: billingLoading } = useApi<BillingStatus | null>('/api/billing/status')
   const mounted = useMounted()
+
+  // When the last morning briefing actually left the building (the mark is
+  // written only after the provider accepted the send), rendered on the
+  // read-only Morning email row so delivery gaps are visible to the user.
+  const lastDigest = data?.setting?.lastDigestSentAt
+    ? new Date(data.setting.lastDigestSentAt).toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : null
 
   const [flash, setFlash] = useState<string | null>(null)
   const flashTimer = useRef<number | null>(null)
@@ -176,8 +189,15 @@ export function SettingsView() {
           </Row>
 
           {/* Read-only info: no control slot, so it never reads as a
-              setting you can flip. */}
-          <Row label="Morning email" hint="Daily at 08:00 (Asia/Karachi), only sent when something needs your attention." />
+              setting you can flip. The last-delivered stamp turns "why no
+              mail?" into a visible fact: markDigestSent only runs when the
+              provider ACCEPTED the send, so a recent stamp means the email
+              left the building (check spam), an old one means the cron
+              never completed. */}
+          <Row
+            label="Morning email"
+            hint={lastDigest ? `Daily at 08:00 (Asia/Karachi), only sent when something needs your attention. Last delivered ${lastDigest}.` : 'Daily at 08:00 (Asia/Karachi), only sent when something needs your attention. No briefing delivered yet.'}
+          />
         </Group>
 
         {/* ── Integrations ────────────────────────────────────────── */}

@@ -11,6 +11,9 @@ const PUBLIC_SETTING_SELECT = {
   name: true,
   theme: true,
   googleEmail: true,
+  // read-only delivery stamp for the Morning email row: when the briefing
+  // cron last ACCEPTED a send for this account (per-user, session-gated)
+  lastDigestSentAt: true,
   updatedAt: true,
 } as const
 
