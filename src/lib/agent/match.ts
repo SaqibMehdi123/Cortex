@@ -163,7 +163,16 @@ async function outcomeAdjustments(userId: string): Promise<Map<string, number>> 
  * (>20h old or never run). Strictly bounded, MAX_DAILY_USERS accounts per
  * hit, each with runShortlist's own caps, every failure isolated.
  */
-export async function runDailyShortlists(now: Date, maxUsers = 10): Promise<{ ran: string[]; failed: string[]; skippedStale: boolean }> {
+export async function runDailyShortlists(
+  now: Date,
+  maxUsers = 10,
+  opts?: { deadlineMs?: number }
+): Promise<{ ran: string[]; failed: string[]; skippedStale: boolean; deferred: number }> {
+  // Wall-clock budget: each user run can take several LLM calls, and the
+  // cron that calls this must ALWAYS leave time to send the digest emails
+  // inside its maxDuration. Users skipped by the budget keep their stale
+  // scores and are first in line on the next day's run.
+  const deadline = opts?.deadlineMs ? Date.now() + opts.deadlineMs : null
   const staleBefore = new Date(now.getTime() - 20 * 3_600_000)
   const profiles = await db.candidateProfile.findMany({
     where: {
@@ -173,7 +182,7 @@ export async function runDailyShortlists(now: Date, maxUsers = 10): Promise<{ ra
     select: { userId: true },
     take: 200,
   })
-  if (profiles.length === 0) return { ran: [], failed: [], skippedStale: false }
+  if (profiles.length === 0) return { ran: [], failed: [], skippedStale: false, deferred: 0 }
 
   // order by staleness: users with the oldest (or missing) matchRunAt first
   const latest = await db.jobListing.groupBy({
@@ -189,16 +198,22 @@ export async function runDailyShortlists(now: Date, maxUsers = 10): Promise<{ ra
 
   const ran: string[] = []
   const failed: string[] = []
+  let deferred = 0
   for (const p of due) {
+    if (deadline && Date.now() > deadline) {
+      deferred = due.length - ran.length - failed.length
+      console.warn(`daily shortlist: time budget exhausted, ${deferred} user(s) deferred to the next run`)
+      break
+    }
     try {
-      await runShortlist(p.userId)
+      await runShortlist(p.userId, deadline ?? undefined)
       ran.push(p.userId)
     } catch (e) {
       console.error(`daily shortlist failed for ${p.userId}`, e)
       failed.push(p.userId)
     }
   }
-  return { ran, failed, skippedStale: profiles.length > maxUsers }
+  return { ran, failed, skippedStale: profiles.length > maxUsers, deferred }
 }
 
 /**
@@ -212,7 +227,7 @@ export interface ShortlistRunSummary {
   top: ShortlistCard['items']
 }
 
-export async function runShortlist(userId: string): Promise<ShortlistRunSummary> {
+export async function runShortlist(userId: string, deadline?: number): Promise<ShortlistRunSummary> {
   const profile = await db.candidateProfile.findUnique({ where: { userId } })
   if (!profile) throw new Error('NO_PROFILE')
 
@@ -234,6 +249,9 @@ export async function runShortlist(userId: string): Promise<ShortlistRunSummary>
 
   const results: ScoreResult[] = []
   for (let i = 0; i < pool.length; i += BATCH_SIZE) {
+    // stop starting new LLM batches once the caller's time budget is spent;
+    // unscored listings keep their previous scores and complete on a later run
+    if (deadline && Date.now() > deadline) break
     const batch = pool.slice(i, i + BATCH_SIZE)
     const scored = await scoreBatch(batch, profile)
     results.push(...scored)

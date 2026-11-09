@@ -55,12 +55,14 @@ export async function GET(req: NextRequest) {
     // Apply Agent daily shortlist, runs BEFORE the emails so the Top-5 card
     // is fresh in the agent chat and the briefing's "Top matches" section
     // reads scores written minutes ago. Strictly bounded inside (users/run,
-    // batches/user); every failure is isolated to its account.
-    let shortlist: { ran: number; failed: number } | null = null
+    // batches/user, and a hard wall-clock budget) so a slow AI day can never
+    // eat the function's maxDuration before the digest emails go out; every
+    // failure is isolated to its account.
+    let shortlist: { ran: number; failed: number; deferred?: number } | null = null
     try {
       const { runDailyShortlists } = await import('@/lib/agent/match')
-      const r = await runDailyShortlists(now)
-      shortlist = { ran: r.ran.length, failed: r.failed.length }
+      const r = await runDailyShortlists(now, 10, { deadlineMs: 25_000 })
+      shortlist = { ran: r.ran.length, failed: r.failed.length, deferred: r.deferred }
     } catch (e) {
       console.error('cron/morning: agent shortlist pass failed (ignored)', e)
     }

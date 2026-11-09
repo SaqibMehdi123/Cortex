@@ -1,7 +1,7 @@
 'use client'
 
-import { FaDownload, FaExpand, FaFileCode, FaMagnifyingGlassMinus, FaMagnifyingGlassPlus, FaPalette, FaPenNib, FaPlus, FaShareNodes, FaSpinner, FaTrashCan, FaWandMagicSparkles, FaXmark } from 'react-icons/fa6'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FaDownload, FaExpand, FaFileCode, FaHandPointer, FaMagnifyingGlassMinus, FaMagnifyingGlassPlus, FaPalette, FaPenNib, FaPlus, FaShareNodes, FaSpinner, FaTrashCan, FaWandMagicSparkles, FaXmark } from 'react-icons/fa6'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from '@/lib/client'
 import { safeExternalUrl } from '@/lib/safe-url'
 import type { Mindmap, MindmapNode } from '@/lib/types'
@@ -19,6 +19,27 @@ import { useUI } from '@/lib/nav-config'
 
 const NODE_W = 150
 const NODE_H = 44
+
+/** One canvas gesture hint: icon + label (+ key cap) in a quiet glass pill.
+ *  Scannable affordances with a visual anchor per gesture, instead of a bare
+ *  text caption the eye skips over. */
+function CanvasHint({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <span className="inline-flex max-w-[46vw] items-center gap-1.5 rounded-full border border-border/70 bg-card/85 px-2.5 py-1 text-[10px] font-medium text-muted-foreground shadow-sm backdrop-blur-sm">
+      <span className="flex shrink-0 text-muted-foreground/70" aria-hidden>{icon}</span>
+      <span className="truncate">{children}</span>
+    </span>
+  )
+}
+
+/** Key cap for modifier chips, matches the pill's scale. */
+function KeyCap({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="inline-flex min-w-4 items-center justify-center rounded border border-border/60 bg-muted-foreground/10 px-1 font-mono text-[9px] font-semibold leading-none text-muted-foreground">
+      {children}
+    </kbd>
+  )
+}
 
 export function MindmapView() {
   const { toast } = useToast()
@@ -566,7 +587,12 @@ export function MindmapView() {
           </div>
         )}
 
-        <p className="pointer-events-none absolute right-3 top-3 text-right text-[10px] leading-tight text-muted-foreground">drag to pan · pinch/⌘-scroll to zoom<br />double-click canvas to add a node</p>
+        {/* gesture hints: one quiet glass pill per gesture, stacked top right */}
+        <div className="pointer-events-none absolute right-3 top-3 flex max-w-full flex-wrap justify-end gap-1.5">
+          <CanvasHint icon={<FaHandPointer className="h-3 w-3" />}>drag to pan</CanvasHint>
+          <CanvasHint icon={<FaMagnifyingGlassPlus className="h-3 w-3" />}>pinch or <KeyCap>⌘</KeyCap> scroll to zoom</CanvasHint>
+          <CanvasHint icon={<FaPlus className="h-3 w-3" />}>double-click adds a node</CanvasHint>
+        </div>
       </div>
 
       <GenerateDialog open={genOpen} onOpenChange={setGenOpen} onCreated={(id) => { reload(); setActiveId(id); setTimeout(fitView, 400) }} />

@@ -32,6 +32,12 @@ interface MailCheck {
   note: string | null
   /** smtp mode only, did a real TCP connect to SMTP_HOST:PORT succeed? */
   portReachable?: boolean | null
+  /** resend mode: the FROM domain and its verification state (GET /domains).
+   *  Until the domain is verified, Resend rejects every send except to the
+   *  account's own email, which is exactly the "briefings stopped arriving"
+   *  failure mode, so this status is surfaced directly. */
+  domain?: string | null
+  domainStatus?: string | null
 }
 
 function maskEmail(email: string | null): string | null {
@@ -228,18 +234,28 @@ async function checkSmtp(): Promise<MailCheck> {
 
 async function checkResend(): Promise<MailCheck> {
   const key = (process.env.RESEND_API_KEY || '').trim()
+  // RESEND_FROM may carry a display name ("Cortex <hello@scrutinies.dev>"),
+  // the bare address is what masking and the domain lookup need
+  const fromRaw = (process.env.RESEND_FROM || 'onboarding@resend.dev').trim()
+  const addr = fromRaw.includes('<') ? (fromRaw.split('<')[1] ?? fromRaw).replace('>', '').trim() : fromRaw
+  const fromDomain = addr.split('@')[1] ?? null
   const base: MailCheck = {
     provider: 'resend',
-    from: maskEmail(process.env.RESEND_FROM || 'onboarding@resend.dev'),
+    from: maskEmail(addr),
     keyValid: null,
     senderFound: null,
     senderConfirmed: null,
     note: null,
+    domain: fromDomain,
+    domainStatus: null,
   }
   if (!key) return { ...base, note: 'no provider configured' }
 
   try {
-    // GET /domains is a free, read-only key-validity probe.
+    // GET /domains is a free, read-only probe that doubles as the key check
+    // AND the domain verification status, the decisive fact for "why do the
+    // briefings not arrive": an unverified domain makes Resend reject every
+    // send except to the account's own email address.
     const res = await fetch('https://api.resend.com/domains', {
       headers: { authorization: `Bearer ${key}`, accept: 'application/json' },
       signal: AbortSignal.timeout(10_000),
@@ -247,7 +263,28 @@ async function checkResend(): Promise<MailCheck> {
     if (res.status === 401 || res.status === 403)
       return { ...base, keyValid: false, note: 'API key rejected by Resend, re-create it under resend.com → API Keys' }
     if (!res.ok) return { ...base, keyValid: null, note: `domains check returned ${res.status}` }
-    return { ...base, keyValid: true, note: 'ok, HTTP API works from serverless; without a verified domain sends go from onboarding@resend.dev and deliver to the Resend account\'s own email only' }
+    const body = (await res.json().catch(() => null)) as { data?: { name?: string; status?: string }[] } | null
+    const domains = (body?.data ?? []).filter((d) => d.name)
+    const match = domains.find((d) => d.name === fromDomain) ?? null
+    if (match && match.status === 'verified') {
+      return { ...base, keyValid: true, domain: match.name, domainStatus: 'verified', note: 'ok, key valid and the FROM domain is verified, deliverability is normal' }
+    }
+    if (match) {
+      return {
+        ...base,
+        keyValid: true,
+        domain: match.name,
+        domainStatus: match.status ?? 'unknown',
+        note: `FROM domain is "${match.status ?? 'unknown'}" on Resend: until it verifies, Resend REJECTS every send except to the account's own email (this is the missing-briefings failure). Open resend.com → Domains → ${match.name}, re-add the DNS records it lists (SPF TXT with include:amazonses.com, the bounce MX, the DKIM TXT), then press Re-verify`,
+      }
+    }
+    return {
+      ...base,
+      keyValid: true,
+      domain: null,
+      domainStatus: null,
+      note: `FROM domain (${fromDomain ?? 'unknown'}) is not registered in this Resend account, sends from it are rejected. Add it under resend.com → Domains and verify its DNS records`,
+    }
   } catch (e) {
     return { ...base, keyValid: null, note: `resend unreachable: ${e instanceof Error ? e.message : 'network error'}` }
   }
