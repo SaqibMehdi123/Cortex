@@ -8,8 +8,6 @@ name: Nightly DB backup
 #   R2_ACCESS_KEY_ID   R2 token access key (docs/R2-SETUP.md)
 #   R2_SECRET_ACCESS_KEY
 #   R2_BUCKET          the same bucket the app stores PDFs in
-#   CRON_SECRET        same secret Vercel uses; lets this job re-seed the
-#                      shared demo workspace after the dump
 #
 # Retention is handled by an R2 object-lifecycle rule (delete backups/ after
 # 30 days), see docs/BACKUPS.md. Neon's own point-in-time recovery stays enabled;
@@ -54,18 +52,3 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
           AWS_DEFAULT_REGION: auto
 
-      # Vercel's Hobby plan runs at most 2 cron jobs and this app defines 3,
-      # so /api/cron/reset-demo may never fire there. Running it here keeps
-      # "Try the demo" fresh every night regardless of the Vercel plan. If
-      # the secret is missing or the call fails, the backup itself is still
-      # done, so this only warns instead of failing the run.
-      - name: Re-seed the shared demo workspace
-        run: |
-          if [ -z "$CRON_SECRET" ]; then
-            echo "::warning::CRON_SECRET not set, demo workspace stays as-is"
-          else
-            curl -sf "https://cortex.scrutinies.dev/api/cron/reset-demo?key=$CRON_SECRET" \
-              || echo "::warning::demo re-seed call failed; the Vercel cron may still cover it"
-          fi
-        env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}

@@ -5,8 +5,7 @@ name: CI
 #   2. a production build
 #   3. the end-to-end smoke suite against a real Postgres (embedded, same
 #      scripts the local QA uses) and a real server, clicking through
-#      signup → verify → login, the demo button, flashcard review, the
-#      mindmap canvas and the reader.
+#      signup → verify, flashcard review, the mindmap canvas and the reader.
 
 on:
   push:
@@ -77,8 +76,10 @@ jobs:
           CRON_SECRET: ci-e2e-cron-secret
           AUTH_DEV_CODE_FALLBACK: 'true'
 
-      - name: Seed the demo account (also exercises the cron route)
-        run: curl -sf "http://127.0.0.1:3000/api/cron/reset-demo?key=ci-e2e-cron-secret"
+      - name: Seed the e2e account workspace content
+        run: node scripts/e2e-seed.mjs
+        env:
+          DATABASE_URL: postgresql://cortex:cortex@127.0.0.1:54329/cortex
 
       - name: Run the smoke suite
         run: npx playwright test
