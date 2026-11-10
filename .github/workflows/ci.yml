@@ -1,0 +1,97 @@
+name: CI
+
+# Every push and PR gets the same gate a deploy gets:
+#   1. typecheck (with the known baseline excluded) + eslint
+#   2. a production build
+#   3. the end-to-end smoke suite against a real Postgres (embedded, same
+#      scripts the local QA uses) and a real server, clicking through
+#      signup → verify, flashcard review, the mindmap canvas and the reader.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    name: Typecheck, lint, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: node scripts/typecheck.mjs
+      - run: npm run lint
+      - name: Build (no database: schema push skips, nothing to sync)
+        run: npm run build
+        env:
+          DB_PUSH_DISABLE: '1'
+
+  e2e:
+    name: E2E smoke tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+
+      - name: Start embedded Postgres (same as local QA)
+        run: |
+          node scripts/qa-up.mjs > qa-pg.log 2>&1 &
+          for i in $(seq 1 60); do
+            if pg_isready -h 127.0.0.1 -p 54329 >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          pg_isready -h 127.0.0.1 -p 54329
+        env:
+          PGPASSWORD: cortex
+
+      - name: Push schema and install Chromium
+        run: |
+          npx prisma db push --skip-generate
+          npx playwright install chromium --with-deps
+        env:
+          DATABASE_URL: postgresql://cortex:cortex@127.0.0.1:54329/cortex
+
+      - name: Start dev server (dev mode lets the auth dev-fallback expose
+              verification codes to the signup test; production is stricter
+              by design and is covered by the build job)
+        run: |
+          npx next dev -p 3000 > dev-server.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -sf http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:3000/ >/dev/null
+        env:
+          DATABASE_URL: postgresql://cortex:cortex@127.0.0.1:54329/cortex
+          AUTH_SECRET: ci-e2e-secret-not-for-production
+          CRON_SECRET: ci-e2e-cron-secret
+          AUTH_DEV_CODE_FALLBACK: 'true'
+
+      - name: Seed the e2e account workspace content
+        run: node scripts/e2e-seed.mjs
+        env:
+          DATABASE_URL: postgresql://cortex:cortex@127.0.0.1:54329/cortex
+
+      - name: Run the smoke suite
+        run: npx playwright test
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3000
+
+      - name: Upload test evidence on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-evidence
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
