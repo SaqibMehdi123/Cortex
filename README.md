@@ -197,7 +197,7 @@ npx prisma db push
 npm run dev            # or: bun run dev
 ```
 
-Open http://localhost:3000. You land on the signup page: create an account and the workspace is yours alone, empty on purpose (no demo content). Want to look around first? Click **Try the demo** for a pre-filled workspace, or seed your own with `bun scripts/demo-seed.ts`. In production the build syncs additive schema changes automatically via `scripts/db-push.mjs`, so deploys stay one step.
+Open http://localhost:3000. You land on the signup page: create an account and the workspace is yours alone, empty on purpose. In production the build syncs additive schema changes automatically via `scripts/db-push.mjs`, so deploys stay one step.
 
 ## Configuration
 
@@ -217,7 +217,6 @@ Everything below is read from `.env`; see `.env.example` for the commented walkt
 | `SAFEPAY_SECRET_KEY`, `SAFEPAY_MODE`, `SAFEPAY_WEBHOOK_SECRET` | Optional | Local PKR payments (cards, JazzCash, Easypaisa) |
 | `BILLING_TEST_MODE` | Optional, dev only | Fake checkout URL for local UI testing |
 | `OPERATOR_ALERT_EMAIL` | Optional | Where error alerts go. Any unhandled server or browser error emails this address through the mail chain, throttled to one email per unique error per 10 minutes and 20/day. Without it, errors land in the server logs only |
-| `DEMO_MODE` | Optional | Set `false` to hide the "Try the demo" buttons and refuse the demo endpoint (self-hosters who do not want the shared demo account). The account itself only exists after seeding (`bun scripts/demo-seed.ts`, then re-seeded nightly) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Optional | Gmail import and Calendar sync via your own Google project (walkthrough in `.env.example`) |
 
 ## Optional integrations
@@ -272,10 +271,9 @@ Working and used daily:
 - [x] Pro billing with metered AI limits and signed webhooks
 - [x] Morning briefing email and in-app notifications
 - [x] Analytics, export, dark mode, a first-class mobile layout
-- [x] Quality gate on every push: typecheck, lint, production build and a Playwright smoke suite (signup → verify → login, demo, flashcard review, mindmap edits, reader) running in CI
+- [x] Quality gate on every push: typecheck, lint, production build and a Playwright smoke suite (signup → verify → login, flashcard review, mindmap edits, reader) running in CI
 - [x] Nightly `pg_dump` backups to R2 with restore docs, on top of Neon point-in-time recovery
 - [x] Operator error alerts (server + browser) through the existing mail chain, throttled
-- [x] One-click demo workspace with sample content, reset nightly
 
 Known rough edges, in the order they get attention:
 

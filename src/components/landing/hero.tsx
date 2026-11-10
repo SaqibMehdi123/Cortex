@@ -4,7 +4,6 @@ import { FaArrowRight, FaBookOpen, FaBullseye, FaCalendarWeek, FaChartLine, FaFi
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { CortexMark } from '@/components/logo'
-import { DemoButton } from '@/components/demo-button'
 import { Reveal } from './landing'
 import { useTilt } from './motion'
 import type { IconType } from 'react-icons'
@@ -322,11 +321,9 @@ function MockWindow() {
 export function LandingHero({
   authed,
   firstName,
-  demoEnabled,
 }: {
   authed: boolean
   firstName: string | null
-  demoEnabled: boolean
 }) {
   const tiltRef = useTilt<HTMLDivElement>(2.6)
 
@@ -397,9 +394,6 @@ export function LandingHero({
             >
               <Link href={authed ? '/app' : '/login'}>{authed ? 'Jump back in' : 'Sign in'}</Link>
             </Button>
-            {!authed && demoEnabled ? (
-              <DemoButton className="h-10 rounded-lg px-5 text-[14px] bg-card/50 backdrop-blur" />
-            ) : null}
           </Reveal>
 
           <Reveal delay={310}>

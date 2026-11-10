@@ -1,23 +1,24 @@
 import { expect, test } from '@playwright/test'
 
-// Workspace flows against the seeded demo account: the SM-2 review loop, the
-// mindmap canvas (add + subtree delete), and the library reader. The session
-// is opened the same way a visitor does it: one click on the login page's
-// demo button.
+// Workspace flows against the seeded e2e account (scripts/e2e-seed.mjs): the
+// SM-2 review loop, the mindmap canvas (add + subtree delete), and the
+// library reader. The session is opened the normal way: the login form.
 
 const nav = (page: import('@playwright/test').Page) =>
   page.getByRole('navigation', { name: 'Main' })
 
-async function openDemoWorkspace(page: import('@playwright/test').Page) {
+async function openSeededWorkspace(page: import('@playwright/test').Page) {
   await page.goto('/login')
-  await page.getByRole('button', { name: 'Try the demo' }).click()
+  await page.getByLabel('Email').fill(process.env.E2E_EMAIL || 'e2e@cortex.test')
+  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD || 'e2e-password-1')
+  await page.getByRole('button', { name: 'Sign in' }).click()
   await page.waitForURL(/\/app/, { timeout: 30_000 })
   await expect(page.getByText(/Good (morning|afternoon|evening)/)).toBeVisible({ timeout: 30_000 })
 }
 
 test.describe(() => {
   test('flashcards: a due card reviews end to end', async ({ page }) => {
-    await openDemoWorkspace(page)
+    await openSeededWorkspace(page)
 
     await nav(page).getByRole('button', { name: 'Flashcards' }).click()
     await expect(page.getByText(/due today|All caught up/)).toBeVisible({ timeout: 30_000 })
@@ -34,7 +35,7 @@ test.describe(() => {
   })
 
   test('mindmaps: double-click adds a node, rename it, delete it', async ({ page }) => {
-    await openDemoWorkspace(page)
+    await openSeededWorkspace(page)
 
     await nav(page).getByRole('button', { name: 'Mindmaps' }).click()
     await expect(page.getByText('How learning works').first()).toBeVisible({ timeout: 30_000 })
@@ -63,8 +64,8 @@ test.describe(() => {
     await expect(page.getByText('E2E test node')).toHaveCount(0, { timeout: 30_000 })
   })
 
-  test('library: the demo document opens in the reader', async ({ page }) => {
-    await openDemoWorkspace(page)
+  test('library: the seeded document opens in the reader', async ({ page }) => {
+    await openSeededWorkspace(page)
 
     await nav(page).getByRole('button', { name: 'Library' }).click()
     await page.getByText('How to study so it sticks').first().click()

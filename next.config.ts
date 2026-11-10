@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
   // The AWS SDK (Cloudflare R2) is external for the same reason: smaller
   // functions, no bundler edge cases with its native crypto dependencies.
   serverExternalPackages: ["pdf-parse", "@aws-sdk/client-s3", "@aws-sdk/s3-request-presigner"],
+  // The e2e suite (and the CI runner) hits the dev server by IP, while pages
+  // are sometimes opened via localhost — Next.js 16 blocks dev resources for
+  // hosts outside this list, which would kill hydration and every test.
+  allowedDevOrigins: ["localhost", "127.0.0.1"],
   typescript: {
     ignoreBuildErrors: true,
   },

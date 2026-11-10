@@ -1,50 +1,47 @@
-// ─── The Cortex demo account ────────────────────────────────────────────────
+// Seeds a throwaway E2E account with a believable screenful of content so the
+// Playwright workspace specs (SM-2 review loop, mindmap canvas, library
+// reader) exercise the real flows. This is test infrastructure only: no UI
+// surface references it, no cron resets it, and no visitor can reach it.
 //
-// One shared account ("Try the demo" on the landing and login pages) seeded
-// with a believable screenful of content so a visitor can feel the loop in
-// 60 seconds instead of staring at an empty workspace: a readable document
-// with highlights, due flashcards, a mindmap, a goal with real progress, a
-// plan, a small career pipeline and a filled candidate profile.
+// Idempotent: wipes the account's content and rebuilds it, so it is safe to
+// re-run any time (CI runs it once before the suite; local QA re-runs freely).
 //
-// The same account is shared by every demo visitor, so their clicks drift
-// the content. /api/cron/reset-demo (vercel.json, daily) calls
-// resetDemoContent() to put everything back. The login endpoint refuses to
-// hand out a session when DEMO_MODE=false, so self-hosters can turn the
-// surface off entirely.
+// Run:
+//   DATABASE_URL=postgresql://... node scripts/e2e-seed.mjs
 //
-// This module is deliberately dependency-free beyond Prisma and the Web
-// Crypto password hash (no server-only imports), so `bun scripts/demo-seed.ts`
-// can run it locally and the cron route can run it in production.
-
+// Login (the way e2e/workspace.spec.ts does): the login form with
+//   E2E_EMAIL (default e2e@cortex.test) / E2E_PASSWORD (default e2e-password-1)
+//
+// Plain ESM JavaScript on purpose: CI runs plain node, no bun or TS loader.
 import { webcrypto as crypto } from 'node:crypto'
 import { PrismaClient } from '@prisma/client'
 
-export const DEMO_EMAIL = 'demo@cortex.test'
-export const DEMO_PASSWORD = 'try-cortex-demo'
+const EMAIL = process.env.E2E_EMAIL || 'e2e@cortex.test'
+const PASSWORD = process.env.E2E_PASSWORD || 'e2e-password-1'
 
+const url = process.env.DATABASE_URL || ''
+if (!/^postgres(ql)?:\/\//i.test(url)) {
+  console.error('DATABASE_URL must be a postgres URL (the seed writes a real database)')
+  process.exit(1)
+}
+
+// Same PBKDF2 wire format the app's auth lib verifies against.
 const enc = new TextEncoder()
-const b64url = (b: Uint8Array | ArrayBuffer) =>
+const b64url = (b) =>
   b instanceof Uint8Array ? Buffer.from(b).toString('base64url') : Buffer.from(new Uint8Array(b)).toString('base64url')
 
-async function hashPassword(pw: string): Promise<string> {
+async function hashPassword(pw) {
   const salt = crypto.getRandomValues(new Uint8Array(16))
   const km = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits'])
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 210000 }, km, 256)
   return `pbkdf2$210000$${b64url(salt)}$${b64url(bits)}`
 }
 
-// db: passed in (the cron route reuses the shared client), or created here
-// for script use.
-type Db = PrismaClient
-function getDb(existing?: Db): Db {
-  return existing ?? new PrismaClient()
-}
-
 const now = () => new Date()
-const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000)
-const daysAhead = (d: number) => new Date(Date.now() + d * 86_400_000)
+const daysAgo = (d) => new Date(Date.now() - d * 86_400_000)
+const daysAhead = (d) => new Date(Date.now() + d * 86_400_000)
 
-const DEMO_ARTICLE = `How to study so it sticks
+const ARTICLE = `How to study so it sticks
 
 Most study time is spent on the weakest technique available: rereading. It feels productive because the words get familiar, but familiarity is not memory. The page looks known, so the brain stops working, and a week later the material is gone.
 
@@ -63,7 +60,7 @@ One practical note: cards work best when they test one idea each. A card that as
 None of this is new. The testing effect was documented by Ebbinghaus in 1885, spacing by the same man a few years later, and the modern synthesis is settled enough that it appears in every introductory psychology textbook. What is new is that the scheduling, the part nobody does by hand, is now free.`
 
 // A small believable mindmap: root, 3 branches, leaves.
-const DEMO_NODES = [
+const NODES = [
   { id: 'n1', label: 'How learning works', x: 480, y: 300, parentId: null, color: 'indigo' },
   { id: 'n2', label: 'Retrieval practice', x: 210, y: 150, parentId: 'n1', color: 'emerald' },
   { id: 'n3', label: 'Spacing (SM-2)', x: 750, y: 150, parentId: 'n1', color: 'cyan' },
@@ -73,57 +70,50 @@ const DEMO_NODES = [
   { id: 'n7', label: 'A lapse shortens the gap', x: 900, y: 250, parentId: 'n3', color: 'amber' },
 ]
 
-export async function ensureDemoUser(db?: Db) {
-  const conn = getDb(db)
-  const hash = await hashPassword(DEMO_PASSWORD)
-  const user = await conn.user.upsert({
-    where: { email: DEMO_EMAIL },
+const db = new PrismaClient()
+
+async function seed() {
+  const hash = await hashPassword(PASSWORD)
+  const user = await db.user.upsert({
+    where: { email: EMAIL },
     update: { passwordHash: hash, emailVerified: true },
     create: {
-      email: DEMO_EMAIL,
-      name: 'Demo',
+      email: EMAIL,
+      name: 'E2E Suite',
       passwordHash: hash,
       emailVerified: true,
       plan: 'free',
     },
   })
-  return user
-}
-
-/** Wipes and rebuilds every demo surface. Idempotent, safe to run daily. */
-export async function resetDemoContent(db?: Db) {
-  const conn = getDb(db)
-  const user = await ensureDemoUser(conn)
   const uid = user.id
 
-  // Wipe in dependency-safe order. ReviewLogs and Flashcards cascade from the
-  // user, but explicit deletes keep the wipe readable.
-  await conn.reviewLog.deleteMany({ where: { userId: uid } })
-  await conn.flashcard.deleteMany({ where: { userId: uid } })
-  await conn.highlight.deleteMany({ where: { userId: uid } })
-  await conn.mindMap.deleteMany({ where: { userId: uid } })
-  await conn.readingSession.deleteMany({ where: { userId: uid } })
-  await conn.focusSession.deleteMany({ where: { userId: uid } })
-  await conn.task.deleteMany({ where: { userId: uid } })
-  await conn.milestone.deleteMany({ where: { userId: uid } })
-  await conn.plan.deleteMany({ where: { userId: uid } })
-  await conn.goal.deleteMany({ where: { userId: uid } })
-  await conn.opportunity.deleteMany({ where: { userId: uid } })
-  await conn.jobListing.deleteMany({ where: { userId: uid } })
-  await conn.newsArticle.deleteMany({ where: { userId: uid } })
-  await conn.paper.deleteMany({ where: { userId: uid } })
-  await conn.scholarship.deleteMany({ where: { userId: uid } })
-  await conn.document.deleteMany({ where: { userId: uid } })
+  // Wipe in dependency-safe order. Explicit deletes keep the wipe readable.
+  await db.reviewLog.deleteMany({ where: { userId: uid } })
+  await db.flashcard.deleteMany({ where: { userId: uid } })
+  await db.highlight.deleteMany({ where: { userId: uid } })
+  await db.mindMap.deleteMany({ where: { userId: uid } })
+  await db.readingSession.deleteMany({ where: { userId: uid } })
+  await db.focusSession.deleteMany({ where: { userId: uid } })
+  await db.task.deleteMany({ where: { userId: uid } })
+  await db.milestone.deleteMany({ where: { userId: uid } })
+  await db.plan.deleteMany({ where: { userId: uid } })
+  await db.goal.deleteMany({ where: { userId: uid } })
+  await db.opportunity.deleteMany({ where: { userId: uid } })
+  await db.jobListing.deleteMany({ where: { userId: uid } })
+  await db.newsArticle.deleteMany({ where: { userId: uid } })
+  await db.paper.deleteMany({ where: { userId: uid } })
+  await db.scholarship.deleteMany({ where: { userId: uid } })
+  await db.document.deleteMany({ where: { userId: uid } })
 
-  // ── Library: one readable article + highlights + cards ──────────────
-  const doc = await conn.document.create({
+  // Library: one readable article + highlights + cards
+  const doc = await db.document.create({
     data: {
       userId: uid,
       title: 'How to study so it sticks',
-      author: 'Cortex demo',
+      author: 'Cortex test seed',
       type: 'article',
       source: 'pasted text',
-      content: DEMO_ARTICLE,
+      content: ARTICLE,
       status: 'reading',
       progress: 40,
       summary:
@@ -139,7 +129,7 @@ export async function resetDemoContent(db?: Db) {
     },
   })
 
-  const h1 = await conn.highlight.create({
+  const h1 = await db.highlight.create({
     data: {
       userId: uid,
       documentId: doc.id,
@@ -149,7 +139,7 @@ export async function resetDemoContent(db?: Db) {
       createdAt: daysAgo(5),
     },
   })
-  const h2 = await conn.highlight.create({
+  const h2 = await db.highlight.create({
     data: {
       userId: uid,
       documentId: doc.id,
@@ -159,7 +149,7 @@ export async function resetDemoContent(db?: Db) {
       createdAt: daysAgo(5),
     },
   })
-  await conn.highlight.create({
+  await db.highlight.create({
     data: {
       userId: uid,
       documentId: doc.id,
@@ -170,7 +160,7 @@ export async function resetDemoContent(db?: Db) {
     },
   })
 
-  await conn.flashcard.createMany({
+  await db.flashcard.createMany({
     data: [
       { userId: uid, front: 'What is retrieval practice?', back: 'Pulling the answer out of your head instead of rereading; the act of producing it strengthens the trace.', documentId: doc.id, highlightId: h1.id, ease: 2.5, interval: 1, repetitions: 1, dueAt: now() },
       { userId: uid, front: 'When is the best moment for a spaced review?', back: 'Right before the memory would have faded.', documentId: doc.id, highlightId: h2.id, ease: 2.5, interval: 0, repetitions: 0, dueAt: now() },
@@ -180,17 +170,17 @@ export async function resetDemoContent(db?: Db) {
     ],
   })
 
-  await conn.mindMap.create({
+  await db.mindMap.create({
     data: {
       userId: uid,
       title: 'How learning works',
-      nodes: JSON.stringify(DEMO_NODES),
+      nodes: JSON.stringify(NODES),
       createdAt: daysAgo(4),
     },
   })
 
-  // ── Goals, milestones, tasks, plans ─────────────────────────────────
-  const goal = await conn.goal.create({
+  // Goals, milestones, tasks, plans
+  const goal = await db.goal.create({
     data: {
       userId: uid,
       title: 'Read 12 papers this quarter',
@@ -201,29 +191,29 @@ export async function resetDemoContent(db?: Db) {
       createdAt: daysAgo(20),
     },
   })
-  const m1 = await conn.milestone.create({
+  const m1 = await db.milestone.create({
     data: { userId: uid, goalId: goal.id, title: 'Papers 1 to 4', done: true, completedAt: daysAgo(9), order: 0 },
   })
-  await conn.milestone.create({ data: { userId: uid, goalId: goal.id, title: 'Papers 5 to 8', done: false, order: 1 } })
+  await db.milestone.create({ data: { userId: uid, goalId: goal.id, title: 'Papers 5 to 8', done: false, order: 1 } })
 
-  const t1 = await conn.task.create({
+  const t1 = await db.task.create({
     data: { userId: uid, goalId: goal.id, milestoneId: m1.id, title: 'Read "Scaling Laws for Precision"', status: 'doing', priority: 'high', dueDate: now(), estimate: 45, order: 0 },
   })
-  await conn.task.create({
+  await db.task.create({
     data: { userId: uid, goalId: goal.id, milestoneId: m1.id, title: 'Summarize it into five takeaways', status: 'todo', priority: 'med', dueDate: daysAhead(1), estimate: 20, order: 1 },
   })
-  await conn.task.create({
+  await db.task.create({
     data: { userId: uid, title: 'Review due flashcards', status: 'done', priority: 'med', estimate: 10, completedAt: daysAgo(1), order: 2 },
   })
 
-  const week = await conn.plan.create({
+  const week = await db.plan.create({
     data: { userId: uid, goalId: goal.id, timeframe: 'week', title: 'This week: finish paper 5', startDate: daysAgo(2), endDate: daysAhead(5), createdAt: daysAgo(2) },
   })
-  await conn.plan.create({ data: { userId: uid, parentId: week.id, goalId: goal.id, timeframe: 'day', title: 'Tue: read method section', done: true } })
-  await conn.plan.create({ data: { userId: uid, parentId: week.id, goalId: goal.id, timeframe: 'day', title: 'Wed: write the summary' } })
+  await db.plan.create({ data: { userId: uid, parentId: week.id, goalId: goal.id, timeframe: 'day', title: 'Tue: read method section', done: true } })
+  await db.plan.create({ data: { userId: uid, parentId: week.id, goalId: goal.id, timeframe: 'day', title: 'Wed: write the summary' } })
 
-  // ── Career: pipeline + a filled profile for the apply agent ─────────
-  await conn.opportunity.createMany({
+  // Career: pipeline + a filled profile for the apply agent
+  await db.opportunity.createMany({
     data: [
       { userId: uid, company: 'Stripe', role: 'Software Engineer, Payments', type: 'job', status: 'applied', source: 'Discover', url: 'https://stripe.example/careers/1', nextAction: 'Check status on Friday', updatedAt: daysAgo(6), createdAt: daysAgo(9) },
       { userId: uid, company: 'Google', role: 'STEP Intern', type: 'internship', status: 'saved', source: 'Discover', url: 'https://google.example/careers/1', deadline: daysAhead(4), createdAt: daysAgo(3) },
@@ -231,7 +221,7 @@ export async function resetDemoContent(db?: Db) {
     ],
   })
 
-  await conn.candidateProfile.upsert({
+  await db.candidateProfile.upsert({
     where: { userId: uid },
     update: {},
     create: {
@@ -250,29 +240,29 @@ export async function resetDemoContent(db?: Db) {
         },
       ],
       education: [{ school: 'University of Karachi', degree: 'BS Computer Science', start: '2022', end: '2026' }],
-      links: { github: 'https://github.com/demo', portfolio: null },
+      links: { github: 'https://github.com/e2e-seed', portfolio: null },
       workAuth: 'Needs sponsorship',
       prefs: { roleFamilies: ['engineering', 'research'], locations: ['Remote', 'Karachi'], remote: true, types: ['internship', 'job'] },
     },
   })
 
-  // ── Radar content, with fresh fetch stamps so auto-sync stays quiet ──
-  await conn.newsArticle.createMany({
+  // Radar content, with fresh fetch stamps so auto-sync stays quiet
+  await db.newsArticle.createMany({
     data: [
-      { userId: uid, title: 'OpenAI ships GPT-5.2 with a native memory graph', source: 'OpenAI', url: 'https://openai.com/demo-1', summary: 'The model keeps a long-lived structured memory instead of a context dump.', category: 'company', publishedAt: daysAgo(0), read: false },
-      { userId: uid, title: 'Anthropic research: sparse autoencoders at scale', source: 'Anthropic', url: 'https://anthropic.com/demo-1', summary: 'Interpretability work scales to production-size models.', category: 'research', publishedAt: daysAgo(0), read: false },
-      { userId: uid, title: 'Hugging Face release note: transformers v4.51', source: 'Hugging Face', url: 'https://huggingface.co/demo-1', summary: 'Faster tokenizers and a unified quantization API.', category: 'company', publishedAt: daysAgo(1), read: false },
-      { userId: uid, title: 'Import AI 320: evals, agents, and policy', source: 'Import AI', url: 'https://jack-clark.net/demo-1', summary: 'This week: agentic evals get honest, policy catches up.', category: 'newsletter', publishedAt: daysAgo(2), read: true },
+      { userId: uid, title: 'OpenAI ships GPT-5.2 with a native memory graph', source: 'OpenAI', url: 'https://openai.com/e2e-seed-1', summary: 'The model keeps a long-lived structured memory instead of a context dump.', category: 'company', publishedAt: daysAgo(0), read: false },
+      { userId: uid, title: 'Anthropic research: sparse autoencoders at scale', source: 'Anthropic', url: 'https://anthropic.com/e2e-seed-1', summary: 'Interpretability work scales to production-size models.', category: 'research', publishedAt: daysAgo(0), read: false },
+      { userId: uid, title: 'Hugging Face release note: transformers v4.51', source: 'Hugging Face', url: 'https://huggingface.co/e2e-seed-1', summary: 'Faster tokenizers and a unified quantization API.', category: 'company', publishedAt: daysAgo(1), read: false },
+      { userId: uid, title: 'Import AI 320: evals, agents, and policy', source: 'Import AI', url: 'https://jack-clark.net/e2e-seed-1', summary: 'This week: agentic evals get honest, policy catches up.', category: 'newsletter', publishedAt: daysAgo(2), read: true },
     ],
   })
-  await conn.paper.createMany({
+  await db.paper.createMany({
     data: [
       { userId: uid, arxivId: '2505.10001', title: 'Scaling Laws for Precision', authors: 'A. Author, B. Author', abstract: 'How much precision can you trade away before scaling breaks?', url: 'https://arxiv.org/abs/2505.10001', pdfUrl: 'https://arxiv.org/pdf/2505.10001', source: 'arxiv', upvotes: 98, publishedAt: daysAgo(0) },
       { userId: uid, arxivId: '2505.10002', title: 'Attention Is All You Need, Revisited', authors: 'C. Author', abstract: 'A modern rederivation of the transformer with today\u2019s hardware constraints.', url: 'https://arxiv.org/abs/2505.10002', pdfUrl: 'https://arxiv.org/pdf/2505.10002', source: 'huggingface', upvotes: 61, publishedAt: daysAgo(1) },
       { userId: uid, arxivId: '2505.10003', title: 'Sparse Mixture-of-Experts at the Edge', authors: 'D. Author, E. Author', abstract: 'Running MoE models on consumer hardware.', url: 'https://arxiv.org/abs/2505.10003', pdfUrl: 'https://arxiv.org/pdf/2505.10003', source: 'arxiv', upvotes: 44, publishedAt: daysAgo(2) },
     ],
   })
-  await conn.jobListing.createMany({
+  await db.jobListing.createMany({
     data: [
       { userId: uid, company: 'Stripe', role: 'Software Engineer, Payments', roleFamily: 'engineering', type: 'job', location: 'Karachi', source: 'LinkedIn', url: 'https://stripe.example/1', matchScore: 82 },
       { userId: uid, company: 'Anthropic', role: 'Research Engineer', roleFamily: 'research', type: 'job', location: 'Remote', source: 'Greenhouse', url: 'https://anthropic.example/2', matchScore: 76 },
@@ -280,26 +270,26 @@ export async function resetDemoContent(db?: Db) {
       { userId: uid, company: 'OpenAI', role: 'Residency', roleFamily: 'research', type: 'internship', location: 'SF', source: 'Careers', url: 'https://openai.example/1', matchScore: 58 },
     ],
   })
-  await conn.scholarship.createMany({
+  await db.scholarship.createMany({
     data: [
       { userId: uid, title: 'DAAD EPOS Masters Scholarship', provider: 'DAAD', url: 'https://daad.example/1', level: 'masters', kind: 'scholarship', country: 'Germany', funding: 'Fully funded', summary: 'Development-related postgraduate courses, full funding.', source: 'scholarshipscorner' },
       { userId: uid, title: 'ETH Excellence PhD Fellowship', provider: 'ETH Zürich', url: 'https://eth.example/1', level: 'phd', kind: 'scholarship', country: 'Switzerland', funding: 'Full stipend', summary: 'Competitive fellowship for doctoral students.', source: 'scholarshipscorner' },
     ],
   })
 
-  // ── A little history so analytics has something to draw ─────────────
-  await conn.readingSession.createMany({
+  // A little history so analytics has something to draw
+  await db.readingSession.createMany({
     data: [
       { userId: uid, documentId: doc.id, minutes: 34, day: daysAgo(1) },
       { userId: uid, documentId: doc.id, minutes: 22, day: daysAgo(2) },
       { userId: uid, documentId: doc.id, minutes: 41, day: daysAgo(4) },
     ],
   })
-  await conn.focusSession.create({
+  await db.focusSession.create({
     data: { userId: uid, taskId: t1.id, goalId: goal.id, minutes: 25, startedAt: daysAgo(1), endedAt: new Date(Date.now() - 86_400_000 + 25 * 60_000) },
   })
 
-  await conn.user.update({
+  await db.user.update({
     where: { id: uid },
     data: {
       lastNewsFetchAt: now(),
@@ -311,3 +301,7 @@ export async function resetDemoContent(db?: Db) {
 
   return user
 }
+
+const user = await seed()
+console.log(`e2e seed ready: ${user.email} / ${PASSWORD} (content reset)`)
+await db.$disconnect()

@@ -128,17 +128,15 @@ export function SectionHeader({
 export function Landing({
   authed,
   firstName,
-  demoEnabled,
 }: {
   authed: boolean
   firstName: string | null
-  demoEnabled: boolean
 }) {
   return (
     <div className="landing flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
       <LandingNav authed={authed} />
       <main className="flex-1">
-        <LandingHero authed={authed} firstName={firstName} demoEnabled={demoEnabled} />
+        <LandingHero authed={authed} firstName={firstName} />
         <SourcesMarquee />
         <PlatformBento />
         <StatLine />

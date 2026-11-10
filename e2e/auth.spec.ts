@@ -1,13 +1,15 @@
 import { expect, test } from '@playwright/test'
 
 // The full account journey with a fresh user: signup, email verification
-// (dev fallback, the code travels in the URL), sign in, and the workspace
-// greeting. A unique email per run keeps this repeatable against a shared QA
-// database.
+// (dev fallback, the code travels in the URL), and the workspace greeting.
+// A valid code signs the user in server-side and routes straight into the
+// workspace, so the journey ends there; the plain login form is exercised
+// separately by workspace.spec.ts. A unique email per run keeps this
+// repeatable against a shared QA database.
 
 const uniqueEmail = () => `e2e-${Date.now()}-${Math.floor(Math.random() * 1000)}@cortex.test`
 
-test('signup, verify, sign in, land in the workspace', async ({ page }) => {
+test('signup, verify, land in the signed-in workspace', async ({ page }) => {
   const email = uniqueEmail()
 
   // ── signup ──
@@ -31,20 +33,13 @@ test('signup, verify, sign in, land in the workspace', async ({ page }) => {
     expect(match, 'expected a dev fallback code in the URL or on the page').toBeTruthy()
     await page.getByLabel('Verification code').fill(match![1])
   }
+  // Verify & continue posts the code, signs the user in, and routes into
+  // /app. Wait for the destination itself: the verify URL would match any
+  // broader pattern instantly and a forced navigation would abort the
+  // in-flight verify request.
   await page.getByRole('button', { name: 'Verify & continue' }).click()
-
-  // ── sign in with the new account ──
-  await page.waitForURL(/\/(login|verify)/, { timeout: 30_000 })
-  if (page.url().includes('/verify')) {
-    // The verification success screen can keep the user on /verify until they
-    // click through; both routes lead back to /login.
-    await page.goto('/login')
-  }
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill('e2e-password-1')
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.waitForURL(/\/app/, { timeout: 30_000 })
 
   // ── the workspace ──
-  await page.waitForURL(/\/app/, { timeout: 30_000 })
   await expect(page.getByText(/Good (morning|afternoon|evening)/)).toBeVisible({ timeout: 30_000 })
 })
