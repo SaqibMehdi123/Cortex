@@ -26,7 +26,7 @@ jobs:
       - run: npm ci
       - run: node scripts/typecheck.mjs
       - run: npm run lint
-      - name: Build (no database: schema push skips, nothing to sync)
+      - name: 'Build (no database: schema push skips, nothing to sync)'
         run: npm run build
         env:
           DB_PUSH_DISABLE: '1'
