@@ -1,10 +1,13 @@
 // Local visual-QA database: a throwaway embedded Postgres so screenshots can
 // be taken against real app code without touching production data.
-// Run: bun scripts/qa-up.mjs   (blocks; Ctrl-C or SIGTERM to stop)
+// Run: node scripts/qa-up.mjs   (blocks; Ctrl-C or SIGTERM to stop)
 import EmbeddedPostgres from 'embedded-postgres'
+import path from 'node:path'
 
 const pg = new EmbeddedPostgres({
-  databaseDir: '/home/z/my-project/.qa-pg',
+  // .qa-pg next to the repo checkout, so the same script works locally and on
+  // a CI runner (override with QA_PG_DIR when needed).
+  databaseDir: process.env.QA_PG_DIR ?? path.resolve('.qa-pg'),
   user: 'cortex',
   password: 'cortex',
   port: 54329,

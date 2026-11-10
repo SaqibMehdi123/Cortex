@@ -49,7 +49,7 @@ jobs:
             if pg_isready -h 127.0.0.1 -p 54329 >/dev/null 2>&1; then break; fi
             sleep 1
           done
-          pg_isready -h 127.0.0.1 -p 54329
+          pg_isready -h 127.0.0.1 -p 54329 || { echo '--- qa-pg.log ---'; cat qa-pg.log; exit 1; }
         env:
           PGPASSWORD: cortex
 
