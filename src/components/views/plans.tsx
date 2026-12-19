@@ -1,7 +1,7 @@
 'use client'
 
 import { FaArrowTrendUp, FaBell, FaBullseye, FaCalendarDays, FaCalendarWeek, FaCheck, FaChevronDown, FaChevronLeft, FaChevronRight, FaClock, FaClone, FaEllipsis, FaList, FaPencil, FaPlus, FaSpinner, FaStopwatch, FaSun, FaTableColumns, FaTrashCan, FaWandMagicSparkles, FaXmark } from 'react-icons/fa6'
-import { useCallback, useMemo, useState, useEffect, type FormEvent } from 'react'
+import { useCallback, useMemo, useState, useEffect, type FormEvent, type ReactNode } from 'react'
 import { api, todayISO } from '@/lib/client'
 import type { Plan, Task, Goal, Reminder } from '@/lib/types'
 import { useApi } from '@/lib/client'
@@ -24,7 +24,8 @@ import { useToast } from '@/hooks/use-toast'
 import { ToastAction } from '@/components/ui/toast'
 import { useUI } from '@/lib/nav-config'
 import { cn } from '@/lib/utils'
-import { PriorityDot, EmptyState, Segmented, SkeletonCard } from '@/components/shared'
+import { PriorityDot, EmptyState, Segmented, SkeletonCard, useMediaQuery } from '@/components/shared'
+import { Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { motion, AnimatePresence } from 'framer-motion'
 
 type PlanNode = Plan & { children: Plan[] }
@@ -919,9 +920,14 @@ function DueFields({ dueDate, dueTime, onDate, onTime, hint }: { dueDate: string
   )
 }
 
-// ─── Task row: checkbox, edit, focus, snooze ────────────────────────
+// ─── Task row: checkbox + title; tap the row for the full detail popup.
+// On phones the three action icons (pomodoro / edit / snooze) are hidden —
+// they ate the row width and truncated long titles to a few words — and
+// every action lives in the popup instead, one tap deeper but never more
+// than one tap. Desktop keeps the hover-revealed icons next to the popup.
 function TaskRow({ task, onToggle, onSnooze, onEdit, draggable }: { task: Task; onToggle: (t: Task) => void; onSnooze: (t: Task) => void; onEdit: (t: Task) => void; draggable?: boolean }) {
   const setFocusTask = useUI((s) => s.setFocusTask)
+  const [detail, setDetail] = useState(false)
   return (
     <div
       draggable={draggable}
@@ -929,17 +935,29 @@ function TaskRow({ task, onToggle, onSnooze, onEdit, draggable }: { task: Task; 
         e.dataTransfer.setData('text/task-id', task.id)
         e.dataTransfer.effectAllowed = 'move'
       }}
+      onClick={() => setDetail(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          setDetail(true)
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      aria-label={`Task details: ${task.title}`}
       className={cn(
-        'group flex items-center gap-2.5 rounded-lg border bg-background px-3 py-2 transition-all hover:bg-muted/40',
+        'group flex cursor-pointer items-center gap-2.5 rounded-lg border bg-background px-3 py-2 text-left transition-all hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-primary active:bg-muted/60',
         task.status === 'done' && 'opacity-55'
       )}
     >
-      <Checkbox checked={task.status === 'done'} onCheckedChange={() => onToggle(task)} aria-label={`Toggle ${task.title}`} />
+      <span onClick={(e) => e.stopPropagation()} className="flex shrink-0 items-center">
+        <Checkbox checked={task.status === 'done'} onCheckedChange={() => onToggle(task)} aria-label={`Toggle ${task.title}`} />
+      </span>
       <PriorityDot priority={task.priority} />
       <span className={cn('min-w-0 flex-1 truncate text-sm', task.status === 'done' && 'line-through')}>{task.title}</span>
       {task.goal && <span className="hidden shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground lg:inline">{task.goal.title}</span>}
       {task.dueDate && (
-        <span className="hidden shrink-0 items-center gap-1 text-[10px] text-muted-foreground sm:flex">
+        <span className="flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground">
           <FaClock className="h-3 w-3" />
           {new Date(task.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
           {hasTimePart(task.dueDate) && (
@@ -948,24 +966,137 @@ function TaskRow({ task, onToggle, onSnooze, onEdit, draggable }: { task: Task; 
         </span>
       )}
       <button
-        onClick={() => setFocusTask({ id: task.id, title: task.title, goalId: task.goalId })}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground opacity-100 transition-opacity hover:bg-muted hover:text-primary focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+        onClick={(e) => { e.stopPropagation(); setFocusTask({ id: task.id, title: task.title, goalId: task.goalId }) }}
+        className="hidden h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-primary focus-visible:opacity-100 sm:flex sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
         aria-label={`Pomodoro on ${task.title}`}
         title="Start a pomodoro on this task"
       >
         <FaStopwatch className="h-3.5 w-3.5" />
       </button>
       <button
-        onClick={() => onEdit(task)}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground opacity-100 transition-opacity hover:bg-muted focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+        onClick={(e) => { e.stopPropagation(); onEdit(task) }}
+        className="hidden h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:bg-muted focus-visible:opacity-100 sm:flex sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
         aria-label={`Edit ${task.title}`}
         title="Edit task"
       >
         <FaPencil className="h-3.5 w-3.5" />
       </button>
-      <button onClick={() => onSnooze(task)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground opacity-100 transition-opacity hover:bg-muted focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100" aria-label="Snooze to tomorrow" title="Snooze to tomorrow">
+      <button onClick={(e) => { e.stopPropagation(); onSnooze(task) }} className="hidden h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:bg-muted focus-visible:opacity-100 sm:flex sm:group-hover:opacity-100 sm:focus-visible:opacity-100" aria-label="Snooze to tomorrow" title="Snooze to tomorrow">
         <FaClock className="h-3.5 w-3.5" />
       </button>
+      <TaskDetailPopup
+        open={detail}
+        onOpenChange={setDetail}
+        task={task}
+        onToggle={onToggle}
+        onSnooze={onSnooze}
+        onEdit={onEdit}
+      />
+    </div>
+  )
+}
+
+// ─── Task detail popup: bottom sheet on phones, centered dialog on desktop.
+// Purely presentational — every action reuses the handlers the row already
+// had (toggle / snooze / edit / focus), so no new API surface. Shows what
+// the one-line row cannot: full title, status, priority, due date+time,
+// estimate, focus minutes logged, plan, goal, created / completed dates.
+function TaskDetailPopup({ open, onOpenChange, task, onToggle, onSnooze, onEdit }: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  task: Task
+  onToggle: (t: Task) => void
+  onSnooze: (t: Task) => void
+  onEdit: (t: Task) => void
+}) {
+  const setFocusTask = useUI((s) => s.setFocusTask)
+  const isMobile = useMediaQuery('(max-width: 639px)')
+  const done = task.status === 'done'
+
+  const statusChip =
+    done ? <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-600">Done</span> :
+    task.status === 'doing' ? <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">Doing</span> :
+    <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">To do</span>
+  const priorityLabel = task.priority === 'high' ? 'High' : task.priority === 'med' ? 'Medium' : 'Low'
+  const dueLabel = task.dueDate
+    ? new Date(task.dueDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) +
+      (hasTimePart(task.dueDate) ? ` · ${new Date(task.dueDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : '')
+    : 'No date set'
+
+  const meta = (
+    <div className="space-y-2.5">
+      <MetaRow label="Status">{statusChip}</MetaRow>
+      <MetaRow label="Priority"><span className="inline-flex items-center gap-1.5"><PriorityDot priority={task.priority} />{priorityLabel}</span></MetaRow>
+      <MetaRow label="Due">{dueLabel}</MetaRow>
+      <MetaRow label="Estimate">{task.estimate > 0 ? `~${task.estimate} min` : 'Not set'}</MetaRow>
+      {task.focusMinutes > 0 && <MetaRow label="Focus logged">{task.focusMinutes} min</MetaRow>}
+      {task.plan?.title && <MetaRow label="Plan">{task.plan.title}</MetaRow>}
+      {task.goal?.title && <MetaRow label="Goal">{task.goal.title}</MetaRow>}
+      <MetaRow label="Created">{new Date(task.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</MetaRow>
+      {task.completedAt && <MetaRow label="Completed">{new Date(task.completedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</MetaRow>}
+    </div>
+  )
+
+  const actions = (
+    <div className="grid grid-cols-2 gap-2">
+      <Button
+        variant={done ? 'outline' : 'default'}
+        onClick={() => { onOpenChange(false); onToggle(task) }}
+        className="col-span-2"
+      >
+        {done ? <><FaCheck className="mr-1.5 h-3.5 w-3.5" /> Reopen task</> : <><FaCheck className="mr-1.5 h-3.5 w-3.5" /> Mark as done</>}
+      </Button>
+      <Button variant="outline" onClick={() => { onOpenChange(false); setFocusTask({ id: task.id, title: task.title, goalId: task.goalId }) }}>
+        <FaStopwatch className="mr-1.5 h-3.5 w-3.5" /> Focus
+      </Button>
+      <Button variant="outline" onClick={() => { onOpenChange(false); onEdit(task) }}>
+        <FaPencil className="mr-1.5 h-3.5 w-3.5" /> Edit
+      </Button>
+      <Button variant="outline" onClick={() => { onOpenChange(false); onSnooze(task) }} className="col-span-2" disabled={done || !task.dueDate} title={done ? 'Completed tasks cannot be snoozed' : task.dueDate ? 'Push the due date to tomorrow' : 'Only dated tasks can be snoozed'}>
+        <FaClock className="mr-1.5 h-3.5 w-3.5" /> Snooze to tomorrow
+      </Button>
+    </div>
+  )
+
+  if (isMobile) {
+    return (
+      <Drawer open={open} onOpenChange={onOpenChange}>
+        <DrawerContent>
+          <DrawerHeader className="pb-2">
+            <DrawerTitle className={cn('flex items-start justify-center gap-2 text-left text-base leading-snug', done && 'line-through opacity-70')}>
+              <PriorityDot priority={task.priority} />
+              <span className="break-words">{task.title}</span>
+            </DrawerTitle>
+          </DrawerHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">{meta}</div>
+          <DrawerFooter className="pt-2">{actions}</DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+    )
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className={cn('flex items-start gap-2 pr-6 leading-snug', done && 'line-through opacity-70')}>
+            <PriorityDot priority={task.priority} />
+            <span className="break-words">{task.title}</span>
+          </DialogTitle>
+          <DialogDescription>Full details of this task.</DialogDescription>
+        </DialogHeader>
+        {meta}
+        <div className="mt-4">{actions}</div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function MetaRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4">
+      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
+      <span className="min-w-0 text-right text-sm text-foreground">{children}</span>
     </div>
   )
 }
