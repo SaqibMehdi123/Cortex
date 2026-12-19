@@ -1063,9 +1063,8 @@ function TaskDetailPopup({ open, onOpenChange, task, onToggle, onSnooze, onEdit 
       <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent>
           <DrawerHeader className="pb-2">
-            <DrawerTitle className={cn('flex items-start justify-center gap-2 text-left text-base leading-snug', done && 'line-through opacity-70')}>
-              <PriorityDot priority={task.priority} />
-              <span className="break-words">{task.title}</span>
+            <DrawerTitle className={cn('break-words text-left text-lg font-semibold leading-snug tracking-tight', done && 'line-through opacity-70')}>
+              {task.title}
             </DrawerTitle>
           </DrawerHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">{meta}</div>
@@ -1079,9 +1078,8 @@ function TaskDetailPopup({ open, onOpenChange, task, onToggle, onSnooze, onEdit 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className={cn('flex items-start gap-2 pr-6 leading-snug', done && 'line-through opacity-70')}>
-            <PriorityDot priority={task.priority} />
-            <span className="break-words">{task.title}</span>
+          <DialogTitle className={cn('break-words pr-6 font-semibold leading-snug tracking-tight', done && 'line-through opacity-70')}>
+            {task.title}
           </DialogTitle>
           <DialogDescription>Full details of this task.</DialogDescription>
         </DialogHeader>

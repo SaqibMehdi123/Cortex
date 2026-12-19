@@ -90,3 +90,6 @@ scripts/pg-embed/pgdata
 /test-results/
 /playwright-report/
 /blob-report/
+
+# local popup screenshots
+.qa-shots/
